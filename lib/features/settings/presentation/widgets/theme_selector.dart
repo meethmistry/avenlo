@@ -4,21 +4,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/shared/appearance/cubit/theme_cubit.dart';
+import 'package:avenlo/features/settings/presentation/constants/settings_strings.dart';
 
 /// System / Light / Dark with a mini screen preview for each choice.
 class ThemeSelector extends StatelessWidget {
   const ThemeSelector({super.key});
 
   static const _options = [
-    (ThemeMode.system, AppStrings.themeSystem),
-    (ThemeMode.light, AppStrings.themeLight),
-    (ThemeMode.dark, AppStrings.themeDark),
+    (ThemeMode.system, SettingsStrings.themeSystem),
+    (ThemeMode.light, SettingsStrings.themeLight),
+    (ThemeMode.dark, SettingsStrings.themeDark),
   ];
 
   @override
@@ -72,7 +72,7 @@ class _ThemeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: AppStrings.themeSemantics(label),
+      label: SettingsStrings.themeSemantics(label),
       child: AppCard(
         onTap: onTap,
         color: selected ? c.primaryContainer : null,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_colors.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
@@ -14,17 +13,18 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 extension WalletTypePresentation on WalletType {
   String get label => switch (this) {
-    WalletType.cash => AppStrings.cash,
-    WalletType.bank => AppStrings.bank,
-    WalletType.upi => AppStrings.upi,
-    WalletType.creditCard => AppStrings.creditCard,
-    WalletType.debitCard => AppStrings.debitCard,
-    WalletType.savings => AppStrings.savings,
-    WalletType.investment => AppStrings.investment,
-    WalletType.custom => AppStrings.custom,
+    WalletType.cash => FinanceStrings.cash,
+    WalletType.bank => FinanceStrings.bank,
+    WalletType.upi => FinanceStrings.upi,
+    WalletType.creditCard => FinanceStrings.creditCard,
+    WalletType.debitCard => FinanceStrings.debitCard,
+    WalletType.savings => FinanceStrings.savings,
+    WalletType.investment => FinanceStrings.investment,
+    WalletType.custom => FinanceStrings.custom,
   };
 
   IconData get icon => switch (this) {
@@ -273,7 +273,7 @@ Widget walletCurrencyChip(BuildContext context, Wallet wallet) {
 Widget walletStatusChip(BuildContext context, {required bool isActive}) {
   final c = context.colors;
   return _WalletChip(
-    label: isActive ? AppStrings.active : AppStrings.inactive,
+    label: isActive ? FinanceStrings.active : FinanceStrings.inactive,
     foreground: isActive ? c.success : c.textSecondary,
     background: isActive ? c.successBg : c.surfaceVariant,
   );
@@ -286,7 +286,9 @@ Widget walletStatusChip(BuildContext context, {required bool isActive}) {
 Widget walletInclusionChip(BuildContext context, {required bool included}) {
   final c = context.colors;
   return _WalletChip(
-    label: included ? AppStrings.filterIncluded : AppStrings.filterExcluded,
+    label: included
+        ? FinanceStrings.filterIncluded
+        : FinanceStrings.filterExcluded,
     foreground: included ? c.info : c.textSecondary,
     background: included ? c.infoBg : c.surfaceVariant,
   );

@@ -17,6 +17,7 @@ import '../cubit/currency_cubit.dart';
 import '../model/currency_model.dart';
 import '../utils/currency_amount.dart';
 import 'currency_symbol_chip.dart';
+import 'package:avenlo/shared/currency/constants/currency_strings.dart';
 
 /// Opens the currency picker.
 ///
@@ -185,9 +186,9 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
     final popular = Currency.popularCodes.map(Currency.fromCode).toList();
     final rest = Currency.all.where((e) => !popular.contains(e));
     return [
-      AppStrings.currencyPopular,
+      CurrencyStrings.currencyPopular,
       ...popular,
-      AppStrings.currencyAll,
+      CurrencyStrings.currencyAll,
       ...rest,
     ];
   }
@@ -226,9 +227,9 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
         _confirmExitApp();
       },
       child: AppDialog(
-        title: AppStrings.selectCurrency,
+        title: CurrencyStrings.selectCurrency,
         subtitle: _availableMode
-            ? AppStrings.currencyCount(balances!.length)
+            ? CurrencyStrings.currencyCount(balances!.length)
             : null,
         showCloseButton: !widget.mandatory,
         height: height,
@@ -236,7 +237,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
         contentPadding: EdgeInsets.zero,
         actions: [
           AppDialogActions.positive(
-            label: AppStrings.applyCurrency(_pending.code),
+            label: CurrencyStrings.applyCurrency(_pending.code),
             onPressed: _canApply ? _apply : null,
           ),
         ],
@@ -261,7 +262,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                       AppGap.hS,
                       Expanded(
                         child: Text(
-                          AppStrings.currencyRequiredMessage,
+                          CurrencyStrings.currencyRequiredMessage,
                           style: context.text.bodySmall?.copyWith(
                             color: c.textPrimary,
                             fontWeight: AppTextStyle.weightMedium,
@@ -283,7 +284,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                 controller: _searchController,
                 onChanged: (v) => setState(() => _query = v),
                 textInputAction: TextInputAction.search,
-                hintText: AppStrings.searchCurrencyHint,
+                hintText: CurrencyStrings.searchCurrencyHint,
                 prefixIcon: Icons.search_rounded,
                 border: AppTextField.borderless,
                 focusedBorder: AppTextField.focusBorder(context),
@@ -300,8 +301,8 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                       child: AppStateView(
                         type: AppStateViewType.empty,
                         description: isEmptyAvailable
-                            ? AppStrings.noCurrencyBalance
-                            : AppStrings.noCurrencyFound,
+                            ? CurrencyStrings.noCurrencyBalance
+                            : CurrencyStrings.noCurrencyFound,
                         descriptionStyle: context.text.bodySmall,
                         descriptionTextAlign: TextAlign.start,
                       ),

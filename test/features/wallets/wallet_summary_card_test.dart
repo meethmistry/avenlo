@@ -20,6 +20,8 @@ import 'package:avenlo/features/wallets/presentation/widgets/wallet_list_tile.da
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 void main() {
   group('WalletSummary credit utilization', () {
@@ -266,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppCard), findsOneWidget);
 
-      final availableLabel = find.text(AppStrings.availableCredit);
+      final availableLabel = find.text(FinanceStrings.availableCredit);
       final usedLabel = find.text('30% used');
       final heroAmount = find.text('₹35k');
       final outstandingRow = find.text('Outstanding ₹15k');
@@ -277,11 +279,11 @@ void main() {
       expect(outstandingRow, findsOneWidget);
       expect(limitRow, findsOneWidget);
       expect(find.text('70%'), findsNothing);
-      expect(find.text(AppStrings.overLimit), findsNothing);
-      expect(find.text(AppStrings.outstanding.toUpperCase()), findsNothing);
-      expect(find.text(AppStrings.creditLimit.toUpperCase()), findsNothing);
+      expect(find.text(FinanceStrings.overLimit), findsNothing);
+      expect(find.text(FinanceStrings.outstanding.toUpperCase()), findsNothing);
+      expect(find.text(FinanceStrings.creditLimit.toUpperCase()), findsNothing);
       expect(
-        find.text(AppStrings.creditCardOutstanding.toUpperCase()),
+        find.text(FinanceStrings.creditCardOutstanding.toUpperCase()),
         findsNothing,
       );
 
@@ -338,7 +340,7 @@ void main() {
       await tester.pumpWidget(buildCard(summaryFor(3250000, 5000000)));
       await tester.pumpAndSettle();
       expect(find.text('65% used'), findsOneWidget);
-      expect(find.text(AppStrings.overLimit), findsNothing);
+      expect(find.text(FinanceStrings.overLimit), findsNothing);
       expect(progressOf(tester).value, closeTo(0.65, 0.001));
       expect(progressOf(tester).color, AppPalette.light.warningBar);
 
@@ -346,7 +348,7 @@ void main() {
       await tester.pumpWidget(buildCard(summaryFor(4500000, 5000000)));
       await tester.pumpAndSettle();
       expect(find.text('90% used'), findsOneWidget);
-      expect(find.text(AppStrings.overLimit), findsNothing);
+      expect(find.text(FinanceStrings.overLimit), findsNothing);
       expect(progressOf(tester).value, closeTo(0.9, 0.001));
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
 
@@ -354,7 +356,7 @@ void main() {
       await tester.pumpWidget(buildCard(summaryFor(6000000, 5000000)));
       await tester.pumpAndSettle();
       expect(find.text('120% used'), findsOneWidget);
-      expect(find.text(AppStrings.overLimit), findsOneWidget);
+      expect(find.text(FinanceStrings.overLimit), findsOneWidget);
       expect(find.text('-₹10k'), findsOneWidget);
       expect(progressOf(tester).value, 1.0);
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
@@ -369,7 +371,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('87.62% used'), findsOneWidget);
-      expect(find.text(AppStrings.overLimit), findsNothing);
+      expect(find.text(FinanceStrings.overLimit), findsNothing);
       expect(progressOf(tester).value, closeTo(0.8762, 0.0001));
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
 
@@ -377,7 +379,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('128.57% used'), findsOneWidget);
-      expect(find.text(AppStrings.overLimit), findsOneWidget);
+      expect(find.text(FinanceStrings.overLimit), findsOneWidget);
       expect(find.text('-₹2k'), findsOneWidget);
       expect(progressOf(tester).value, 1.0);
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
@@ -397,7 +399,7 @@ void main() {
         await tester.pumpWidget(buildCard(summaryFor(outstanding, 1000000)));
         await tester.pumpAndSettle();
         expect(find.text(label), findsOneWidget);
-        expect(find.text(AppStrings.overLimit), findsNothing);
+        expect(find.text(FinanceStrings.overLimit), findsNothing);
         expect(progressOf(tester).value, closeTo(value, 0.001));
         expect(progressOf(tester).color, color);
       }
@@ -452,7 +454,9 @@ void main() {
       await tester.pumpWidget(buildCard(summaryFor(6000000, 5000000)));
       await tester.pumpAndSettle();
 
-      final overLimit = tester.widget<Text>(find.text(AppStrings.overLimit));
+      final overLimit = tester.widget<Text>(
+        find.text(FinanceStrings.overLimit),
+      );
       expect(overLimit.style?.color, AppPalette.light.creditDanger);
       expect(overLimit.style?.shadows, isNull);
       final negativeAvailable = tester.widget<Text>(find.text('-₹10k'));
@@ -518,7 +522,7 @@ void main() {
 
         expect(find.text(AppStrings.totalBalance), findsOneWidget);
         expect(find.text('₹10k'), findsOneWidget);
-        expect(find.text(AppStrings.walletsActive), findsOneWidget);
+        expect(find.text(WalletStrings.walletsActive), findsOneWidget);
         expect(find.text('8/9'), findsOneWidget);
         expect(find.textContaining('of 9'), findsNothing);
 
@@ -526,7 +530,7 @@ void main() {
           find.text(AppStrings.totalBalance),
         );
         final walletsActiveTitle = tester.widget<Text>(
-          find.text(AppStrings.walletsActive),
+          find.text(WalletStrings.walletsActive),
         );
         final balanceText = tester.widget<Text>(find.text('₹10k'));
         final activeCountText = tester.widget<Text>(find.text('8/9'));
@@ -542,7 +546,7 @@ void main() {
         final balanceRect = tester.getRect(find.text('₹10k'));
         final activeCountRect = tester.getRect(find.text('8/9'));
         final walletsActiveRect = tester.getRect(
-          find.text(AppStrings.walletsActive),
+          find.text(WalletStrings.walletsActive),
         );
         expect(activeCountRect.left, greaterThan(balanceRect.right));
         expect(activeCountRect.top, lessThan(balanceRect.bottom));
@@ -592,7 +596,7 @@ void main() {
       await tester.pumpWidget(buildCard(summary, selected: inr));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.availableCredit), findsOneWidget);
+      expect(find.text(FinanceStrings.availableCredit), findsOneWidget);
       expect(find.text('₹35k'), findsOneWidget);
       expect(find.text('30% used'), findsOneWidget);
       expect(find.text('Outstanding ₹15k'), findsOneWidget);
@@ -706,10 +710,10 @@ void main() {
           );
           final balance = tester.widget<Text>(find.text('₹10k'));
           final activeCount = tester.widget<Text>(
-            find.text(AppStrings.walletActivityCount(2, 3)),
+            find.text(WalletStrings.walletActivityCount(2, 3)),
           );
           final activeLabel = tester.widget<Text>(
-            find.text(AppStrings.walletsActive),
+            find.text(WalletStrings.walletsActive),
           );
           expect(totalLabel.style?.color, palette.onGradientMuted);
           expect(balance.style?.color, palette.onGradient);
@@ -729,7 +733,7 @@ void main() {
           }
 
           final availableLabel = tester.widget<Text>(
-            find.text(AppStrings.availableCredit),
+            find.text(FinanceStrings.availableCredit),
           );
           final availableValue = tester.widget<Text>(find.text('₹35k'));
           final usedLabel = tester.widget<Text>(find.text('30% used'));
@@ -799,12 +803,15 @@ void main() {
       expect(
         find.descendant(
           of: tile,
-          matching: find.text(AppStrings.availableCredit),
+          matching: find.text(FinanceStrings.availableCredit),
         ),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: tile, matching: find.text(AppStrings.overLimit)),
+        find.descendant(
+          of: tile,
+          matching: find.text(FinanceStrings.overLimit),
+        ),
         findsOneWidget,
       );
       expect(
@@ -856,7 +863,10 @@ void main() {
         AppPalette.light.success,
       );
       expect(
-        find.descendant(of: t3Tile, matching: find.text(AppStrings.overLimit)),
+        find.descendant(
+          of: t3Tile,
+          matching: find.text(FinanceStrings.overLimit),
+        ),
         findsNothing,
       );
       expect(
@@ -1002,7 +1012,7 @@ void main() {
 
           final active = find.descendant(
             of: tile,
-            matching: find.text(AppStrings.active),
+            matching: find.text(FinanceStrings.active),
           );
           expect(active, findsOneWidget);
           expect(tester.widget<Text>(active).style?.color, light.success);
@@ -1094,7 +1104,7 @@ void main() {
         expect(
           find.descendant(
             of: creditTile,
-            matching: find.text(AppStrings.availableCredit),
+            matching: find.text(FinanceStrings.availableCredit),
           ),
           findsOneWidget,
         );
@@ -1236,7 +1246,7 @@ void main() {
       await tester.pumpWidget(buildTile(wallet, overBalance));
       await tester.pumpAndSettle();
 
-      final overLimit = find.text(AppStrings.overLimit);
+      final overLimit = find.text(FinanceStrings.overLimit);
       expect(overLimit, findsOneWidget);
       expect(
         tester.widget<Text>(overLimit).style?.color,
@@ -1334,12 +1344,15 @@ void main() {
             findsNothing,
           );
           expect(
-            find.descendant(of: tile, matching: find.text(AppStrings.active)),
+            find.descendant(
+              of: tile,
+              matching: find.text(FinanceStrings.active),
+            ),
             findsNothing,
           );
           final inactive = find.descendant(
             of: tile,
-            matching: find.text(AppStrings.inactive),
+            matching: find.text(FinanceStrings.inactive),
           );
           expect(inactive, findsOneWidget);
           expect(
@@ -1514,7 +1527,7 @@ void main() {
               .widget<Text>(
                 find.descendant(
                   of: tile,
-                  matching: find.text(AppStrings.active),
+                  matching: find.text(FinanceStrings.active),
                 ),
               )
               .style

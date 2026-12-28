@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Transaction form wallet selector with locked-state helper text.
 class TransactionWalletSelectorField extends StatelessWidget {
@@ -32,9 +32,9 @@ class TransactionWalletSelectorField extends StatelessWidget {
     final wallet = this.wallet;
     return AppSelectField(
       key: const ValueKey('transaction-wallet-selector'),
-      label: AppStrings.myWallet,
+      label: FinanceStrings.myWallet,
       errorText: error,
-      helperText: locked ? AppStrings.walletLockedFromDetails : null,
+      helperText: locked ? FinanceStrings.walletLockedFromDetails : null,
       helperStyle: locked
           ? AppTextStyle.xxs.copyWith(color: c.textSecondary)
           : null,
@@ -57,7 +57,7 @@ class TransactionWalletSelectorField extends StatelessWidget {
                 AppGap.hS,
                 Expanded(
                   child: Text(
-                    AppStrings.selectWallet,
+                    FinanceStrings.selectWallet,
                     style: context.text.bodyMedium?.copyWith(
                       color: c.textDisabled,
                     ),
@@ -82,7 +82,7 @@ class TransactionWalletSelectorField extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        AppStrings.walletSelectorSubtitle(
+                        FinanceStrings.walletSelectorSubtitle(
                           type: wallet.type.label,
                           amount: formatWalletAmount(
                             wallet,

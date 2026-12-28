@@ -13,6 +13,8 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/wallet_summary.dart';
 import 'package:avenlo/shared/finance/credit_utilization.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Summary card shared by Overview and Wallet List. Shows only the selected
 /// settings currency and its credit-card details.
@@ -99,7 +101,7 @@ class WalletSummaryCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    AppStrings.walletActivityCount(
+                    WalletStrings.walletActivityCount(
                       summary.activeCount,
                       summary.totalCount,
                     ),
@@ -112,7 +114,7 @@ class WalletSummaryCard extends StatelessWidget {
                 ),
                 AppGap.vXS,
                 Text(
-                  AppStrings.walletsActive,
+                  WalletStrings.walletsActive,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
@@ -209,7 +211,7 @@ class _CreditSummaryBlock extends StatelessWidget {
         : (utilizationPercent / creditUtilizationLimit)
               .clamp(0.0, 1.0)
               .toDouble();
-    final usedLabel = AppStrings.creditUsed(
+    final usedLabel = FinanceStrings.creditUsed(
       formatCreditUtilizationPercent(utilizationPercent),
     );
 
@@ -221,7 +223,7 @@ class _CreditSummaryBlock extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                AppStrings.availableCredit,
+                FinanceStrings.availableCredit,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.captionLabel.copyWith(
@@ -249,7 +251,7 @@ class _CreditSummaryBlock extends StatelessWidget {
                 if (overLimit) ...[
                   AppGap.vXXS,
                   Text(
-                    AppStrings.overLimit,
+                    FinanceStrings.overLimit,
                     maxLines: 1,
                     style: AppTextStyle.xxs.copyWith(
                       color: c.creditDanger,
@@ -296,7 +298,7 @@ class _CreditSummaryBlock extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                AppStrings.outstandingAmount(
+                FinanceStrings.outstandingAmount(
                   formatMinorUnitsForCode(outstanding, currencyCode),
                 ),
                 maxLines: 1,
@@ -306,7 +308,7 @@ class _CreditSummaryBlock extends StatelessWidget {
             ),
             AppGap.hS,
             Text(
-              AppStrings.limitAmount(
+              FinanceStrings.limitAmount(
                 formatMinorUnitsForCode(creditLimit, currencyCode),
               ),
               maxLines: 1,

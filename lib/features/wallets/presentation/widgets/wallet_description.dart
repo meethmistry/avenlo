@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 class WalletDescription extends StatelessWidget {
   const WalletDescription({
@@ -51,7 +51,7 @@ class WalletDescription extends StatelessWidget {
               onTap: onToggle,
               borderRadius: BorderRadius.circular(AppDim.rS),
               child: Text(
-                expanded ? AppStrings.showLess : AppStrings.readMore,
+                expanded ? WalletStrings.showLess : WalletStrings.readMore,
                 style: AppTextStyle.xs.copyWith(
                   color: c.primaryText,
                   fontWeight: AppTextStyle.weightSemiBold,

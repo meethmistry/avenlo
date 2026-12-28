@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
@@ -12,6 +11,7 @@ import '../../data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/credit_utilization.dart';
 import 'wallet_actions_menu.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 export 'wallet_actions_menu.dart' show WalletTileAction;
 
@@ -128,7 +128,7 @@ class WalletListTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            AppStrings.walletMeta(wallet.type.label, wallet.currencyCode),
+            FinanceStrings.walletMeta(wallet.type.label, wallet.currencyCode),
             maxLines: 1,
             style: metaStyle,
           ),
@@ -144,7 +144,7 @@ class WalletListTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppDim.rFull),
               ),
               child: Text(
-                AppStrings.inactive,
+                FinanceStrings.inactive,
                 maxLines: 1,
                 style: AppTextStyle.xxs.copyWith(
                   color: c.walletInactivePillText,
@@ -167,7 +167,7 @@ class WalletListTile extends StatelessWidget {
                 ),
                 AppGap.hXS,
                 Text(
-                  AppStrings.active,
+                  FinanceStrings.active,
                   maxLines: 1,
                   style: AppTextStyle.xxs.copyWith(
                     color: activeColor,
@@ -219,8 +219,8 @@ class WalletListTile extends StatelessWidget {
         ? c.creditDanger
         : creditUtilizationColor(context, utilizationPercent);
     final statusLabel = overLimit
-        ? AppStrings.overLimit
-        : AppStrings.creditUsed(
+        ? FinanceStrings.overLimit
+        : FinanceStrings.creditUsed(
             formatCreditUtilizationPercent(utilizationPercent),
           );
     final outstandingColor = inactive ? c.textPrimary : c.warning;
@@ -241,7 +241,7 @@ class WalletListTile extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                AppStrings.availableCredit,
+                FinanceStrings.availableCredit,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: labelStyle,
@@ -285,7 +285,7 @@ class WalletListTile extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: '${AppStrings.outstanding} ',
+                      text: '${FinanceStrings.outstanding} ',
                       style: labelStyle,
                     ),
                     TextSpan(
@@ -305,7 +305,10 @@ class WalletListTile extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: '${AppStrings.limit} ', style: labelStyle),
+                    TextSpan(
+                      text: '${FinanceStrings.limit} ',
+                      style: labelStyle,
+                    ),
                     TextSpan(
                       text: formatWalletAmount(wallet, limit),
                       style: footerAmountStyle.copyWith(color: amountColor),

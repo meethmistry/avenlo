@@ -30,6 +30,8 @@ import 'package:avenlo/core/utils/app_date_bounds.dart';
 import '../widgets/transfer_credit_card_summary.dart';
 import '../widgets/transfer_currency_notice.dart';
 import '../widgets/transfer_wallet_selector_field.dart';
+import 'package:avenlo/features/transfers/presentation/constants/transfer_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 enum _TransferField { from, to }
 
@@ -47,8 +49,8 @@ class _CurrencyClearNotice {
   final bool canUndo;
 
   String get message => clearedField == _TransferField.to
-      ? AppStrings.transferToClearedCurrencyMismatch
-      : AppStrings.transferFromClearedCurrencyMismatch;
+      ? TransferStrings.transferToClearedCurrencyMismatch
+      : TransferStrings.transferFromClearedCurrencyMismatch;
 }
 
 class TransferFormPage extends StatefulWidget {
@@ -200,35 +202,35 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (originalFromId != null) {
       if (from == null || from.isDeleted) {
         from = null;
-        fromError = AppStrings.walletRequired;
+        fromError = FinanceStrings.walletRequired;
       } else if (!from.isActive) {
         from = null;
-        fromError = AppStrings.transferWalletInactive;
+        fromError = TransferStrings.transferWalletInactive;
       } else if (from.type.isLiability) {
         from = null;
-        fromError = AppStrings.creditCardSourceNotSupported;
+        fromError = TransferStrings.creditCardSourceNotSupported;
       }
     }
     if (originalToId != null) {
       if (to == null || to.isDeleted) {
         to = null;
-        toError = AppStrings.walletRequired;
+        toError = FinanceStrings.walletRequired;
       } else if (!to.isActive) {
         to = null;
-        toError = AppStrings.transferWalletInactive;
+        toError = TransferStrings.transferWalletInactive;
       }
     }
     if (from != null && to != null) {
       if (from.id == to.id) {
         if (_isFromLocked) {
           to = null;
-          toError = AppStrings.transferSameWallet;
+          toError = TransferStrings.transferSameWallet;
         } else if (_isToLocked) {
           from = null;
-          fromError = AppStrings.transferSameWallet;
+          fromError = TransferStrings.transferSameWallet;
         } else {
           to = null;
-          toError = AppStrings.transferSameWallet;
+          toError = TransferStrings.transferSameWallet;
         }
       } else if (from.currencyCode != to.currencyCode) {
         if (_isFromLocked) {
@@ -280,27 +282,27 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (wallet == null || wallet.isDeleted) {
       setState(() {
         _fromWalletId = null;
-        _fromError = AppStrings.walletRequired;
+        _fromError = FinanceStrings.walletRequired;
       });
       return;
     }
     if (!wallet.isActive) {
-      setState(() => _fromError = AppStrings.transferWalletInactive);
+      setState(() => _fromError = TransferStrings.transferWalletInactive);
       return;
     }
     if (wallet.type.isLiability) {
-      setState(() => _fromError = AppStrings.creditCardSourceNotSupported);
+      setState(() => _fromError = TransferStrings.creditCardSourceNotSupported);
       return;
     }
 
     final to = _walletById(state, _toWalletId);
     if (_isToLocked && to != null) {
       if (to.id == wallet.id) {
-        setState(() => _fromError = AppStrings.transferSameWallet);
+        setState(() => _fromError = TransferStrings.transferSameWallet);
         return;
       }
       if (to.currencyCode != wallet.currencyCode) {
-        setState(() => _fromError = AppStrings.transferCurrencyMismatch);
+        setState(() => _fromError = TransferStrings.transferCurrencyMismatch);
         return;
       }
     }
@@ -308,11 +310,11 @@ class _TransferFormPageState extends State<TransferFormPage> {
     var clearsTo = false;
     if (_toWalletId != null) {
       if (to == null || to.isDeleted) {
-        toError = AppStrings.walletRequired;
+        toError = FinanceStrings.walletRequired;
       } else if (!to.isActive) {
-        toError = AppStrings.transferWalletInactive;
+        toError = TransferStrings.transferWalletInactive;
       } else if (to.id == wallet.id) {
-        toError = AppStrings.transferSameWallet;
+        toError = TransferStrings.transferSameWallet;
       } else if (to.currencyCode != wallet.currencyCode) {
         clearsTo = true;
       }
@@ -351,12 +353,12 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (wallet == null || wallet.isDeleted) {
       setState(() {
         _toWalletId = null;
-        _toError = AppStrings.walletRequired;
+        _toError = FinanceStrings.walletRequired;
       });
       return;
     }
     if (!wallet.isActive) {
-      setState(() => _toError = AppStrings.transferWalletInactive);
+      setState(() => _toError = TransferStrings.transferWalletInactive);
       return;
     }
 
@@ -365,20 +367,20 @@ class _TransferFormPageState extends State<TransferFormPage> {
     var clearsFrom = false;
     if (_fromWalletId != null) {
       if (from == null || from.isDeleted) {
-        fromError = AppStrings.walletRequired;
+        fromError = FinanceStrings.walletRequired;
       } else if (!from.isActive) {
-        fromError = AppStrings.transferWalletInactive;
+        fromError = TransferStrings.transferWalletInactive;
       } else if (from.type.isLiability) {
-        fromError = AppStrings.creditCardSourceNotSupported;
+        fromError = TransferStrings.creditCardSourceNotSupported;
       } else if (from.id == wallet.id) {
         if (_isFromLocked) {
-          setState(() => _toError = AppStrings.transferSameWallet);
+          setState(() => _toError = TransferStrings.transferSameWallet);
           return;
         }
-        fromError = AppStrings.transferSameWallet;
+        fromError = TransferStrings.transferSameWallet;
       } else if (from.currencyCode != wallet.currencyCode) {
         if (_isFromLocked) {
-          setState(() => _toError = AppStrings.transferCurrencyMismatch);
+          setState(() => _toError = TransferStrings.transferCurrencyMismatch);
           return;
         }
         clearsFrom = true;
@@ -432,7 +434,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
     final lockedTo = _isToLocked ? to : null;
     final id = await pickWallet(
       context,
-      title: AppStrings.fromWallet,
+      title: FinanceStrings.fromWallet,
       selectedWalletId: _fromWalletId,
       excludeWalletId: _toWalletId,
       activeOnly: true,
@@ -441,7 +443,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
       lockNewWalletCurrency: lockedTo != null,
       groupByCurrency: true,
       referenceCurrencyCode: to?.currencyCode,
-      referenceFieldLabel: AppStrings.toWallet,
+      referenceFieldLabel: FinanceStrings.toWallet,
       requireAlternative: true,
       // V1 blocks credit-card-source transfers entirely.
       walletFilter: (wallet) => !wallet.type.isLiability,
@@ -458,7 +460,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
     final lockedFrom = _isFromLocked ? from : null;
     final id = await pickWallet(
       context,
-      title: AppStrings.toWallet,
+      title: FinanceStrings.toWallet,
       selectedWalletId: _toWalletId,
       excludeWalletId: _fromWalletId,
       activeOnly: true,
@@ -467,7 +469,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
       lockNewWalletCurrency: lockedFrom != null,
       groupByCurrency: true,
       referenceCurrencyCode: from?.currencyCode,
-      referenceFieldLabel: AppStrings.fromWallet,
+      referenceFieldLabel: FinanceStrings.fromWallet,
       requireAlternative: true,
       // A credit card source cannot send to any destination in V1.
       walletFilter: (wallet) => from?.type.isLiability != true,
@@ -515,22 +517,22 @@ class _TransferFormPageState extends State<TransferFormPage> {
     String? amountError;
     String? noteError;
     if (from == null || from.isDeleted) {
-      fromError = AppStrings.walletRequired;
+      fromError = FinanceStrings.walletRequired;
     } else if (from.type.isLiability) {
-      fromError = AppStrings.creditCardSourceNotSupported;
+      fromError = TransferStrings.creditCardSourceNotSupported;
     } else if (!from.isActive) {
-      fromError = AppStrings.transferWalletInactive;
+      fromError = TransferStrings.transferWalletInactive;
     }
     if (to == null || to.isDeleted) {
-      toError = AppStrings.walletRequired;
+      toError = FinanceStrings.walletRequired;
     } else if (!to.isActive) {
-      toError = AppStrings.transferWalletInactive;
+      toError = TransferStrings.transferWalletInactive;
     }
     if (fromError == null && toError == null) {
       if (from!.id == to!.id) {
-        toError = AppStrings.transferSameWallet;
+        toError = TransferStrings.transferSameWallet;
       } else if (from.currencyCode != to.currencyCode) {
-        toError = AppStrings.transferCurrencyMismatch;
+        toError = TransferStrings.transferCurrencyMismatch;
       }
     }
     if (amount == null || amount <= 0) {
@@ -556,7 +558,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
           available += _existing!.amount;
         }
         if (amount > available) {
-          amountError = AppStrings.insufficientSourceBalance;
+          amountError = TransferStrings.insufficientSourceBalance;
         }
       }
       if (amountError == null && to.type.isLiability) {
@@ -569,7 +571,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
             outstanding += _existing!.amount;
           }
           if (amount > outstanding) {
-            amountError = AppStrings.paymentExceedsOutstanding;
+            amountError = TransferStrings.paymentExceedsOutstanding;
           }
         }
       }
@@ -623,8 +625,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
       AppSnackBar.show(
         context,
         toWallet.type.isLiability
-            ? AppStrings.creditCardPaymentSaved
-            : AppStrings.transferSaved,
+            ? TransferStrings.creditCardPaymentSaved
+            : TransferStrings.transferSaved,
       );
       context.pop(true);
       return;
@@ -632,15 +634,16 @@ class _TransferFormPageState extends State<TransferFormPage> {
 
     final rawMessage = transferCubit.state is TransferError
         ? (transferCubit.state as TransferError).message
-        : AppStrings.couldNotSaveTransfer;
-    final message = rawMessage.contains(AppStrings.insufficientBalanceFragment)
-        ? AppStrings.insufficientSourceBalance
-        : rawMessage.contains(AppStrings.paymentExceedsFragment)
-        ? AppStrings.paymentExceedsOutstanding
-        : rawMessage.contains(AppStrings.creditCardSourceNotSupported)
-        ? AppStrings.creditCardSourceNotSupported
-        : rawMessage.contains(AppStrings.bothWalletsActiveFragment)
-        ? AppStrings.transferWalletInactive
+        : TransferStrings.couldNotSaveTransfer;
+    final message =
+        rawMessage.contains(TransferStrings.insufficientBalanceFragment)
+        ? TransferStrings.insufficientSourceBalance
+        : rawMessage.contains(TransferStrings.paymentExceedsFragment)
+        ? TransferStrings.paymentExceedsOutstanding
+        : rawMessage.contains(TransferStrings.creditCardSourceNotSupported)
+        ? TransferStrings.creditCardSourceNotSupported
+        : rawMessage.contains(TransferStrings.bothWalletsActiveFragment)
+        ? TransferStrings.transferWalletInactive
         : rawMessage;
     setState(() {
       _saving = false;
@@ -660,11 +663,11 @@ class _TransferFormPageState extends State<TransferFormPage> {
     });
     final title = _isEditing
         ? (toIsCreditCard
-              ? AppStrings.editCreditCardPayment
-              : AppStrings.editTransfer)
+              ? TransferStrings.editCreditCardPayment
+              : TransferStrings.editTransfer)
         : toIsCreditCard
-        ? AppStrings.creditCardPayment
-        : AppStrings.newTransfer;
+        ? FinanceStrings.creditCardPayment
+        : TransferStrings.newTransfer;
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -689,15 +692,15 @@ class _TransferFormPageState extends State<TransferFormPage> {
                         color: c.warningBg,
                         padding: AppInsets.allS,
                         child: Text(
-                          AppStrings.noActiveWallets,
+                          FinanceStrings.noActiveWallets,
                           style: context.text.bodySmall,
                         ),
                       ),
                       AppGap.vM,
                     ],
                     TransferWalletSelectorField(
-                      label: AppStrings.fromWallet,
-                      hint: AppStrings.selectWallet,
+                      label: FinanceStrings.fromWallet,
+                      hint: FinanceStrings.selectWallet,
                       wallet: from,
                       balance: from == null
                           ? null
@@ -706,7 +709,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       onTap: _pickFrom,
                       selectorKey: const ValueKey('transfer-from-selector'),
                       locked: _isFromLocked,
-                      lockedHelperText: AppStrings.fromWalletLockedForTransfer,
+                      lockedHelperText:
+                          FinanceStrings.fromWalletLockedForTransfer,
                     ),
                     AppGap.vS,
                     Center(
@@ -718,8 +722,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
                     ),
                     AppGap.vXS,
                     TransferWalletSelectorField(
-                      label: AppStrings.toWallet,
-                      hint: AppStrings.selectWallet,
+                      label: FinanceStrings.toWallet,
+                      hint: FinanceStrings.selectWallet,
                       wallet: to,
                       balance: to == null ? null : loaded?.balanceFor(to.id),
                       error: _toError,
@@ -727,17 +731,17 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       selectorKey: const ValueKey('transfer-to-selector'),
                       locked: _isToLocked,
                       lockedHelperText: to?.type.isLiability ?? false
-                          ? AppStrings.toWalletLockedForPayment
-                          : AppStrings.toWalletLockedForTransfer,
+                          ? FinanceStrings.toWalletLockedForPayment
+                          : FinanceStrings.toWalletLockedForTransfer,
                     ),
                     if (_currencyNotice != null) ...[
                       AppGap.vS,
                       TransferCurrencyNotice(
                         message: _currencyNotice!.message,
-                        chooseLabel: AppStrings.chooseWallet(
+                        chooseLabel: FinanceStrings.chooseWallet(
                           _currencyNotice!.clearedField == _TransferField.to
-                              ? AppStrings.toWallet
-                              : AppStrings.fromWallet,
+                              ? FinanceStrings.toWallet
+                              : FinanceStrings.fromWallet,
                         ),
                         canUndo: _currencyNotice!.canUndo,
                         onChoose:
@@ -788,7 +792,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
                     AppTextField(
                       controller: _noteController,
                       labelText: AppStrings.optional(AppStrings.notes),
-                      hintText: AppStrings.transferNoteHint,
+                      hintText: TransferStrings.transferNoteHint,
                       errorText: _noteError,
                       maxLength: TransferRecord.maxNoteLength,
                       counterText: '',

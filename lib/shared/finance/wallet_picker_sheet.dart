@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/utils/app_size.dart';
@@ -21,6 +20,7 @@ import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
 import 'currency_section_header.dart';
 import 'wallet_option_tile.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 const String _addWalletSentinel = '__avenlo_add_wallet__';
 
@@ -217,7 +217,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                           controller: _searchController,
                           onChanged: (value) => setState(() => _query = value),
                           textInputAction: TextInputAction.search,
-                          hintText: AppStrings.searchWalletsHint,
+                          hintText: FinanceStrings.searchWalletsHint,
                           prefixIcon: Icons.search_rounded,
                           border: AppTextField.borderless,
                           focusedBorder: AppTextField.focusBorder(context),
@@ -233,7 +233,8 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                           key: const ValueKey('wallet-picker-add-button'),
                           icon: Icons.add_rounded,
                           tooltip:
-                              widget.addButtonLabel ?? AppStrings.addNewWallet,
+                              widget.addButtonLabel ??
+                              FinanceStrings.addNewWallet,
                           onPressed: () =>
                               Navigator.of(context).pop(_addWalletSentinel),
                         ),
@@ -321,8 +322,8 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                               child: AppStateView(
                                 type: AppStateViewType.empty,
                                 description: query.isNotEmpty
-                                    ? AppStrings.noWalletsFound
-                                    : AppStrings.noActiveWallets,
+                                    ? FinanceStrings.noWalletsFound
+                                    : FinanceStrings.noActiveWallets,
                               ),
                             ),
                           ],
@@ -392,10 +393,10 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                               hint: !hasReference
                                   ? null
                                   : isReference
-                                  ? AppStrings.pickerMatchesWallet(
+                                  ? FinanceStrings.pickerMatchesWallet(
                                       widget.referenceFieldLabel!,
                                     )
-                                  : AppStrings.pickerClearsWallet(
+                                  : FinanceStrings.pickerClearsWallet(
                                       widget.referenceFieldLabel!,
                                     ),
                               isWarning: hasReference && !isReference,
@@ -416,7 +417,8 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                             padding: AppInsets.vM,
                             child: AppStateView(
                               type: AppStateViewType.empty,
-                              description: AppStrings.noCompatibleAlternatives,
+                              description:
+                                  FinanceStrings.noCompatibleAlternatives,
                               compact: true,
                             ),
                           ),

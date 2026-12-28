@@ -24,6 +24,8 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/transfer_model.dart';
 import '../cubit/transfer_cubit.dart';
 import '../cubit/transfer_state.dart';
+import 'package:avenlo/features/transfers/presentation/constants/transfer_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class TransferDetailPage extends StatefulWidget {
   const TransferDetailPage({super.key, required this.transferId});
@@ -62,7 +64,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
       if (record == null || record.isDeleted) {
         setState(() {
           _loading = false;
-          _error = AppStrings.transferNotFound;
+          _error = TransferStrings.transferNotFound;
         });
         return;
       }
@@ -103,8 +105,8 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
     if (record == null || _deleting) return;
     final confirmed = await showAppConfirmDialog(
       context,
-      title: AppStrings.deleteTransferTitle,
-      message: AppStrings.deleteTransferBody,
+      title: TransferStrings.deleteTransferTitle,
+      message: TransferStrings.deleteTransferBody,
       confirmLabel: AppStrings.delete,
       destructive: true,
     );
@@ -121,7 +123,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
     }
     final message = cubit.state is TransferError
         ? (cubit.state as TransferError).message
-        : AppStrings.couldNotDeleteTransfer;
+        : TransferStrings.couldNotDeleteTransfer;
     setState(() => _deleting = false);
     AppSnackBar.show(context, message, isError: true);
   }
@@ -135,8 +137,8 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
       appBar: AppBar(
         title: Text(
           isCreditCardPayment
-              ? AppStrings.creditCardPayment
-              : AppStrings.transferDetails,
+              ? FinanceStrings.creditCardPayment
+              : TransferStrings.transferDetails,
         ),
       ),
       body: _loading
@@ -147,7 +149,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
                 padding: AppInsets.allL,
                 child: AppStateView(
                   type: AppStateViewType.error,
-                  description: _error ?? AppStrings.transferNotFound,
+                  description: _error ?? TransferStrings.transferNotFound,
                   actions: [
                     AppButton.outlined(
                       label: AppStrings.back,
@@ -179,7 +181,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
                           Expanded(
                             child: Text(
                               isCreditCardPayment
-                                  ? AppStrings.creditCardPayment
+                                  ? FinanceStrings.creditCardPayment
                                   : AppStrings.transfer,
                               style: AppTextStyle.bodyStrong.copyWith(
                                 color: isCreditCardPayment ? c.warning : c.info,
@@ -202,20 +204,20 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
                       AppGap.vS,
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
-                        label: AppStrings.fromWallet,
+                        label: FinanceStrings.fromWallet,
                         value: _from == null
                             ? record.fromWalletId
-                            : AppStrings.walletNameType(
+                            : FinanceStrings.walletNameType(
                                 _from!.name,
                                 _from!.type.label,
                               ),
                       ),
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
-                        label: AppStrings.toWallet,
+                        label: FinanceStrings.toWallet,
                         value: _to == null
                             ? record.toWalletId
-                            : AppStrings.walletNameType(
+                            : FinanceStrings.walletNameType(
                                 _to!.name,
                                 _to!.type.label,
                               ),
@@ -252,7 +254,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
 
   Widget _actionButtons(BuildContext context) {
     final editButton = AppButton.outlined(
-      label: AppStrings.editTransfer,
+      label: TransferStrings.editTransfer,
       icon: Icons.edit_outlined,
       size: AppButtonSize.small,
       onPressed: _deleting ? null : _edit,

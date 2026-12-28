@@ -6,6 +6,7 @@ import 'package:avenlo/core/constants/app_motion.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Credit card utilization warning threshold (above 50% is moderate usage).
 const double creditUtilizationWarningThreshold = 50;
@@ -99,7 +100,7 @@ class CreditUtilizationIndicator extends StatelessWidget {
         : (utilizationPercent / creditUtilizationLimit)
               .clamp(0.0, 1.0)
               .toDouble();
-    final label = AppStrings.creditUsed(
+    final label = FinanceStrings.creditUsed(
       formatCreditUtilizationPercent(utilizationPercent),
     );
 
@@ -147,7 +148,7 @@ class CreditUtilizationIndicator extends StatelessWidget {
               AppGap.hS,
               Expanded(
                 child: Text(
-                  AppStrings.overLimit,
+                  FinanceStrings.overLimit,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,

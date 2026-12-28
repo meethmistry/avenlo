@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletHeader extends StatelessWidget {
   const WalletHeader({
@@ -28,8 +29,8 @@ class WalletHeader extends StatelessWidget {
     final white = c.onGradient;
     final muted = white.withValues(alpha: AppPalette.alphaOnGradientMuted);
     final amountLabel = isLiability
-        ? AppStrings.outstanding
-        : AppStrings.balanceLabel;
+        ? FinanceStrings.outstanding
+        : WalletStrings.balanceLabel;
     final amount = formatWalletDetailAmount(wallet, balance.balance);
 
     return Column(
@@ -70,7 +71,7 @@ class WalletHeader extends StatelessWidget {
                       ),
                       AppGap.vXXS,
                       Text(
-                        AppStrings.walletMeta(
+                        FinanceStrings.walletMeta(
                           wallet.type.label,
                           wallet.currencyCode,
                         ),
@@ -129,7 +130,9 @@ class WalletHeader extends StatelessWidget {
             WalletHeaderPill(
               icon: Icons.circle,
               iconSize: AppDim.xs15,
-              label: wallet.isActive ? AppStrings.active : AppStrings.inactive,
+              label: wallet.isActive
+                  ? FinanceStrings.active
+                  : FinanceStrings.inactive,
             ),
             WalletHeaderPill(
               icon: wallet.includeInTotal
@@ -137,8 +140,8 @@ class WalletHeader extends StatelessWidget {
                   : Icons.block_rounded,
               iconSize: AppDim.miniIconSize,
               label: wallet.includeInTotal
-                  ? AppStrings.includedInTotalPill
-                  : AppStrings.excludedFromTotalPill,
+                  ? WalletStrings.includedInTotalPill
+                  : WalletStrings.excludedFromTotalPill,
             ),
           ],
         ),

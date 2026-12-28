@@ -12,6 +12,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/onboarding_panel.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/onboarding_slide.dart';
+import 'package:avenlo/features/onboarding/presentation/constants/onboarding_strings.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -24,18 +25,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
   static const _items = <OnboardingItem>[
     OnboardingItem(
       image: AppAssets.onboarding1,
-      title: AppStrings.onboardingTitle1,
-      subtitle: AppStrings.onboardingSubtitle1,
+      title: OnboardingStrings.onboardingTitle1,
+      subtitle: OnboardingStrings.onboardingSubtitle1,
     ),
     OnboardingItem(
       image: AppAssets.onboarding2,
       title: AppStrings.allWalletsOnePlace,
-      subtitle: AppStrings.onboardingSubtitle2,
+      subtitle: OnboardingStrings.onboardingSubtitle2,
     ),
     OnboardingItem(
       image: AppAssets.onboarding3,
-      title: AppStrings.onboardingTitle3,
-      subtitle: AppStrings.onboardingSubtitle3,
+      title: OnboardingStrings.onboardingTitle3,
+      subtitle: OnboardingStrings.onboardingSubtitle3,
     ),
   ];
 

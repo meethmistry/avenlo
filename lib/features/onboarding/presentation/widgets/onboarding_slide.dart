@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_motion.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
+import 'package:avenlo/features/onboarding/presentation/constants/onboarding_strings.dart';
 
 class OnboardingItem {
   const OnboardingItem({
@@ -61,7 +61,7 @@ class OnboardingHero extends StatelessWidget {
                   child: IgnorePointer(
                     ignoring: isLast,
                     child: AppButton.filled(
-                      label: AppStrings.skip,
+                      label: OnboardingStrings.skip,
                       variant: AppButtonVariant.secondary,
                       size: AppButtonSize.small,
                       fullWidth: false,

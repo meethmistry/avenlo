@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_label_value_row.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Credit card purchase summary shown on expense transactions.
 class TransactionCreditCardSummary extends StatelessWidget {
@@ -40,7 +40,7 @@ class TransactionCreditCardSummary extends StatelessWidget {
               AppGap.hS,
               Expanded(
                 child: Text(
-                  AppStrings.creditCardPurchase,
+                  FinanceStrings.creditCardPurchase,
                   style: context.text.bodyMedium?.copyWith(
                     fontWeight: AppTextStyle.weightBold,
                   ),
@@ -55,7 +55,7 @@ class TransactionCreditCardSummary extends StatelessWidget {
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.outstanding,
+            label: FinanceStrings.outstanding,
             value: formatWalletAmount(wallet, balance.balance),
             valueColor: c.warning,
           ),
@@ -65,7 +65,7 @@ class TransactionCreditCardSummary extends StatelessWidget {
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.availableCredit,
+            label: FinanceStrings.availableCredit,
             value: formatWalletAmount(wallet, balance.availableCredit),
           ),
           AppLabelValueRow(
@@ -74,7 +74,7 @@ class TransactionCreditCardSummary extends StatelessWidget {
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.creditLimit,
+            label: FinanceStrings.creditLimit,
             value: formatWalletAmount(wallet, balance.creditLimit),
           ),
         ],

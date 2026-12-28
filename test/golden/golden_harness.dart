@@ -49,6 +49,7 @@ import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
 
 import '../helpers/in_memory_storage.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class GoldenSize {
   const GoldenSize(this.name, this.width, this.height);
@@ -508,10 +509,10 @@ class _WalletPickerLauncherState extends State<_WalletPickerLauncher> {
           key: const ValueKey('golden-open-wallet-picker'),
           onPressed: () => pickWallet(
             context,
-            title: AppStrings.selectWallet,
+            title: FinanceStrings.selectWallet,
             selectedWalletId: null,
           ),
-          child: const Text(AppStrings.selectWallet),
+          child: const Text(FinanceStrings.selectWallet),
         ),
       ),
     );

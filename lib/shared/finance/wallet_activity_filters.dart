@@ -8,6 +8,7 @@ import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 
 import 'wallet_activity.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletActivityFiltersBar extends StatelessWidget {
   const WalletActivityFiltersBar({
@@ -28,7 +29,7 @@ class WalletActivityFiltersBar extends StatelessWidget {
   final int? toDate;
 
   String get _dateLabel {
-    if (fromDate == null && toDate == null) return AppStrings.dateRange;
+    if (fromDate == null && toDate == null) return FinanceStrings.dateRange;
     final start = fromDate == null
         ? AppStrings.rangeOpen
         : AppDateFormats.shortDate(
@@ -58,10 +59,11 @@ class WalletActivityFiltersBar extends StatelessWidget {
                   padding: AppInsets.rightXS,
                   child: ChoiceChip(
                     label: Text(switch (item) {
-                      WalletActivityFilter.all => AppStrings.all,
+                      WalletActivityFilter.all => FinanceStrings.all,
                       WalletActivityFilter.income => AppStrings.income,
                       WalletActivityFilter.expense => AppStrings.expense,
-                      WalletActivityFilter.transfers => AppStrings.transfers,
+                      WalletActivityFilter.transfers =>
+                        FinanceStrings.transfers,
                     }),
                     selected: filter == item,
                     onSelected: (_) => onFilterChanged(item),
@@ -86,7 +88,7 @@ class WalletActivityFiltersBar extends StatelessWidget {
             if (hasDateRange) ...[
               AppGap.hS,
               AppButton.iconOnly(
-                tooltip: AppStrings.clear,
+                tooltip: FinanceStrings.clear,
                 onPressed: onClearDateRange,
                 icon: Icons.close_rounded,
                 type: AppButtonType.text,

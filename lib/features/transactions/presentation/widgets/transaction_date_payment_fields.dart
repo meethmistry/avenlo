@@ -10,6 +10,7 @@ import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/shared/finance/payment_method_label.dart';
 
 import '../../data/models/transaction_model.dart';
+import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
 
 /// Responsive date and payment method fields for the transaction form.
 class TransactionDatePaymentFields extends StatelessWidget {
@@ -49,7 +50,7 @@ class TransactionDatePaymentFields extends StatelessWidget {
           ),
         );
         final paymentField = AppDropdownField<PaymentMethod>(
-          label: AppStrings.paymentMethod,
+          label: TransactionStrings.paymentMethod,
           value: paymentMethod,
           items: {
             for (final method in PaymentMethod.values)

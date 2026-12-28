@@ -18,6 +18,7 @@ import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Overview (Home) tab. Makes sure a currency is selected before the rest of
 /// the app can be used, and shows the wallet summary.
@@ -310,7 +311,7 @@ class _OverviewWalletSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              AppStrings.myWallet,
+              FinanceStrings.myWallet,
               style: context.text.titleMedium?.copyWith(
                 fontWeight: AppTextStyle.weightBold,
               ),
@@ -350,17 +351,17 @@ class _OverviewWalletSection extends StatelessWidget {
                     compact: true,
                     actionSpacing: AppDim.m,
                     icon: Icons.account_balance_wallet_outlined,
-                    title: AppStrings.noWalletsTitle,
+                    title: FinanceStrings.noWalletsTitle,
                     titleStyle: AppTextStyle.bodyStrong.copyWith(
                       color: c.textPrimary,
                     ),
-                    description: AppStrings.noWalletsMessage,
+                    description: FinanceStrings.noWalletsMessage,
                     descriptionStyle: context.text.bodySmall?.copyWith(
                       color: c.textSecondary,
                     ),
                     actions: [
                       AppButton.filled(
-                        label: AppStrings.addWallet,
+                        label: FinanceStrings.addWallet,
                         icon: Icons.add_rounded,
                         size: AppButtonSize.small,
                         onPressed: onAddWallet,

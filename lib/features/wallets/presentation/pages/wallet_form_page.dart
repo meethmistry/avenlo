@@ -29,6 +29,9 @@ import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import '../widgets/selectable_color.dart';
 import '../widgets/selectable_icon.dart';
 import '../widgets/wallet_icon_preview.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/currency/constants/currency_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletFormPage extends StatefulWidget {
   const WalletFormPage({
@@ -217,7 +220,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.selectIcon,
+                  WalletStrings.selectIcon,
                   style: sheetContext.text.titleLarge?.copyWith(
                     fontWeight: AppTextStyle.weightBold,
                   ),
@@ -230,7 +233,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                     SelectableIcon(
                       key: const ValueKey('wallet-icon-default'),
                       icon: Icons.auto_awesome_outlined,
-                      label: AppStrings.defaultOption,
+                      label: WalletStrings.defaultOption,
                       selected: _icon == null,
                       onTap: () => Navigator.of(sheetContext).pop(''),
                     ),
@@ -245,7 +248,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 ),
                 AppGap.vS,
                 Text(
-                  AppStrings.defaultWalletIconHelp,
+                  WalletStrings.defaultWalletIconHelp,
                   style: sheetContext.text.bodySmall?.copyWith(
                     color: c.textSecondary,
                   ),
@@ -284,7 +287,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.selectColor,
+                  WalletStrings.selectColor,
                   style: sheetContext.text.titleLarge?.copyWith(
                     fontWeight: AppTextStyle.weightBold,
                   ),
@@ -330,9 +333,9 @@ class _WalletFormPageState extends State<WalletFormPage> {
     String? creditLimitError;
 
     if (name.isEmpty) {
-      nameError = AppStrings.walletNameRequired;
+      nameError = WalletStrings.walletNameRequired;
     } else if (name.length > Wallet.maxNameLength) {
-      nameError = AppStrings.walletNameTooLong;
+      nameError = WalletStrings.walletNameTooLong;
     }
     if (description.length > Wallet.maxDescriptionLength) {
       descriptionError = AppStrings.descriptionTooLong;
@@ -346,23 +349,23 @@ class _WalletFormPageState extends State<WalletFormPage> {
             allowNegative: _type.isLiability,
           );
     if (openingBalance == null) {
-      openingError = AppStrings.openingBalanceInvalid;
+      openingError = WalletStrings.openingBalanceInvalid;
     } else if (!_type.isLiability && openingBalance < 0) {
-      openingError = AppStrings.openingBalanceNegative;
+      openingError = WalletStrings.openingBalanceNegative;
     }
 
     var creditLimit = 0;
     if (_type.isLiability) {
       final creditLimitText = _creditLimitController.text.trim();
       if (creditLimitText.isEmpty) {
-        creditLimitError = AppStrings.creditLimitRequired;
+        creditLimitError = WalletStrings.creditLimitRequired;
       } else {
         final parsedLimit = parseAmountToMinorUnits(
           creditLimitText,
           decimalDigits: _currency.decimalDigits,
         );
         if (parsedLimit == null || parsedLimit <= 0) {
-          creditLimitError = AppStrings.creditLimitInvalid;
+          creditLimitError = WalletStrings.creditLimitInvalid;
         } else {
           creditLimit = parsedLimit;
         }
@@ -423,9 +426,9 @@ class _WalletFormPageState extends State<WalletFormPage> {
     }
 
     final message =
-        walletStateError(cubit.state) ?? AppStrings.couldNotSaveWallet;
+        walletStateError(cubit.state) ?? WalletStrings.couldNotSaveWallet;
     final isDuplicate = message.toLowerCase().contains(
-      AppStrings.duplicateNameFragment,
+      WalletStrings.duplicateNameFragment,
     );
     setState(() {
       _saving = false;
@@ -443,7 +446,9 @@ class _WalletFormPageState extends State<WalletFormPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final title = _isEditing ? AppStrings.editWallet : AppStrings.addWallet;
+    final title = _isEditing
+        ? WalletStrings.editWallet
+        : FinanceStrings.addWallet;
     final lockedForHistory = _existing != null && (_history?.hasAny ?? false);
     final lockedForFlow = _lockedCurrency != null;
     final currencyLocked = lockedForHistory || lockedForFlow;
@@ -460,8 +465,8 @@ class _WalletFormPageState extends State<WalletFormPage> {
               children: [
                 AppTextField(
                   controller: _nameController,
-                  labelText: AppStrings.walletName,
-                  hintText: AppStrings.walletNameHint,
+                  labelText: WalletStrings.walletName,
+                  hintText: WalletStrings.walletNameHint,
                   errorText: _nameError,
                   maxLength: Wallet.maxNameLength,
                   counterText: '',
@@ -473,10 +478,10 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 ),
                 AppGap.vM,
                 AppDropdownField<WalletType>(
-                  label: AppStrings.walletType,
+                  label: WalletStrings.walletType,
                   value: _type,
                   helperText: typeLocked
-                      ? AppStrings.typeLockedByHistory
+                      ? WalletStrings.typeLockedByHistory
                       : null,
                   items: {
                     for (final type in WalletType.values) type: type.label,
@@ -502,11 +507,11 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   label: AppStrings.currency,
                   errorText: _currencyError,
                   helperText: lockedForHistory
-                      ? AppStrings.currencyLockedByHistory
+                      ? WalletStrings.currencyLockedByHistory
                       : lockedForFlow
-                      ? AppStrings.currencyLockedForTransfer
+                      ? FinanceStrings.currencyLockedForTransfer
                       : _initialCurrency != null
-                      ? AppStrings.currencyPrefilledForTransfer
+                      ? FinanceStrings.currencyPrefilledForTransfer
                       : null,
                   enabled: !currencyLocked,
                   onTap: _pickCurrency,
@@ -518,7 +523,10 @@ class _WalletFormPageState extends State<WalletFormPage> {
                     size: AppDim.smallIconSize,
                   ),
                   child: Text(
-                    AppStrings.currencyCodeName(_currency.code, _currency.name),
+                    CurrencyStrings.currencyCodeName(
+                      _currency.code,
+                      _currency.name,
+                    ),
                     style: context.text.bodyMedium?.copyWith(
                       color: currencyLocked ? c.textDisabled : c.textPrimary,
                     ),
@@ -527,14 +535,14 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 AppGap.vM,
                 AppTextField(
                   controller: _openingController,
-                  labelText: AppStrings.openingBalance,
+                  labelText: WalletStrings.openingBalance,
                   hintText: AppStrings.amountHint,
                   prefixText: AppStrings.currencyPrefix(_currency.symbol),
                   errorText: _openingError,
                   helperText: _type.isLiability
-                      ? AppStrings.creditCardOpeningBalanceHelp
+                      ? WalletStrings.creditCardOpeningBalanceHelp
                       : (_existing != null
-                            ? AppStrings.openingBalanceHistoryNote
+                            ? WalletStrings.openingBalanceHistoryNote
                             : null),
                   keyboardType: TextInputType.numberWithOptions(
                     decimal: true,
@@ -551,11 +559,11 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   AppTextField(
                     key: const ValueKey('wallet-credit-limit-field'),
                     controller: _creditLimitController,
-                    labelText: AppStrings.creditLimit,
+                    labelText: FinanceStrings.creditLimit,
                     hintText: AppStrings.amountHint,
                     prefixText: AppStrings.currencyPrefix(_currency.symbol),
                     errorText: _creditLimitError,
-                    helperText: AppStrings.availableCreditFormula,
+                    helperText: WalletStrings.availableCreditFormula,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -570,7 +578,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 AppTextField(
                   controller: _descriptionController,
                   labelText: AppStrings.optional(AppStrings.description),
-                  hintText: AppStrings.walletDescriptionHint,
+                  hintText: WalletStrings.walletDescriptionHint,
                   errorText: _descriptionError,
                   maxLength: Wallet.maxDescriptionLength,
                   counterText: '',
@@ -583,7 +591,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   },
                 ),
                 AppGap.vM,
-                AppSectionLabel(AppStrings.icon),
+                AppSectionLabel(WalletStrings.icon),
                 AppGap.vS,
                 Row(
                   children: [
@@ -602,7 +610,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                         onPressed: _pickIcon,
                         icon: Icons.grid_view_rounded,
                         label: _icon == null
-                            ? AppStrings.defaultIconLabel(
+                            ? WalletStrings.defaultIconLabel(
                                 walletIconOptions.entries
                                     .firstWhere(
                                       (entry) => entry.value == _type.icon,
@@ -617,7 +625,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   ],
                 ),
                 AppGap.vM,
-                AppSectionLabel(AppStrings.color),
+                AppSectionLabel(WalletStrings.color),
                 AppGap.vS,
                 Row(
                   children: [
@@ -642,7 +650,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                         variant: AppButtonVariant.secondary,
                         onPressed: _pickColor,
                         icon: Icons.palette_outlined,
-                        label: _color ?? AppStrings.defaultOption,
+                        label: _color ?? WalletStrings.defaultOption,
                       ),
                     ),
                   ],
@@ -656,13 +664,13 @@ class _WalletFormPageState extends State<WalletFormPage> {
                     onChanged: (value) =>
                         setState(() => _includeInTotal = value),
                     title: Text(
-                      AppStrings.includeInTotal,
+                      WalletStrings.includeInTotal,
                       style: AppTextStyle.bodyStrong.copyWith(
                         color: c.textPrimary,
                       ),
                     ),
                     subtitle: Text(
-                      AppStrings.includeInTotalSubtitle,
+                      WalletStrings.includeInTotalSubtitle,
                       style: context.text.bodySmall,
                     ),
                   ),

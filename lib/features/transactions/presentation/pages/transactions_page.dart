@@ -24,6 +24,8 @@ import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
+import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Unified transaction and transfer history across all wallets.
 ///
@@ -165,8 +167,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
             amount: transfer.amount,
             currencyCode: transfer.currencyCode,
             title: isCardPayment
-                ? AppStrings.creditCardPaymentActivityTitle(fromName, toName)
-                : AppStrings.transferActivityTitle(fromName, toName),
+                ? TransactionStrings.creditCardPaymentActivityTitle(
+                    fromName,
+                    toName,
+                  )
+                : TransactionStrings.transferActivityTitle(fromName, toName),
             note: transfer.note,
             fromWalletName: fromName,
             toWalletName: toName,
@@ -274,7 +279,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 child: Center(
                                   child: AppStateView(
                                     type: AppStateViewType.empty,
-                                    description: AppStrings.noTransactionsYet,
+                                    description:
+                                        FinanceStrings.noTransactionsYet,
                                   ),
                                 ),
                               )

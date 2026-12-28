@@ -14,6 +14,8 @@ import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_query.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 /// Centered overlay panel holding every wallet filter as titled chip groups.
 /// Passes the updated [WalletFilter] to [onApply] on Apply, and to [onReset]
@@ -98,7 +100,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          AppStrings.filters,
+                          WalletStrings.filters,
                           style: context.text.titleLarge?.copyWith(
                             fontWeight: AppTextStyle.weightBold,
                           ),
@@ -123,13 +125,13 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                         children: [
                           // ── Wallet type ──────────────────────────────
                           AppFilterChipGroup<WalletType?>(
-                            title: AppStrings.walletTypeFilter,
+                            title: WalletStrings.walletTypeFilter,
                             selected: _type,
                             onSelected: (type) => setState(() => _type = type),
                             options: [
                               const AppFilterOption<WalletType?>(
                                 value: null,
-                                label: AppStrings.all,
+                                label: FinanceStrings.all,
                                 icon: Icons.grid_view_rounded,
                                 pillKey: ValueKey('wallet-type-filter-all'),
                               ),
@@ -148,20 +150,20 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
 
                           // ── Status ───────────────────────────────────
                           AppFilterChipGroup<WalletStatusFilter>(
-                            title: AppStrings.statusFilter,
+                            title: WalletStrings.statusFilter,
                             selected: _status,
                             onSelected: (status) =>
                                 setState(() => _status = status),
                             options: const [
                               AppFilterOption<WalletStatusFilter>(
                                 value: WalletStatusFilter.all,
-                                label: AppStrings.all,
+                                label: FinanceStrings.all,
                                 icon: Icons.select_all_rounded,
                                 pillKey: ValueKey('wallet-status-filter-all'),
                               ),
                               AppFilterOption<WalletStatusFilter>(
                                 value: WalletStatusFilter.active,
-                                label: AppStrings.active,
+                                label: FinanceStrings.active,
                                 icon: Icons.check_circle_outline_rounded,
                                 pillKey: ValueKey(
                                   'wallet-status-filter-active',
@@ -169,7 +171,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                               ),
                               AppFilterOption<WalletStatusFilter>(
                                 value: WalletStatusFilter.inactive,
-                                label: AppStrings.inactive,
+                                label: FinanceStrings.inactive,
                                 icon: Icons.pause_circle_outline_rounded,
                                 pillKey: ValueKey(
                                   'wallet-status-filter-inactive',
@@ -188,7 +190,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                             options: const [
                               AppFilterOption<WalletInclusionFilter>(
                                 value: WalletInclusionFilter.all,
-                                label: AppStrings.all,
+                                label: FinanceStrings.all,
                                 icon: Icons.select_all_rounded,
                                 pillKey: ValueKey(
                                   'wallet-inclusion-filter-all',
@@ -196,7 +198,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                               ),
                               AppFilterOption<WalletInclusionFilter>(
                                 value: WalletInclusionFilter.included,
-                                label: AppStrings.filterIncluded,
+                                label: FinanceStrings.filterIncluded,
                                 icon: Icons.add_circle_outline_rounded,
                                 pillKey: ValueKey(
                                   'wallet-inclusion-filter-included',
@@ -204,7 +206,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                               ),
                               AppFilterOption<WalletInclusionFilter>(
                                 value: WalletInclusionFilter.excluded,
-                                label: AppStrings.filterExcluded,
+                                label: FinanceStrings.filterExcluded,
                                 icon: Icons.remove_circle_outline_rounded,
                                 pillKey: ValueKey(
                                   'wallet-inclusion-filter-excluded',
@@ -216,13 +218,13 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
 
                           // ── Sort order ───────────────────────────────
                           AppFilterChipGroup<WalletSortOrder>(
-                            title: AppStrings.sortByBalance,
+                            title: WalletStrings.sortByBalance,
                             selected: _sort,
                             onSelected: (sort) => setState(() => _sort = sort),
                             options: const [
                               AppFilterOption<WalletSortOrder>(
                                 value: WalletSortOrder.balanceHigh,
-                                label: AppStrings.sortBalanceHigh,
+                                label: WalletStrings.sortBalanceHigh,
                                 icon: Icons.trending_up_rounded,
                                 pillKey: ValueKey(
                                   'wallet-sort-filter-balanceHigh',
@@ -230,7 +232,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                               ),
                               AppFilterOption<WalletSortOrder>(
                                 value: WalletSortOrder.balanceLow,
-                                label: AppStrings.sortBalanceLow,
+                                label: WalletStrings.sortBalanceLow,
                                 icon: Icons.trending_down_rounded,
                                 pillKey: ValueKey(
                                   'wallet-sort-filter-balanceLow',
@@ -248,7 +250,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                       Expanded(
                         child: AppButton.outlined(
                           key: const ValueKey('wallet-filter-reset'),
-                          label: AppStrings.reset,
+                          label: WalletStrings.reset,
                           variant: AppButtonVariant.secondary,
                           onPressed: _reset,
                         ),

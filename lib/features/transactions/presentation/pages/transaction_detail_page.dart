@@ -27,6 +27,9 @@ import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
 import 'package:avenlo/shared/finance/payment_method_label.dart';
+import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
+import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class TransactionDetailPage extends StatefulWidget {
   const TransactionDetailPage({super.key, required this.transactionId});
@@ -66,7 +69,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
       if (record == null || record.isDeleted) {
         setState(() {
           _loading = false;
-          _error = AppStrings.transactionNotFound;
+          _error = TransactionStrings.transactionNotFound;
         });
         return;
       }
@@ -111,8 +114,8 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     if (record == null || _deleting) return;
     final confirmed = await showAppConfirmDialog(
       context,
-      title: AppStrings.deleteTransactionTitle,
-      message: AppStrings.deleteTransactionBody,
+      title: TransactionStrings.deleteTransactionTitle,
+      message: TransactionStrings.deleteTransactionBody,
       confirmLabel: AppStrings.delete,
       destructive: true,
     );
@@ -129,7 +132,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     }
     final message = cubit.state is TransactionError
         ? (cubit.state as TransactionError).message
-        : AppStrings.couldNotDeleteTransaction;
+        : TransactionStrings.couldNotDeleteTransaction;
     setState(() => _deleting = false);
     AppSnackBar.show(context, message, isError: true);
   }
@@ -139,7 +142,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     final c = context.colors;
     final record = _record;
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.transactionDetails)),
+      appBar: AppBar(title: const Text(TransactionStrings.transactionDetails)),
       body: _loading
           ? const AppStateView(type: AppStateViewType.loading)
           : _error != null || record == null
@@ -148,7 +151,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                 padding: AppInsets.allL,
                 child: AppStateView(
                   type: AppStateViewType.error,
-                  description: _error ?? AppStrings.transactionNotFound,
+                  description: _error ?? TransactionStrings.transactionNotFound,
                   actions: [
                     AppButton.outlined(
                       label: AppStrings.back,
@@ -221,17 +224,17 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       AppGap.vS,
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
-                        label: AppStrings.myWallet,
+                        label: FinanceStrings.myWallet,
                         value: _wallet == null
                             ? record.walletId
-                            : AppStrings.walletNameType(
+                            : FinanceStrings.walletNameType(
                                 _wallet!.name,
                                 _wallet!.type.label,
                               ),
                       ),
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
-                        label: AppStrings.category,
+                        label: CategoryStrings.category,
                         value: _category?.name ?? record.categoryId,
                       ),
                       AppLabelValueRow(
@@ -245,7 +248,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       ),
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
-                        label: AppStrings.paymentMethod,
+                        label: TransactionStrings.paymentMethod,
                         value: paymentMethodLabel(record.paymentMethod),
                       ),
                       AppLabelValueRow(
@@ -279,7 +282,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
 
   Widget _actionButtons(BuildContext context) {
     final editButton = AppButton.outlined(
-      label: AppStrings.editTransaction,
+      label: TransactionStrings.editTransaction,
       icon: Icons.edit_outlined,
       size: AppButtonSize.small,
       onPressed: _deleting ? null : _edit,

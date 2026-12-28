@@ -59,6 +59,11 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
 
 import '../../helpers/in_memory_storage.dart';
+import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
+import 'package:avenlo/features/transfers/presentation/constants/transfer_strings.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/currency/constants/currency_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class _HomeLauncher extends StatelessWidget {
   const _HomeLauncher();
@@ -451,25 +456,25 @@ void main() {
   ) async {
     await pumpApp(tester, initialLocation: AppRoutes.wallets);
 
-    expect(find.text(AppStrings.noWalletsTitle), findsOneWidget);
+    expect(find.text(FinanceStrings.noWalletsTitle), findsOneWidget);
     final emptyCard = tester.widget<WalletCard>(
       find.ancestor(
-        of: find.text(AppStrings.noWalletsTitle),
+        of: find.text(FinanceStrings.noWalletsTitle),
         matching: find.byType(WalletCard),
       ),
     );
     expect(emptyCard.borderless, isTrue);
     expect(emptyCard.color, AppPalette.light.walletCard);
     expect(emptyCard.boxShadow, AppPalette.light.walletCardShadow);
-    await tapVisible(tester, find.text(AppStrings.addFirstWallet));
+    await tapVisible(tester, find.text(WalletStrings.addFirstWallet));
 
-    expect(find.text(AppStrings.addWallet), findsOneWidget);
+    expect(find.text(FinanceStrings.addWallet), findsOneWidget);
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
-    expect(find.text(AppStrings.walletNameRequired), findsOneWidget);
+    expect(find.text(WalletStrings.walletNameRequired), findsOneWidget);
 
-    await enterField(tester, AppStrings.walletName, '  Cash  ');
-    await enterField(tester, AppStrings.openingBalance, '120.50');
+    await enterField(tester, WalletStrings.walletName, '  Cash  ');
+    await enterField(tester, WalletStrings.openingBalance, '120.50');
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
     final stored = await wallets.getAll();
@@ -481,14 +486,14 @@ void main() {
 
   testWidgets('wallet description is capped at 200 characters', (tester) async {
     await pumpApp(tester, initialLocation: AppRoutes.wallets);
-    await tapVisible(tester, find.text(AppStrings.addFirstWallet));
+    await tapVisible(tester, find.text(WalletStrings.addFirstWallet));
 
     final descriptionField = appField(
       AppStrings.optional(AppStrings.description),
     );
     expect(tester.widget<AppTextField>(descriptionField).maxLength, 200);
 
-    await enterField(tester, AppStrings.walletName, 'Notes Wallet');
+    await enterField(tester, WalletStrings.walletName, 'Notes Wallet');
     await enterField(
       tester,
       AppStrings.optional(AppStrings.description),
@@ -620,7 +625,7 @@ void main() {
 
     final searchField = tester.widget<TextField>(
       find.descendant(
-        of: appFieldByHint(AppStrings.searchWalletsHint),
+        of: appFieldByHint(FinanceStrings.searchWalletsHint),
         matching: find.byType(TextField),
       ),
     );
@@ -632,14 +637,17 @@ void main() {
     expect(focusedBorder.borderSide.width, AppDim.emphasisBorderWidth);
 
     await tester.enterText(
-      appFieldByHint(AppStrings.searchWalletsHint),
+      appFieldByHint(FinanceStrings.searchWalletsHint),
       'zeta',
     );
     await tester.pumpAndSettle();
     expect(find.text('Zeta Bank'), findsOneWidget);
     expect(find.text('Alpha Cash'), findsNothing);
 
-    await tester.enterText(appFieldByHint(AppStrings.searchWalletsHint), '');
+    await tester.enterText(
+      appFieldByHint(FinanceStrings.searchWalletsHint),
+      '',
+    );
     await tester.pumpAndSettle();
     await openWalletFilters(tester);
     await tapVisible(
@@ -742,7 +750,7 @@ void main() {
 
     await openWalletMenu(tester, 'Spare');
     await tapVisible(tester, find.text(AppStrings.delete));
-    expect(find.text(AppStrings.deleteWalletTitle), findsOneWidget);
+    expect(find.text(WalletStrings.deleteWalletTitle), findsOneWidget);
     final cancelAction = tester.widget<AppButton>(
       find.widgetWithText(AppButton, AppStrings.cancel),
     );
@@ -762,25 +770,28 @@ void main() {
     // Wallet with history cannot be deleted and offers deactivation instead.
     await openWalletMenu(tester, 'Cash');
     await tapVisible(tester, find.text(AppStrings.delete));
-    expect(find.text(AppStrings.cannotDeleteWallet), findsOneWidget);
+    expect(find.text(WalletStrings.cannotDeleteWallet), findsOneWidget);
     expect(find.textContaining('1 transaction'), findsOneWidget);
 
     await tapVisible(
       tester,
-      find.widgetWithText(AppButton, AppStrings.deactivate),
+      find.widgetWithText(AppButton, WalletStrings.deactivate),
     );
     final deactivated = await wallets.getById(cash.id);
     expect(deactivated, isNotNull);
     expect(deactivated!.isActive, isFalse);
-    expect(find.text(AppStrings.inactive), findsOneWidget);
+    expect(find.text(FinanceStrings.inactive), findsOneWidget);
 
     // Reactivate from the list menu.
     await openWalletMenu(tester, 'Cash');
-    await tapVisible(tester, find.text(AppStrings.activate));
-    expect(find.text(AppStrings.activateWalletTitle('Cash')), findsOneWidget);
+    await tapVisible(tester, find.text(WalletStrings.activate));
+    expect(
+      find.text(WalletStrings.activateWalletTitle('Cash')),
+      findsOneWidget,
+    );
     await tapVisible(
       tester,
-      find.widgetWithText(AppButton, AppStrings.activate),
+      find.widgetWithText(AppButton, WalletStrings.activate),
     );
     expect((await wallets.getById(cash.id))!.isActive, isTrue);
   });
@@ -811,21 +822,21 @@ void main() {
       await pumpApp(tester, initialLocation: AppRoutes.wallets);
       await tapVisible(tester, walletTile('Cash'));
 
-      expect(find.text(AppStrings.financialSummary), findsOneWidget);
+      expect(find.text(WalletStrings.financialSummary), findsOneWidget);
       expect(find.text('FINANCIAL SUMMARY'), findsNothing);
       final summaryCard = find.byKey(const ValueKey('financial-summary-card'));
       expect(summaryCard, findsOneWidget);
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.moneyIn),
+          matching: find.text(WalletStrings.moneyIn),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.moneyOut),
+          matching: find.text(WalletStrings.moneyOut),
         ),
         findsOneWidget,
       );
@@ -840,28 +851,28 @@ void main() {
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.incomeTile),
+          matching: find.text(WalletStrings.incomeTile),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.expensesTile),
+          matching: find.text(WalletStrings.expensesTile),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.transfersIn),
+          matching: find.text(WalletStrings.transfersIn),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.transfersOut),
+          matching: find.text(WalletStrings.transfersOut),
         ),
         findsOneWidget,
       );
@@ -870,8 +881,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('₹0.00'), findsNothing);
-      expect(find.text(AppStrings.currentBalance), findsNothing);
-      expect(find.text(AppStrings.outstandingLiability), findsNothing);
+      expect(find.text(WalletStrings.currentBalance), findsNothing);
+      expect(find.text(WalletStrings.outstandingLiability), findsNothing);
       expect(find.text('Monthly Salary'), findsOneWidget);
       expect(find.text('Team Lunch'), findsOneWidget);
       expect(find.text('Transfer to Bank'), findsOneWidget);
@@ -894,24 +905,27 @@ void main() {
 
       await tapVisible(
         tester,
-        find.widgetWithText(ChoiceChip, AppStrings.transfers),
+        find.widgetWithText(ChoiceChip, FinanceStrings.transfers),
       );
       expect(find.text('Transfer to Bank'), findsOneWidget);
       expect(find.text('Monthly Salary'), findsNothing);
 
-      await tapVisible(tester, find.widgetWithText(ChoiceChip, AppStrings.all));
+      await tapVisible(
+        tester,
+        find.widgetWithText(ChoiceChip, FinanceStrings.all),
+      );
       await tapVisible(tester, find.text('Team Lunch'));
 
-      expect(find.text(AppStrings.transactionDetails), findsOneWidget);
+      expect(find.text(TransactionStrings.transactionDetails), findsOneWidget);
       expect(find.text('Team Lunch'), findsOneWidget);
-      expect(find.text(AppStrings.editTransaction), findsOneWidget);
+      expect(find.text(TransactionStrings.editTransaction), findsOneWidget);
       expect(find.text(AppStrings.delete), findsOneWidget);
 
       // Back to wallet details, then open the transfer activity.
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Transfer to Bank'));
-      expect(find.text(AppStrings.transferDetails), findsOneWidget);
+      expect(find.text(TransferStrings.transferDetails), findsOneWidget);
       expect(find.textContaining('Cash ·'), findsOneWidget);
       expect(find.textContaining('Bank ·'), findsOneWidget);
       expect(lunch.id, isNotEmpty);
@@ -938,7 +952,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.text(AppStrings.walletDetails),
+          matching: find.text(WalletStrings.walletDetails),
         ),
         findsOneWidget,
       );
@@ -978,7 +992,7 @@ void main() {
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.balanceLabel),
+          matching: find.text(WalletStrings.balanceLabel),
         ),
         findsOneWidget,
       );
@@ -992,14 +1006,14 @@ void main() {
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.active),
+          matching: find.text(FinanceStrings.active),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.includedInTotalPill),
+          matching: find.text(WalletStrings.includedInTotalPill),
         ),
         findsOneWidget,
       );
@@ -1031,7 +1045,7 @@ void main() {
       expect(
         find.descendant(
           of: openingStat,
-          matching: find.text(AppStrings.openingBalance),
+          matching: find.text(WalletStrings.openingBalance),
         ),
         findsOneWidget,
       );
@@ -1042,7 +1056,7 @@ void main() {
       final openingLabel = tester.widget<Text>(
         find.descendant(
           of: openingStat,
-          matching: find.text(AppStrings.openingBalance),
+          matching: find.text(WalletStrings.openingBalance),
         ),
       );
       final openingValue = tester.widget<Text>(
@@ -1059,7 +1073,7 @@ void main() {
       final openingLabelRect = tester.getRect(
         find.descendant(
           of: openingStat,
-          matching: find.text(AppStrings.openingBalance),
+          matching: find.text(WalletStrings.openingBalance),
         ),
       );
       final openingValueRect = tester.getRect(
@@ -1088,7 +1102,7 @@ void main() {
       expect(editButton, findsOneWidget);
       expect(
         tester.widget<IconButton>(editButton).tooltip,
-        AppStrings.editWallet,
+        WalletStrings.editWallet,
       );
       expect(
         find.descendant(of: appBar, matching: find.byIcon(Icons.edit_outlined)),
@@ -1117,8 +1131,8 @@ void main() {
       expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
 
       await tapVisible(tester, actionsMenu);
-      expect(find.text(AppStrings.exclude), findsOneWidget);
-      expect(find.text(AppStrings.deactivate), findsOneWidget);
+      expect(find.text(WalletStrings.exclude), findsOneWidget);
+      expect(find.text(WalletStrings.deactivate), findsOneWidget);
       expect(find.text(AppStrings.delete), findsOneWidget);
       expect(find.text(AppStrings.edit), findsNothing);
       await tester.tapAt(const Offset(8, 400));
@@ -1147,26 +1161,26 @@ void main() {
       expect(
         find.descendant(
           of: descriptionBox,
-          matching: find.text(AppStrings.readMore),
+          matching: find.text(WalletStrings.readMore),
         ),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.showLess), findsNothing);
+      expect(find.text(WalletStrings.showLess), findsNothing);
 
       await tapVisible(
         tester,
         find.byKey(const ValueKey('wallet-description-toggle')),
       );
       expect(tester.widget<Text>(description).maxLines, isNull);
-      expect(find.text(AppStrings.showLess), findsOneWidget);
-      expect(find.text(AppStrings.readMore), findsNothing);
+      expect(find.text(WalletStrings.showLess), findsOneWidget);
+      expect(find.text(WalletStrings.readMore), findsNothing);
 
       await tapVisible(
         tester,
         find.byKey(const ValueKey('wallet-description-toggle')),
       );
       expect(tester.widget<Text>(description).maxLines, 2);
-      expect(find.text(AppStrings.readMore), findsOneWidget);
+      expect(find.text(WalletStrings.readMore), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -1207,21 +1221,21 @@ void main() {
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.inactive),
+          matching: find.text(FinanceStrings.inactive),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.excludedFromTotalPill),
+          matching: find.text(WalletStrings.excludedFromTotalPill),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.outstanding),
+          matching: find.text(FinanceStrings.outstanding),
         ),
         findsOneWidget,
       );
@@ -1247,7 +1261,7 @@ void main() {
       expect(
         find.descendant(
           of: openingStat,
-          matching: find.text(AppStrings.openingBalance),
+          matching: find.text(WalletStrings.openingBalance),
         ),
         findsOneWidget,
       );
@@ -1257,7 +1271,10 @@ void main() {
       );
       final limitStat = find.byKey(const ValueKey('wallet-limit-stat'));
       expect(
-        find.descendant(of: limitStat, matching: find.text(AppStrings.limit)),
+        find.descendant(
+          of: limitStat,
+          matching: find.text(FinanceStrings.limit),
+        ),
         findsOneWidget,
       );
       expect(
@@ -1274,7 +1291,10 @@ void main() {
       );
       expect(usedRect.right, closeTo(statCardRect.right - AppDim.m, 0.01));
       final limitLabel = tester.widget<Text>(
-        find.descendant(of: limitStat, matching: find.text(AppStrings.limit)),
+        find.descendant(
+          of: limitStat,
+          matching: find.text(FinanceStrings.limit),
+        ),
       );
       final limitValue = tester.widget<Text>(
         find.descendant(of: limitStat, matching: find.text('₹10k')),
@@ -1324,7 +1344,7 @@ void main() {
         findsOneWidget,
       );
       final activateButton = tester.widget<AppButton>(activate);
-      expect(activateButton.label, AppStrings.activateWallet);
+      expect(activateButton.label, WalletStrings.activateWallet);
       expect(activateButton.icon, Icons.power_settings_new_rounded);
       expect(
         activateButton.backgroundColor,
@@ -1344,16 +1364,16 @@ void main() {
 
       final actionsMenu = find.byKey(const ValueKey('wallet-actions-menu'));
       await tapVisible(tester, actionsMenu);
-      expect(find.text(AppStrings.deactivate), findsNothing);
-      expect(find.text(AppStrings.exclude), findsNothing);
+      expect(find.text(WalletStrings.deactivate), findsNothing);
+      expect(find.text(WalletStrings.exclude), findsNothing);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('wallet-action-toggleActive')),
-          matching: find.text(AppStrings.activate),
+          matching: find.text(WalletStrings.activate),
         ),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.include), findsOneWidget);
+      expect(find.text(WalletStrings.include), findsOneWidget);
       expect(find.text(AppStrings.delete), findsOneWidget);
       await tester.tapAt(const Offset(8, 400));
       await tester.pumpAndSettle();
@@ -1505,7 +1525,7 @@ void main() {
             .widget<Text>(
               find.descendant(
                 of: summary,
-                matching: find.text(AppStrings.moneyIn),
+                matching: find.text(WalletStrings.moneyIn),
               ),
             )
             .style
@@ -1517,7 +1537,7 @@ void main() {
             .widget<Text>(
               find.descendant(
                 of: summary,
-                matching: find.text(AppStrings.moneyOut),
+                matching: find.text(WalletStrings.moneyOut),
               ),
             )
             .style
@@ -1604,7 +1624,7 @@ void main() {
       expect(
         find.descendant(
           of: dialog,
-          matching: find.text(AppStrings.cannotDeleteWallet),
+          matching: find.text(WalletStrings.cannotDeleteWallet),
         ),
         findsOneWidget,
       );
@@ -1617,7 +1637,7 @@ void main() {
       );
       final notNow = find.descendant(
         of: dialog,
-        matching: find.widgetWithText(AppButton, AppStrings.notNow),
+        matching: find.widgetWithText(AppButton, WalletStrings.notNow),
       );
       expect(notNow, findsOneWidget);
       final notNowButton = tester.widget<AppButton>(notNow);
@@ -1627,7 +1647,7 @@ void main() {
 
       final deactivateAction = find.descendant(
         of: dialog,
-        matching: find.widgetWithText(AppButton, AppStrings.deactivate),
+        matching: find.widgetWithText(AppButton, WalletStrings.deactivate),
       );
       expect(deactivateAction, findsOneWidget);
       final deactivateButton = tester.widget<AppButton>(deactivateAction);
@@ -1639,8 +1659,8 @@ void main() {
       final deactivated = await wallets.getById(cash.id);
       expect(deactivated, isNotNull);
       expect(deactivated!.isActive, isFalse);
-      expect(find.text(AppStrings.inactive), findsOneWidget);
-      expect(find.text(AppStrings.activateWallet), findsOneWidget);
+      expect(find.text(FinanceStrings.inactive), findsOneWidget);
+      expect(find.text(WalletStrings.activateWallet), findsOneWidget);
       expect(
         find.byKey(const ValueKey('wallet-activate-button')),
         findsOneWidget,
@@ -1654,14 +1674,14 @@ void main() {
       expect(
         find.descendant(
           of: secondDialog,
-          matching: find.text(AppStrings.cannotDeleteWallet),
+          matching: find.text(WalletStrings.cannotDeleteWallet),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: secondDialog,
-          matching: find.text(AppStrings.deactivate),
+          matching: find.text(WalletStrings.deactivate),
         ),
         findsNothing,
       );
@@ -1669,14 +1689,14 @@ void main() {
         find.descendant(
           of: secondDialog,
           matching: find.textContaining(
-            AppStrings.walletHasHistoryInactiveBody,
+            WalletStrings.walletHasHistoryInactiveBody,
           ),
         ),
         findsOneWidget,
       );
       final secondNotNow = find.descendant(
         of: secondDialog,
-        matching: find.widgetWithText(AppButton, AppStrings.notNow),
+        matching: find.widgetWithText(AppButton, WalletStrings.notNow),
       );
       expect(secondNotNow, findsOneWidget);
       final secondNotNowButton = tester.widget<AppButton>(secondNotNow);
@@ -1684,7 +1704,7 @@ void main() {
       expect(secondNotNowButton.variant, AppButtonVariant.secondary);
       await tapVisible(
         tester,
-        find.widgetWithText(AppButton, AppStrings.notNow),
+        find.widgetWithText(AppButton, WalletStrings.notNow),
       );
       expect(find.byType(AppDialog), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
@@ -1707,7 +1727,7 @@ void main() {
       final heading = tester.widget<Text>(
         find.byKey(const ValueKey('financial-summary-heading')),
       );
-      expect(heading.data, AppStrings.financialSummary);
+      expect(heading.data, WalletStrings.financialSummary);
       expect(heading.style?.letterSpacing, 0);
       final emptyBar = find.byKey(const ValueKey('financial-empty-bar'));
       expect(find.descendant(of: summary, matching: emptyBar), findsOneWidget);
@@ -1732,7 +1752,7 @@ void main() {
       expect(
         find.descendant(
           of: summary,
-          matching: find.text(AppStrings.noActivityYet),
+          matching: find.text(WalletStrings.noActivityYet),
         ),
         findsOneWidget,
       );
@@ -1745,10 +1765,10 @@ void main() {
         findsNothing,
       );
       for (final label in [
-        AppStrings.incomeTile,
-        AppStrings.expensesTile,
-        AppStrings.transfersIn,
-        AppStrings.transfersOut,
+        WalletStrings.incomeTile,
+        WalletStrings.expensesTile,
+        WalletStrings.transfersIn,
+        WalletStrings.transfersOut,
       ]) {
         expect(
           find.descendant(of: summary, matching: find.text(label)),
@@ -1804,11 +1824,17 @@ void main() {
         EdgeInsets.all(AppDim.m),
       );
       expect(
-        find.descendant(of: summary, matching: find.text(AppStrings.moneyIn)),
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyIn),
+        ),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: summary, matching: find.text(AppStrings.moneyOut)),
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyOut),
+        ),
         findsOneWidget,
       );
       expect(
@@ -1834,7 +1860,7 @@ void main() {
       expect(
         find.descendant(
           of: summary,
-          matching: find.text(AppStrings.noActivityYet),
+          matching: find.text(WalletStrings.noActivityYet),
         ),
         findsNothing,
       );
@@ -1854,10 +1880,16 @@ void main() {
       expect(inWidth / outWidth, closeTo(2, 0.02));
 
       final moneyIn = tester.widget<Text>(
-        find.descendant(of: summary, matching: find.text(AppStrings.moneyIn)),
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyIn),
+        ),
       );
       final moneyOut = tester.widget<Text>(
-        find.descendant(of: summary, matching: find.text(AppStrings.moneyOut)),
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyOut),
+        ),
       );
       expect(moneyIn.style?.fontSize, AppTextStyle.bodyCompact.fontSize);
       expect(moneyIn.style?.fontWeight, FontWeight.w700);
@@ -1918,7 +1950,7 @@ void main() {
       final transferOutLabel = tester.widget<Text>(
         find.descendant(
           of: find.byKey(const ValueKey('financial-tile-transfers-out')),
-          matching: find.text(AppStrings.transfersOut),
+          matching: find.text(WalletStrings.transfersOut),
         ),
       );
       expect(transferOutLabel.style?.fontSize, 11);
@@ -1932,8 +1964,8 @@ void main() {
       expect(incomeAmount.style?.fontSize, 15);
       expect(incomeAmount.style?.fontWeight, FontWeight.w700);
       expect(incomeAmount.style?.color, AppPalette.light.textPrimary);
-      expect(find.text(AppStrings.currentBalance), findsNothing);
-      expect(find.text(AppStrings.outstandingLiability), findsNothing);
+      expect(find.text(WalletStrings.currentBalance), findsNothing);
+      expect(find.text(WalletStrings.outstandingLiability), findsNothing);
     },
   );
 
@@ -2009,14 +2041,14 @@ void main() {
       expect(
         find.descendant(
           of: summary,
-          matching: find.text(AppStrings.incomeTile),
+          matching: find.text(WalletStrings.incomeTile),
         ),
         findsNothing,
       );
       expect(
         find.descendant(
           of: summary,
-          matching: find.text(AppStrings.transfersOut),
+          matching: find.text(WalletStrings.transfersOut),
         ),
         findsNothing,
       );
@@ -2095,12 +2127,12 @@ void main() {
         ),
         (
           key: 'wallet-quick-action-transferIn',
-          label: AppStrings.transferIn,
+          label: WalletStrings.transferIn,
           icon: Icons.download_rounded,
         ),
         (
           key: 'wallet-quick-action-transferOut',
-          label: AppStrings.transferOut,
+          label: WalletStrings.transferOut,
           icon: Icons.upload_rounded,
         ),
       ];
@@ -2217,7 +2249,7 @@ void main() {
       );
       expect(activate, findsOneWidget);
       final activateButton = tester.widget<AppButton>(activate);
-      expect(activateButton.label, AppStrings.activateWallet);
+      expect(activateButton.label, WalletStrings.activateWallet);
       expect(activateButton.icon, Icons.power_settings_new_rounded);
       expect(activateButton.height, AppDim.walletActionButtonHeight);
       expect(activateButton.radius, AppDim.rM);
@@ -2236,12 +2268,12 @@ void main() {
 
       await tapVisible(tester, activate);
       expect(
-        find.text(AppStrings.activateWalletTitle('Paused Cash')),
+        find.text(WalletStrings.activateWalletTitle('Paused Cash')),
         findsOneWidget,
       );
       final dialogActivate = find.descendant(
         of: find.byType(AppDialog),
-        matching: find.widgetWithText(AppButton, AppStrings.activate),
+        matching: find.widgetWithText(AppButton, WalletStrings.activate),
       );
       await tapVisible(tester, dialogActivate);
       expect((await wallets.getById(wallet.id))?.isActive, isTrue);
@@ -2282,7 +2314,7 @@ void main() {
         expect(
           find.descendant(
             of: bankDetails,
-            matching: find.text(AppStrings.excludedFromTotalPill),
+            matching: find.text(WalletStrings.excludedFromTotalPill),
           ),
           findsOneWidget,
         );
@@ -2409,7 +2441,7 @@ void main() {
               .widget<Text>(
                 find.descendant(
                   of: summary,
-                  matching: find.text(AppStrings.moneyIn),
+                  matching: find.text(WalletStrings.moneyIn),
                 ),
               )
               .style
@@ -2421,7 +2453,7 @@ void main() {
               .widget<Text>(
                 find.descendant(
                   of: summary,
-                  matching: find.text(AppStrings.moneyOut),
+                  matching: find.text(WalletStrings.moneyOut),
                 ),
               )
               .style
@@ -2498,7 +2530,7 @@ void main() {
         expect(
           find.descendant(
             of: summary,
-            matching: find.text(AppStrings.noActivityYet),
+            matching: find.text(WalletStrings.noActivityYet),
           ),
           findsNothing,
         );
@@ -2522,7 +2554,7 @@ void main() {
         );
         expect(activateFinder, findsOneWidget);
         final activate = tester.widget<AppButton>(activateFinder);
-        expect(activate.label, AppStrings.activateWallet);
+        expect(activate.label, WalletStrings.activateWallet);
         expect(activate.backgroundColor, AppColors.white);
         expect(activate.foregroundColor, const Color(0xFF374151));
         expect(activate.radius, AppDim.rM);
@@ -2645,9 +2677,9 @@ void main() {
       await expectLockedWallet(
         'transaction-wallet-selector',
         walletName: 'Cash',
-        helperText: AppStrings.walletLockedFromDetails,
+        helperText: FinanceStrings.walletLockedFromDetails,
       );
-      expect(find.text(AppStrings.addNewWallet), findsNothing);
+      expect(find.text(FinanceStrings.addNewWallet), findsNothing);
       await expectLockedType(TransactionType.income);
 
       await tester.pageBack();
@@ -2662,9 +2694,9 @@ void main() {
       await expectLockedWallet(
         'transaction-wallet-selector',
         walletName: 'Cash',
-        helperText: AppStrings.walletLockedFromDetails,
+        helperText: FinanceStrings.walletLockedFromDetails,
       );
-      expect(find.text(AppStrings.addNewWallet), findsNothing);
+      expect(find.text(FinanceStrings.addNewWallet), findsNothing);
       await expectLockedType(TransactionType.expense);
 
       await tester.pageBack();
@@ -2678,7 +2710,7 @@ void main() {
       await expectLockedWallet(
         'transfer-to-selector',
         walletName: 'Cash',
-        helperText: AppStrings.toWalletLockedForTransfer,
+        helperText: FinanceStrings.toWalletLockedForTransfer,
       );
       final fromSelector = find.byKey(const ValueKey('transfer-from-selector'));
       expect(tester.widget<AppSelectField>(fromSelector).enabled, isTrue);
@@ -2731,7 +2763,7 @@ void main() {
       await expectLockedWallet(
         'transfer-from-selector',
         walletName: 'Cash',
-        helperText: AppStrings.fromWalletLockedForTransfer,
+        helperText: FinanceStrings.fromWalletLockedForTransfer,
       );
       final toSelector = find.byKey(const ValueKey('transfer-to-selector'));
       expect(tester.widget<AppSelectField>(toSelector).enabled, isTrue);
@@ -2852,11 +2884,11 @@ void main() {
         find.byKey(const ValueKey('wallet-edit-button')),
       );
 
-      expect(find.text(AppStrings.currencyLockedByHistory), findsOneWidget);
-      expect(find.text(AppStrings.typeLockedByHistory), findsOneWidget);
+      expect(find.text(WalletStrings.currencyLockedByHistory), findsOneWidget);
+      expect(find.text(WalletStrings.typeLockedByHistory), findsOneWidget);
 
-      await enterField(tester, AppStrings.walletName, 'Cash Updated');
-      await enterField(tester, AppStrings.openingBalance, '1500');
+      await enterField(tester, WalletStrings.walletName, 'Cash Updated');
+      await enterField(tester, WalletStrings.openingBalance, '1500');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.text('Cash Updated'), findsWidgets);
@@ -2893,7 +2925,7 @@ void main() {
         find.byKey(const ValueKey('transaction-wallet-selector')),
       );
 
-      expect(find.text(AppStrings.selectWallet), findsWidgets);
+      expect(find.text(FinanceStrings.selectWallet), findsWidgets);
       expect(find.text('Archived'), findsNothing);
       // The transaction picker keeps its flat list without transfer cues.
       expect(
@@ -2901,7 +2933,7 @@ void main() {
         findsNothing,
       );
       expect(
-        find.text(AppStrings.pickerClearsWallet(AppStrings.fromWallet)),
+        find.text(FinanceStrings.pickerClearsWallet(FinanceStrings.fromWallet)),
         findsNothing,
       );
       await tapVisible(
@@ -2910,9 +2942,12 @@ void main() {
       );
 
       expect(find.byType(WalletFormPage), findsOneWidget);
-      expect(find.text(AppStrings.currencyPrefilledForTransfer), findsNothing);
-      await enterField(tester, AppStrings.walletName, 'Travel');
-      await enterField(tester, AppStrings.openingBalance, '250');
+      expect(
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
+        findsNothing,
+      );
+      await enterField(tester, WalletStrings.walletName, 'Travel');
+      await enterField(tester, WalletStrings.openingBalance, '250');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.text('Travel'), findsOneWidget);
@@ -3046,7 +3081,7 @@ void main() {
       await openFromLauncher(tester, AppRoutes.transferNew);
 
       // Add New Wallet lives inside the picker sheet only, not under the fields.
-      expect(find.text(AppStrings.addNewWallet), findsNothing);
+      expect(find.text(FinanceStrings.addNewWallet), findsNothing);
 
       Finder inSheet(String text) => find.descendant(
         of: find.byType(BottomSheet),
@@ -3097,7 +3132,7 @@ void main() {
         'not a wallet',
       );
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.noWalletsFound), findsOneWidget);
+      expect(find.text(FinanceStrings.noWalletsFound), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('wallet-picker-search')),
@@ -3304,7 +3339,7 @@ void main() {
 
     final title = find.descendant(
       of: sheet,
-      matching: find.text(AppStrings.fromWallet),
+      matching: find.text(FinanceStrings.fromWallet),
     );
     expect(title, findsOneWidget);
     expect(tester.widget<Text>(title).textAlign, TextAlign.start);
@@ -3355,7 +3390,7 @@ void main() {
       find.descendant(
         of: tile,
         matching: find.text(
-          AppStrings.walletMeta(WalletType.cash.label, 'INR'),
+          FinanceStrings.walletMeta(WalletType.cash.label, 'INR'),
         ),
       ),
     );
@@ -3420,7 +3455,7 @@ void main() {
         find.descendant(
           of: fromField,
           matching: find.text(
-            AppStrings.walletSelectorSubtitle(
+            FinanceStrings.walletSelectorSubtitle(
               type: WalletType.cash.label,
               amount: formatWalletAmount(cash, 10000),
               outstanding: false,
@@ -3477,7 +3512,7 @@ void main() {
       // From keeps its selected wallet visible, excludes the opposite wallet,
       // and explains why no alternative is listed.
       await tapVisible(tester, fromSelector);
-      expect(inSheet(AppStrings.noCompatibleAlternatives), findsOneWidget);
+      expect(inSheet(FinanceStrings.noCompatibleAlternatives), findsOneWidget);
       expect(inSheet('Dollar One'), findsOneWidget);
       expect(inSheet('Dollar Two'), findsNothing);
       final selectedFromTile = find.ancestor(
@@ -3505,7 +3540,7 @@ void main() {
 
       // To behaves the same way with the opposite wallet excluded.
       await tapVisible(tester, toSelector);
-      expect(inSheet(AppStrings.noCompatibleAlternatives), findsOneWidget);
+      expect(inSheet(FinanceStrings.noCompatibleAlternatives), findsOneWidget);
       expect(inSheet('Dollar Two'), findsOneWidget);
       expect(inSheet('Dollar One'), findsNothing);
       final selectedToTile = find.ancestor(
@@ -3530,10 +3565,10 @@ void main() {
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       expect(
-        find.text(AppStrings.currencyPrefilledForTransfer),
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.currencyLockedForTransfer), findsNothing);
+      expect(find.text(FinanceStrings.currencyLockedForTransfer), findsNothing);
     },
   );
 
@@ -3589,7 +3624,7 @@ void main() {
       await tapVisible(tester, inSheet('Dollar Cash'));
 
       await tapVisible(tester, fromField);
-      expect(inSheet(AppStrings.noCompatibleAlternatives), findsNothing);
+      expect(inSheet(FinanceStrings.noCompatibleAlternatives), findsNothing);
       expect(inSheet('Dollar Bank'), findsOneWidget);
       expect(inSheet('Dollar Cash'), findsNothing);
       expect(inSheet('Euro Cash'), findsOneWidget);
@@ -3597,7 +3632,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tapVisible(tester, toField);
-      expect(inSheet(AppStrings.noCompatibleAlternatives), findsNothing);
+      expect(inSheet(FinanceStrings.noCompatibleAlternatives), findsNothing);
       expect(inSheet('Dollar Cash'), findsOneWidget);
       expect(inSheet('Dollar Bank'), findsNothing);
       expect(inSheet('Euro Cash'), findsOneWidget);
@@ -3615,11 +3650,11 @@ void main() {
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       expect(
-        find.text(AppStrings.currencyPrefilledForTransfer),
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.currencyLockedForTransfer), findsNothing);
-      await enterField(tester, AppStrings.walletName, 'Dollar New');
+      expect(find.text(FinanceStrings.currencyLockedForTransfer), findsNothing);
+      await enterField(tester, WalletStrings.walletName, 'Dollar New');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
       expect(find.byType(TransferFormPage), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
@@ -3669,7 +3704,7 @@ void main() {
       await tapVisible(tester, inSheet('Dollar Bank'));
 
       await tapVisible(tester, fromField);
-      expect(inSheet(AppStrings.noCompatibleAlternatives), findsOneWidget);
+      expect(inSheet(FinanceStrings.noCompatibleAlternatives), findsOneWidget);
       expect(inSheet('Dollar Cash'), findsOneWidget);
       expect(inSheet('Dollar Bank'), findsNothing);
       await tapVisible(
@@ -3685,13 +3720,13 @@ void main() {
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       expect(
-        find.text(AppStrings.currencyPrefilledForTransfer),
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.currencyLockedForTransfer), findsNothing);
+      expect(find.text(FinanceStrings.currencyLockedForTransfer), findsNothing);
 
-      await enterField(tester, AppStrings.walletName, 'Dollar Savings');
-      await enterField(tester, AppStrings.openingBalance, '100');
+      await enterField(tester, WalletStrings.walletName, 'Dollar Savings');
+      await enterField(tester, WalletStrings.openingBalance, '100');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.byType(TransferFormPage), findsOneWidget);
@@ -3792,14 +3827,14 @@ void main() {
       await tester.enterText(search, 'bank');
       await tester.pumpAndSettle();
       expect(inSheet('Dollar Bank'), findsNothing);
-      expect(inSheet(AppStrings.noWalletsFound), findsOneWidget);
+      expect(inSheet(FinanceStrings.noWalletsFound), findsOneWidget);
 
       // A different-currency wallet is searchable because users can switch
       // currencies from the picker.
       await tester.enterText(search, 'euro');
       await tester.pumpAndSettle();
       expect(inSheet('Euro Cash'), findsOneWidget);
-      expect(inSheet(AppStrings.noWalletsFound), findsNothing);
+      expect(inSheet(FinanceStrings.noWalletsFound), findsNothing);
 
       // A same-currency alternative is searchable and selectable.
       await tester.enterText(search, 'savings');
@@ -3928,7 +3963,7 @@ void main() {
         find.descendant(
           of: usdHeader,
           matching: find.text(
-            AppStrings.pickerMatchesWallet(AppStrings.fromWallet),
+            FinanceStrings.pickerMatchesWallet(FinanceStrings.fromWallet),
           ),
         ),
         findsOneWidget,
@@ -3937,7 +3972,7 @@ void main() {
         find.descendant(
           of: eurHeader,
           matching: find.text(
-            AppStrings.pickerClearsWallet(AppStrings.fromWallet),
+            FinanceStrings.pickerClearsWallet(FinanceStrings.fromWallet),
           ),
         ),
         findsOneWidget,
@@ -3953,7 +3988,7 @@ void main() {
         find.descendant(
           of: inrHeader,
           matching: find.text(
-            AppStrings.pickerClearsWallet(AppStrings.fromWallet),
+            FinanceStrings.pickerClearsWallet(FinanceStrings.fromWallet),
           ),
         ),
         findsOneWidget,
@@ -3971,7 +4006,7 @@ void main() {
         find.descendant(
           of: eurHeader,
           matching: find.text(
-            AppStrings.pickerClearsWallet(AppStrings.fromWallet),
+            FinanceStrings.pickerClearsWallet(FinanceStrings.fromWallet),
           ),
         ),
         findsOneWidget,
@@ -4044,7 +4079,7 @@ void main() {
       expect(find.text('Rupee Savings'), findsOneWidget);
       expect(find.text('Dollar Bank'), findsNothing);
       expect(
-        find.text(AppStrings.transferToClearedCurrencyMismatch),
+        find.text(TransferStrings.transferToClearedCurrencyMismatch),
         findsOneWidget,
       );
 
@@ -4056,7 +4091,7 @@ void main() {
       expect(inSheet('Dollar Cash'), findsOneWidget);
       await tapVisible(tester, inSheet('Rupee Cash'));
       expect(
-        find.text(AppStrings.transferToClearedCurrencyMismatch),
+        find.text(TransferStrings.transferToClearedCurrencyMismatch),
         findsNothing,
       );
       expect(find.text('Rupee Savings'), findsOneWidget);
@@ -4125,7 +4160,7 @@ void main() {
       expect(find.text('Rupee Savings'), findsOneWidget);
       expect(find.text('Dollar Cash'), findsNothing);
       expect(
-        find.text(AppStrings.transferFromClearedCurrencyMismatch),
+        find.text(TransferStrings.transferFromClearedCurrencyMismatch),
         findsOneWidget,
       );
 
@@ -4138,11 +4173,11 @@ void main() {
       expect(find.text('Euro Cash'), findsOneWidget);
       expect(find.text('Rupee Savings'), findsNothing);
       expect(
-        find.text(AppStrings.transferToClearedCurrencyMismatch),
+        find.text(TransferStrings.transferToClearedCurrencyMismatch),
         findsOneWidget,
       );
       expect(
-        find.text(AppStrings.transferFromClearedCurrencyMismatch),
+        find.text(TransferStrings.transferFromClearedCurrencyMismatch),
         findsNothing,
       );
 
@@ -4154,7 +4189,7 @@ void main() {
       expect(find.text('Rupee Savings'), findsOneWidget);
       expect(find.text('Euro Cash'), findsNothing);
       expect(
-        find.text(AppStrings.transferFromClearedCurrencyMismatch),
+        find.text(TransferStrings.transferFromClearedCurrencyMismatch),
         findsOneWidget,
       );
 
@@ -4166,7 +4201,7 @@ void main() {
       expect(find.text('Rupee Bank'), findsOneWidget);
       expect(find.text('Rupee Savings'), findsOneWidget);
       expect(
-        find.text(AppStrings.transferFromClearedCurrencyMismatch),
+        find.text(TransferStrings.transferFromClearedCurrencyMismatch),
         findsNothing,
       );
 
@@ -4242,7 +4277,7 @@ void main() {
       await tapVisible(tester, fromField);
       await tapVisible(tester, inSheet('Rupee Cash'));
       expect(
-        find.text(AppStrings.transferToClearedCurrencyMismatch),
+        find.text(TransferStrings.transferToClearedCurrencyMismatch),
         findsOneWidget,
       );
       expect(chooseButton, findsOneWidget);
@@ -4250,7 +4285,9 @@ void main() {
       expect(
         find.descendant(
           of: chooseButton,
-          matching: find.text(AppStrings.chooseWallet(AppStrings.toWallet)),
+          matching: find.text(
+            FinanceStrings.chooseWallet(FinanceStrings.toWallet),
+          ),
         ),
         findsOneWidget,
       );
@@ -4362,7 +4399,7 @@ void main() {
     expect(find.text('Rupee Cash'), findsOneWidget);
     expect(find.text('Dollar Cash'), findsNothing);
     expect(
-      find.text(AppStrings.transferToClearedCurrencyMismatch),
+      find.text(TransferStrings.transferToClearedCurrencyMismatch),
       findsOneWidget,
     );
     expect(
@@ -4431,17 +4468,17 @@ void main() {
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       expect(
-        find.text(AppStrings.currencyPrefilledForTransfer),
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.currencyLockedForTransfer), findsNothing);
+      expect(find.text(FinanceStrings.currencyLockedForTransfer), findsNothing);
       final inr = Currency.fromCode('INR');
       expect(
-        find.text(AppStrings.currencyCodeName(inr.code, inr.name)),
+        find.text(CurrencyStrings.currencyCodeName(inr.code, inr.name)),
         findsOneWidget,
       );
 
-      await enterField(tester, AppStrings.walletName, 'Travel Wallet');
+      await enterField(tester, WalletStrings.walletName, 'Travel Wallet');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.byType(TransferFormPage), findsOneWidget);
@@ -4485,7 +4522,7 @@ void main() {
       );
 
       expect(find.byType(WalletFormPage), findsOneWidget);
-      expect(find.text(AppStrings.currencyLockedForTransfer), findsNothing);
+      expect(find.text(FinanceStrings.currencyLockedForTransfer), findsNothing);
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       await tapVisible(tester, currencyField);
@@ -4504,15 +4541,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: dialog, matching: find.text('USD')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.applyCurrency('USD')));
+      await tester.tap(find.text(CurrencyStrings.applyCurrency('USD')));
       await tester.pumpAndSettle();
 
       final usd = Currency.fromCode('USD');
       expect(
-        find.text(AppStrings.currencyCodeName(usd.code, usd.name)),
+        find.text(CurrencyStrings.currencyCodeName(usd.code, usd.name)),
         findsOneWidget,
       );
-      await enterField(tester, AppStrings.walletName, 'Dollar Wallet');
+      await enterField(tester, WalletStrings.walletName, 'Dollar Wallet');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.byType(TransferFormPage), findsOneWidget);
@@ -4558,7 +4595,7 @@ void main() {
       final currencyField = find.byType(AppSelectField);
       expect(tester.widget<AppSelectField>(currencyField).enabled, isTrue);
       expect(
-        find.text(AppStrings.currencyPrefilledForTransfer),
+        find.text(FinanceStrings.currencyPrefilledForTransfer),
         findsOneWidget,
       );
       await tapVisible(tester, currencyField);
@@ -4576,22 +4613,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: dialog, matching: find.text('USD')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.applyCurrency('USD')));
+      await tester.tap(find.text(CurrencyStrings.applyCurrency('USD')));
       await tester.pumpAndSettle();
 
       final usd = Currency.fromCode('USD');
       expect(
-        find.text(AppStrings.currencyCodeName(usd.code, usd.name)),
+        find.text(CurrencyStrings.currencyCodeName(usd.code, usd.name)),
         findsOneWidget,
       );
-      await enterField(tester, AppStrings.walletName, 'Dollar New');
+      await enterField(tester, WalletStrings.walletName, 'Dollar New');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       expect(find.byType(TransferFormPage), findsOneWidget);
       expect(find.text('Dollar New'), findsOneWidget);
       expect(find.text('Rupee Cash'), findsNothing);
       expect(
-        find.text(AppStrings.transferFromClearedCurrencyMismatch),
+        find.text(TransferStrings.transferFromClearedCurrencyMismatch),
         findsOneWidget,
       );
       final created = (await wallets.getAll()).firstWhere(
@@ -4679,7 +4716,7 @@ void main() {
       await pumpApp(tester, initialLocation: '/wallets/${card.id}');
 
       final detailsCard = find.byKey(const ValueKey('wallet-details-card'));
-      expect(find.text(AppStrings.outstanding), findsOneWidget);
+      expect(find.text(FinanceStrings.outstanding), findsOneWidget);
       expect(
         find.descendant(of: detailsCard, matching: find.text('₹3k')),
         findsOneWidget,
@@ -4695,7 +4732,7 @@ void main() {
       expect(
         find.descendant(
           of: detailsCard,
-          matching: find.text(AppStrings.openingBalance),
+          matching: find.text(WalletStrings.openingBalance),
         ),
         findsOneWidget,
       );
@@ -4704,7 +4741,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: detailsCard, matching: find.text(AppStrings.limit)),
+        find.descendant(
+          of: detailsCard,
+          matching: find.text(FinanceStrings.limit),
+        ),
         findsOneWidget,
       );
       expect(
@@ -4715,8 +4755,8 @@ void main() {
         find.descendant(of: detailsCard, matching: find.text('30% used')),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.creditLimit), findsNothing);
-      expect(find.text(AppStrings.availableCredit), findsNothing);
+      expect(find.text(FinanceStrings.creditLimit), findsNothing);
+      expect(find.text(FinanceStrings.availableCredit), findsNothing);
       final detailsProgress = tester.widget<LinearProgressIndicator>(
         find.descendant(
           of: find.byType(WalletDetailsPage),
@@ -4740,7 +4780,7 @@ void main() {
       final limitStat = find.byKey(const ValueKey('wallet-limit-stat'));
       final openingLabel = find.descendant(
         of: openingStat,
-        matching: find.text(AppStrings.openingBalance),
+        matching: find.text(WalletStrings.openingBalance),
       );
       final openingValue = find.descendant(
         of: openingStat,
@@ -4748,7 +4788,7 @@ void main() {
       );
       final limitLabel = find.descendant(
         of: limitStat,
-        matching: find.text(AppStrings.limit),
+        matching: find.text(FinanceStrings.limit),
       );
       final limitValue = find.descendant(
         of: limitStat,
@@ -4789,8 +4829,8 @@ void main() {
       expect(payButton, findsOneWidget);
 
       await tapVisible(tester, payButton);
-      expect(find.text(AppStrings.creditCardPayment), findsWidgets);
-      expect(find.text(AppStrings.creditCardPurchase), findsNothing);
+      expect(find.text(FinanceStrings.creditCardPayment), findsWidgets);
+      expect(find.text(FinanceStrings.creditCardPurchase), findsNothing);
 
       final toSelector = find.byKey(const ValueKey('transfer-to-selector'));
       expect(
@@ -4868,7 +4908,10 @@ void main() {
       );
       await enterField(tester, AppStrings.amount, '4000');
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
-      expect(find.text(AppStrings.paymentExceedsOutstanding), findsOneWidget);
+      expect(
+        find.text(TransferStrings.paymentExceedsOutstanding),
+        findsOneWidget,
+      );
       expect(await transfers.getAll(), isEmpty);
       expect((await wallets.getBalance(card.id))?.liabilityBalance, 300000);
 
@@ -4918,7 +4961,7 @@ void main() {
       expect(
         find.descendant(
           of: headerFinder,
-          matching: find.text(AppStrings.payBill),
+          matching: find.text(WalletStrings.payBill),
         ),
         findsOneWidget,
       );
@@ -4932,14 +4975,14 @@ void main() {
       expect(
         find.descendant(
           of: headerFinder,
-          matching: find.text(AppStrings.transferIn),
+          matching: find.text(WalletStrings.transferIn),
         ),
         findsNothing,
       );
       expect(
         find.descendant(
           of: headerFinder,
-          matching: find.text(AppStrings.transferOut),
+          matching: find.text(WalletStrings.transferOut),
         ),
         findsNothing,
       );
@@ -4982,7 +5025,7 @@ void main() {
         AppPalette.light.gradientActionMutedBackground,
       );
       expect(expenseButton.radius, AppDim.rM);
-      expect(payButton.label, AppStrings.payBill);
+      expect(payButton.label, WalletStrings.payBill);
       expect(payButton.icon, Icons.payments_outlined);
       expect(payButton.height, AppDim.walletActionButtonHeight);
       expect(payButton.onPressed, isNotNull);
@@ -5034,8 +5077,8 @@ void main() {
       expect(field.enabled, isFalse);
       expect(field.onTap, isNull);
       expect(field.fillColor, AppPalette.light.mutedFieldBackground);
-      expect(find.text(AppStrings.walletLockedFromDetails), findsOneWidget);
-      expect(find.text(AppStrings.addNewWallet), findsNothing);
+      expect(find.text(FinanceStrings.walletLockedFromDetails), findsOneWidget);
+      expect(find.text(FinanceStrings.addNewWallet), findsNothing);
       final paymentField = tester.widget<AppDropdownField<PaymentMethod>>(
         find.byType(AppDropdownField<PaymentMethod>),
       );
@@ -5051,7 +5094,7 @@ void main() {
 
       await tapVisible(tester, pay);
       expect(find.byType(TransferFormPage), findsOneWidget);
-      expect(find.text(AppStrings.creditCardPayment), findsWidgets);
+      expect(find.text(FinanceStrings.creditCardPayment), findsWidgets);
       final toSelector = find.byKey(const ValueKey('transfer-to-selector'));
       expect(
         find.descendant(of: toSelector, matching: find.text('Card')),
@@ -5067,7 +5110,7 @@ void main() {
       expect(
         find.descendant(
           of: toSelector,
-          matching: find.text(AppStrings.toWalletLockedForPayment),
+          matching: find.text(FinanceStrings.toWalletLockedForPayment),
         ),
         findsOneWidget,
       );
@@ -5102,7 +5145,7 @@ void main() {
         payButton.disabledForegroundColor,
         AppColors.white.withValues(alpha: 0.5),
       );
-      expect(payButton.label, AppStrings.payBill);
+      expect(payButton.label, WalletStrings.payBill);
       expect(
         tester
             .widget<Icon>(
@@ -5174,9 +5217,9 @@ void main() {
 
       await tester.tap(find.byTooltip(AppStrings.overview));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.myWallet), findsOneWidget);
+      expect(find.text(FinanceStrings.myWallet), findsOneWidget);
       expect(find.textContaining('9k'), findsWidgets);
-      expect(find.textContaining(AppStrings.outstanding), findsWidgets);
+      expect(find.textContaining(FinanceStrings.outstanding), findsWidgets);
 
       await tester.tap(find.byTooltip(AppStrings.transactions));
       await tester.pumpAndSettle();
@@ -5191,13 +5234,13 @@ void main() {
 
       await tapVisible(tester, find.text('Credit card payment: Cash → Card'));
       expect(find.byType(TransferDetailPage), findsOneWidget);
-      expect(find.text(AppStrings.creditCardPayment), findsWidgets);
+      expect(find.text(FinanceStrings.creditCardPayment), findsWidgets);
 
       await tapVisible(
         tester,
         find.widgetWithText(AppButton, AppStrings.delete),
       );
-      expect(find.text(AppStrings.deleteTransferTitle), findsOneWidget);
+      expect(find.text(TransferStrings.deleteTransferTitle), findsOneWidget);
       await tapVisible(
         tester,
         find.descendant(
@@ -5234,12 +5277,12 @@ void main() {
 
     await pumpApp(tester, initialLocation: '/overview');
 
-    expect(find.text(AppStrings.myWallet), findsOneWidget);
+    expect(find.text(FinanceStrings.myWallet), findsOneWidget);
     expect(find.textContaining('10k'), findsWidgets);
     expect(find.text('Cash'), findsNothing);
-    expect(find.text(AppStrings.walletsActive), findsOneWidget);
-    expect(find.text(AppStrings.walletActivityCount(2, 2)), findsOneWidget);
-    expect(find.text(AppStrings.outstanding.toUpperCase()), findsNothing);
+    expect(find.text(WalletStrings.walletsActive), findsOneWidget);
+    expect(find.text(WalletStrings.walletActivityCount(2, 2)), findsOneWidget);
+    expect(find.text(FinanceStrings.outstanding.toUpperCase()), findsNothing);
     expect(find.text('USD'), findsNothing);
 
     await tapVisible(tester, find.text(AppStrings.addExpense));
@@ -5255,7 +5298,7 @@ void main() {
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
     final balance = await wallets.getBalance(cash.id);
-    expect(find.text(AppStrings.myWallet), findsOneWidget);
+    expect(find.text(FinanceStrings.myWallet), findsOneWidget);
     expect(find.textContaining('9.95k'), findsWidgets);
     expect(balance?.balance, 995000);
   });
@@ -5280,7 +5323,7 @@ void main() {
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.overLimit),
+          matching: find.text(FinanceStrings.overLimit),
         ),
         findsOneWidget,
       );
@@ -5327,7 +5370,7 @@ void main() {
         find.byKey(const ValueKey('wallet-all-currencies-button')),
         findsNothing,
       );
-      expect(find.text(AppStrings.myWallet), findsOneWidget);
+      expect(find.text(FinanceStrings.myWallet), findsOneWidget);
       expect(find.text('₹10k'), findsOneWidget);
       expect(find.text('INR Cash'), findsNothing);
       expect(find.text('USD Cash'), findsNothing);
@@ -5438,7 +5481,7 @@ void main() {
       expect(
         find.descendant(
           of: summaryCard,
-          matching: find.text(AppStrings.currencyAll),
+          matching: find.text(CurrencyStrings.currencyAll),
         ),
         findsNothing,
       );
@@ -5483,10 +5526,10 @@ void main() {
       final dialog = find.byType(CurrencyPickerDialog);
       expect(dialog, findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text(AppStrings.selectCurrency), findsOneWidget);
-      expect(find.text(AppStrings.currencyCount(6)), findsOneWidget);
-      expect(find.text(AppStrings.currencyPopular), findsNothing);
-      expect(find.text(AppStrings.currencyAll), findsNothing);
+      expect(find.text(CurrencyStrings.selectCurrency), findsOneWidget);
+      expect(find.text(CurrencyStrings.currencyCount(6)), findsOneWidget);
+      expect(find.text(CurrencyStrings.currencyPopular), findsNothing);
+      expect(find.text(CurrencyStrings.currencyAll), findsNothing);
 
       const balances = <String, int>{
         'INR': 1000000,
@@ -5539,11 +5582,11 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text(AppStrings.applyCurrency('INR')), findsOneWidget);
+      expect(find.text(CurrencyStrings.applyCurrency('INR')), findsOneWidget);
       await tester.tap(find.descendant(of: dialog, matching: find.text('USD')));
       await tester.pump();
-      expect(find.text(AppStrings.applyCurrency('USD')), findsOneWidget);
-      await tester.tap(find.text(AppStrings.applyCurrency('USD')));
+      expect(find.text(CurrencyStrings.applyCurrency('USD')), findsOneWidget);
+      await tester.tap(find.text(CurrencyStrings.applyCurrency('USD')));
       await tester.pumpAndSettle();
 
       final usdAmount = formatMinorUnits(100000, Currency.fromCode('USD'));
@@ -5653,7 +5696,7 @@ void main() {
       expect(dialogRect.top, greaterThanOrEqualTo(0));
       expect(dialogRect.bottom, lessThanOrEqualTo(568));
 
-      final apply = find.text(AppStrings.applyCurrency('INR'));
+      final apply = find.text(CurrencyStrings.applyCurrency('INR'));
       expect(apply, findsOneWidget);
       final applyRect = tester.getRect(apply);
       expect(applyRect.left, greaterThanOrEqualTo(0));
@@ -5667,17 +5710,17 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, initialLocation: '/overview');
-    expect(find.text(AppStrings.noWalletsTitle), findsOneWidget);
+    expect(find.text(FinanceStrings.noWalletsTitle), findsOneWidget);
 
     await tapVisible(
       tester,
-      find.widgetWithText(AppButton, AppStrings.addWallet),
+      find.widgetWithText(AppButton, FinanceStrings.addWallet),
     );
-    expect(find.text(AppStrings.addWallet), findsOneWidget);
-    await enterField(tester, AppStrings.walletName, 'Savings');
+    expect(find.text(FinanceStrings.addWallet), findsOneWidget);
+    await enterField(tester, WalletStrings.walletName, 'Savings');
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
-    expect(find.text(AppStrings.myWallet), findsOneWidget);
+    expect(find.text(FinanceStrings.myWallet), findsOneWidget);
     expect(find.text('Savings'), findsNothing);
     expect(
       find.byKey(const ValueKey('wallet-currencies-button')),
@@ -5700,12 +5743,15 @@ void main() {
       await pumpApp(tester, initialLocation: AppRoutes.wallets);
 
       expect(find.byType(FloatingActionButton), findsNothing);
-      expect(find.text(AppStrings.walletsActive), findsOneWidget);
-      expect(find.text(AppStrings.walletActivityCount(2, 3)), findsOneWidget);
+      expect(find.text(WalletStrings.walletsActive), findsOneWidget);
+      expect(
+        find.text(WalletStrings.walletActivityCount(2, 3)),
+        findsOneWidget,
+      );
 
       final summaryRect = tester.getRect(find.byType(WalletSummaryCard));
       final searchRect = tester.getRect(
-        appFieldByHint(AppStrings.searchWalletsHint),
+        appFieldByHint(FinanceStrings.searchWalletsHint),
       );
       final transfer = find.byKey(const ValueKey('wallet-transfer-button'));
       final add = find.byKey(const ValueKey('wallet-add-button'));
@@ -5746,13 +5792,16 @@ void main() {
     ]);
 
     await pumpApp(tester, initialLocation: AppRoutes.home);
-    expect(find.text(AppStrings.noWalletsTitle), findsOneWidget);
+    expect(find.text(FinanceStrings.noWalletsTitle), findsOneWidget);
     expect(find.byTooltip(AppStrings.calculators), findsNothing);
 
     await tester.tap(find.byTooltip(AppStrings.wallets));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, AppStrings.myWallet), findsOneWidget);
+    expect(
+      find.widgetWithText(AppBar, FinanceStrings.myWallet),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -5803,11 +5852,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: tile, matching: find.text(AppStrings.active)),
+      find.descendant(of: tile, matching: find.text(FinanceStrings.active)),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: tile, matching: find.text(AppStrings.inactive)),
+      find.descendant(of: tile, matching: find.text(FinanceStrings.inactive)),
       findsNothing,
     );
     expect(
@@ -5822,7 +5871,7 @@ void main() {
     expect(
       find.descendant(
         of: tile,
-        matching: find.text(AppStrings.availableCredit),
+        matching: find.text(FinanceStrings.availableCredit),
       ),
       findsOneWidget,
     );
@@ -5852,7 +5901,7 @@ void main() {
     expect(progress.value, closeTo(0.25, 0.001));
     expect(progress.color, AppPalette.light.successBar);
     expect(
-      find.descendant(of: tile, matching: find.text(AppStrings.overLimit)),
+      find.descendant(of: tile, matching: find.text(FinanceStrings.overLimit)),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
@@ -6412,7 +6461,7 @@ void main() {
 
     final editFinder = find.widgetWithText(
       AppButton,
-      AppStrings.editTransaction,
+      TransactionStrings.editTransaction,
     );
     final deleteFinder = find.widgetWithText(AppButton, AppStrings.delete);
 
@@ -6442,7 +6491,10 @@ void main() {
     );
 
     await tapVisible(tester, deleteFinder);
-    expect(find.text(AppStrings.deleteTransactionTitle), findsOneWidget);
+    expect(
+      find.text(TransactionStrings.deleteTransactionTitle),
+      findsOneWidget,
+    );
     final dialogDelete = find.descendant(
       of: find.byType(AppDialog),
       matching: find.widgetWithText(AppButton, AppStrings.delete),
@@ -6730,7 +6782,7 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
-    final paymentLabel = find.text(AppStrings.paymentMethod);
+    final paymentLabel = find.text(TransactionStrings.paymentMethod);
     await revealInList(tester, paymentLabel, formScroll);
     await tester.ensureVisible(paymentLabel);
     await tester.pumpAndSettle();
@@ -6825,7 +6877,7 @@ void main() {
         of: currencyTitle,
         matching: find.byType(SettingsTile),
       );
-      final trailing = find.text(AppStrings.currencyTrailing('INR', '₹'));
+      final trailing = find.text(CurrencyStrings.currencyTrailing('INR', '₹'));
       expect(trailing, findsOneWidget);
       final titleRect = tester.getRect(currencyTitle);
       final trailingRect = tester.getRect(trailing);

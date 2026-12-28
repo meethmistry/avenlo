@@ -26,6 +26,8 @@ import '../widgets/wallet_filters_sheet.dart';
 import '../widgets/wallet_list_tile.dart';
 import '../widgets/wallet_summary_card.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletListPage extends StatefulWidget {
   const WalletListPage({super.key, this.isTab = false, this.isActive = true});
@@ -162,7 +164,7 @@ class _WalletListPageState extends State<WalletListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppPageAppBar(
-        title: AppStrings.myWallet,
+        title: FinanceStrings.myWallet,
         icon: Icons.account_balance_wallet_rounded,
         actions: [const _WalletCurrencyTrigger()],
       ),
@@ -232,7 +234,7 @@ class _WalletListPageState extends State<WalletListPage> {
             Expanded(
               child: AppButton.filled(
                 key: const ValueKey('wallet-add-button'),
-                label: AppStrings.addWallet,
+                label: FinanceStrings.addWallet,
                 icon: Icons.add_rounded,
                 variant: AppButtonVariant.secondary,
                 onPressed: _openAddWallet,
@@ -247,7 +249,7 @@ class _WalletListPageState extends State<WalletListPage> {
             Expanded(
               child: AppTextField(
                 controller: _searchController,
-                hintText: AppStrings.searchWalletsHint,
+                hintText: FinanceStrings.searchWalletsHint,
                 prefixIcon: Icons.search_rounded,
                 border: AppTextField.borderless,
                 focusedBorder: AppTextField.focusBorder(context),
@@ -269,7 +271,7 @@ class _WalletListPageState extends State<WalletListPage> {
             AppFieldActionButton(
               key: const ValueKey('wallet-filter-button'),
               icon: Icons.tune_rounded,
-              tooltip: AppStrings.filters,
+              tooltip: WalletStrings.filters,
               badgeCount: _refinedFilterCount(filter),
               onPressed: _openFilters,
             ),
@@ -286,14 +288,14 @@ class _WalletListPageState extends State<WalletListPage> {
               type: AppStateViewType.empty,
               icon: Icons.account_balance_wallet_outlined,
               iconSize: AppDim.extraLargeIconSize,
-              title: AppStrings.noWalletsTitle,
+              title: FinanceStrings.noWalletsTitle,
               titleStyle: context.text.titleMedium?.copyWith(
                 fontWeight: AppTextStyle.weightBold,
               ),
-              description: AppStrings.noWalletsMessage,
+              description: FinanceStrings.noWalletsMessage,
               actions: [
                 AppButton.filled(
-                  label: AppStrings.addFirstWallet,
+                  label: WalletStrings.addFirstWallet,
                   icon: Icons.add_rounded,
                   onPressed: _openAddWallet,
                 ),
@@ -308,10 +310,10 @@ class _WalletListPageState extends State<WalletListPage> {
               compact: true,
               icon: Icons.search_off_rounded,
               iconSize: AppDim.extraLargeIconSize,
-              description: AppStrings.noMatchingWallets,
+              description: WalletStrings.noMatchingWallets,
               actions: [
                 AppButton.outlined(
-                  label: AppStrings.clearFilters,
+                  label: WalletStrings.clearFilters,
                   fullWidth: false,
                   onPressed: _clearFilters,
                 ),
@@ -354,7 +356,10 @@ class _WalletCurrencyTrigger extends StatelessWidget {
 
         return Semantics(
           button: true,
-          label: AppStrings.walletCurrencySemantics(currency.name, formatted),
+          label: WalletStrings.walletCurrencySemantics(
+            currency.name,
+            formatted,
+          ),
           child: MediaQuery.withClampedTextScaling(
             minScaleFactor: AppDim.textScaleCompactMin,
             maxScaleFactor: AppDim.textScaleCompactMax,

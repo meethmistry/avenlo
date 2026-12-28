@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_theme.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
@@ -15,6 +14,7 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
 
 import '../../helpers/in_memory_storage.dart';
+import 'package:avenlo/shared/currency/constants/currency_strings.dart';
 
 void main() {
   testWidgets('non-mandatory dialog can be closed with the close icon', (
@@ -48,7 +48,10 @@ void main() {
     expect(find.text('Select currency'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);
     expect(find.byIcon(Icons.close_rounded), findsOneWidget);
-    expect(find.text(AppStrings.currencyPopular.toUpperCase()), findsOneWidget);
+    expect(
+      find.text(CurrencyStrings.currencyPopular.toUpperCase()),
+      findsOneWidget,
+    );
     expect(
       find.text(formatMinorUnits(1000000, Currency.fromCode('INR'))),
       findsNothing,
@@ -110,10 +113,16 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.selectCurrency), findsOneWidget);
-      expect(find.text(AppStrings.currencyCount(2)), findsOneWidget);
-      expect(find.text(AppStrings.currencyPopular.toUpperCase()), findsNothing);
-      expect(find.text(AppStrings.currencyAll.toUpperCase()), findsNothing);
+      expect(find.text(CurrencyStrings.selectCurrency), findsOneWidget);
+      expect(find.text(CurrencyStrings.currencyCount(2)), findsOneWidget);
+      expect(
+        find.text(CurrencyStrings.currencyPopular.toUpperCase()),
+        findsNothing,
+      );
+      expect(
+        find.text(CurrencyStrings.currencyAll.toUpperCase()),
+        findsNothing,
+      );
       expect(find.text('INR'), findsOneWidget);
       expect(find.text('USD'), findsOneWidget);
       expect(find.text('EUR'), findsNothing);
@@ -125,7 +134,7 @@ void main() {
         find.text(formatMinorUnits(100000, Currency.fromCode('USD'))),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.applyCurrency('INR')), findsOneWidget);
+      expect(find.text(CurrencyStrings.applyCurrency('INR')), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('currency-picker-search')),
@@ -143,12 +152,12 @@ void main() {
       await tester.tap(find.text('USD'));
       await tester.pump();
 
-      expect(find.text(AppStrings.applyCurrency('USD')), findsOneWidget);
+      expect(find.text(CurrencyStrings.applyCurrency('USD')), findsOneWidget);
       expect(cubit.state, Currency.fromCode('INR'));
 
-      await tester.tap(find.text(AppStrings.applyCurrency('USD')));
+      await tester.tap(find.text(CurrencyStrings.applyCurrency('USD')));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.selectCurrency), findsNothing);
+      expect(find.text(CurrencyStrings.selectCurrency), findsNothing);
       expect(cubit.state, Currency.fromCode('USD'));
     },
   );
@@ -185,14 +194,14 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.noCurrencyBalance), findsOneWidget);
+      expect(find.text(CurrencyStrings.noCurrencyBalance), findsOneWidget);
       final apply = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, AppStrings.applyCurrency('USD')),
+        find.widgetWithText(AppButton, CurrencyStrings.applyCurrency('USD')),
       );
       expect(apply.onPressed, isNull);
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.selectCurrency), findsNothing);
+      expect(find.text(CurrencyStrings.selectCurrency), findsNothing);
     },
   );
 
@@ -226,7 +235,10 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.currencyRequiredMessage), findsOneWidget);
+      expect(
+        find.text(CurrencyStrings.currencyRequiredMessage),
+        findsOneWidget,
+      );
       await tester.enterText(
         find.byKey(const ValueKey('currency-picker-search')),
         'AED',

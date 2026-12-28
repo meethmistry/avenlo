@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
@@ -10,6 +9,7 @@ import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_summary.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 class FinancialSummaryCard extends StatelessWidget {
   const FinancialSummaryCard({
@@ -45,7 +45,7 @@ class FinancialSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: SummaryTotal(
-                  label: AppStrings.moneyIn,
+                  label: WalletStrings.moneyIn,
                   amount: formatWalletDetailAmount(wallet, moneyIn),
                   color: incomeColor,
                   alignEnd: false,
@@ -54,7 +54,7 @@ class FinancialSummaryCard extends StatelessWidget {
               AppGap.hM,
               Expanded(
                 child: SummaryTotal(
-                  label: AppStrings.moneyOut,
+                  label: WalletStrings.moneyOut,
                   amount: formatWalletDetailAmount(wallet, moneyOut),
                   color: expenseColor,
                   alignEnd: true,
@@ -73,7 +73,7 @@ class FinancialSummaryCard extends StatelessWidget {
           if (!hasActivity) ...[
             AppGap.vS,
             Text(
-              AppStrings.noActivityYet,
+              WalletStrings.noActivityYet,
               textAlign: TextAlign.center,
               style: AppTextStyle.bodyCompact.copyWith(color: c.textSecondary),
             ),
@@ -86,7 +86,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-income'),
                     icon: Icons.south_west_rounded,
-                    label: AppStrings.incomeTile,
+                    label: WalletStrings.incomeTile,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalIncome,
@@ -99,7 +99,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-expenses'),
                     icon: Icons.north_east_rounded,
-                    label: AppStrings.expensesTile,
+                    label: WalletStrings.expensesTile,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalExpenses,
@@ -116,7 +116,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-transfers-in'),
                     icon: Icons.download_rounded,
-                    label: AppStrings.transfersIn,
+                    label: WalletStrings.transfersIn,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalIncomingTransfers,
@@ -129,7 +129,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-transfers-out'),
                     icon: Icons.upload_rounded,
-                    label: AppStrings.transfersOut,
+                    label: WalletStrings.transfersOut,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalOutgoingTransfers,
@@ -146,7 +146,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-expenses'),
                     icon: Icons.north_east_rounded,
-                    label: AppStrings.expensesTile,
+                    label: WalletStrings.expensesTile,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalExpenses,
@@ -159,7 +159,7 @@ class FinancialSummaryCard extends StatelessWidget {
                   child: SummaryTile(
                     key: const ValueKey('financial-tile-transfers-in'),
                     icon: Icons.download_rounded,
-                    label: AppStrings.transfersIn,
+                    label: WalletStrings.transfersIn,
                     amount: formatWalletDetailAmount(
                       wallet,
                       summary.totalIncomingTransfers,

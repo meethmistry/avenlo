@@ -5,6 +5,7 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 
 import '../../data/models/wallet_model.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 enum WalletTileAction { edit, toggleIncluded, toggleActive, delete }
 
@@ -46,7 +47,7 @@ class WalletActionsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return PopupMenuButton<WalletTileAction>(
-      tooltip: AppStrings.walletActions,
+      tooltip: WalletStrings.walletActions,
       padding: EdgeInsets.zero,
       icon: Icon(
         Icons.more_vert_rounded,
@@ -75,9 +76,9 @@ class WalletActionsMenu extends StatelessWidget {
   String _labelFor(WalletTileAction action) => switch (action) {
     WalletTileAction.edit => AppStrings.edit,
     WalletTileAction.toggleIncluded =>
-      wallet.includeInTotal ? AppStrings.exclude : AppStrings.include,
+      wallet.includeInTotal ? WalletStrings.exclude : WalletStrings.include,
     WalletTileAction.toggleActive =>
-      wallet.isActive ? AppStrings.deactivate : AppStrings.activate,
+      wallet.isActive ? WalletStrings.deactivate : WalletStrings.activate,
     WalletTileAction.delete => AppStrings.delete,
   };
 }

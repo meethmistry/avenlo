@@ -7,6 +7,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import '../../data/models/wallet_model.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 /// Quick actions shown on the wallet details gradient card.
 enum WalletQuickAction { income, expense, transferIn, transferOut, payBill }
@@ -57,12 +58,12 @@ class WalletQuickActions extends StatelessWidget {
       ),
       (
         action: WalletQuickAction.transferIn,
-        label: AppStrings.transferIn,
+        label: WalletStrings.transferIn,
         icon: Icons.download_rounded,
       ),
       (
         action: WalletQuickAction.transferOut,
-        label: AppStrings.transferOut,
+        label: WalletStrings.transferOut,
         icon: Icons.upload_rounded,
       ),
     ];
@@ -134,7 +135,7 @@ class WalletQuickActions extends StatelessWidget {
         Expanded(
           child: AppButton.filled(
             key: _actionKey(WalletQuickAction.payBill),
-            label: AppStrings.payBill,
+            label: WalletStrings.payBill,
             icon: Icons.payments_outlined,
             height: AppDim.walletActionButtonHeight,
             radius: AppDim.rM,
@@ -163,7 +164,7 @@ class WalletActivateButton extends StatelessWidget {
     final c = context.colors;
     return AppButton.filled(
       key: const ValueKey('wallet-activate-button'),
-      label: AppStrings.activateWallet,
+      label: WalletStrings.activateWallet,
       icon: Icons.power_settings_new_rounded,
       height: AppDim.walletActionButtonHeight,
       radius: AppDim.rM,

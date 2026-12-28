@@ -18,6 +18,7 @@ import '../cubit/wallet_state.dart';
 import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
 import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 class WalletTransactionsPage extends StatelessWidget {
   const WalletTransactionsPage({super.key, required this.walletId});
@@ -97,7 +98,7 @@ class _WalletTransactionsView extends StatelessWidget {
         title: BlocBuilder<WalletDetailsCubit, WalletDetailsState>(
           builder: (context, state) => Text(
             state is WalletDetailsLoaded
-                ? AppStrings.walletTransactionsTitle(state.wallet.name)
+                ? WalletStrings.walletTransactionsTitle(state.wallet.name)
                 : AppStrings.transactions,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -113,7 +114,7 @@ class _WalletTransactionsView extends StatelessWidget {
             return Center(
               child: AppStateView(
                 type: AppStateViewType.notFound,
-                description: AppStrings.walletNotFound,
+                description: WalletStrings.walletNotFound,
               ),
             );
           }

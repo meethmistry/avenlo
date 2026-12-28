@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/credit_utilization.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class CreditDetails extends StatelessWidget {
   const CreditDetails({
@@ -40,8 +41,8 @@ class CreditDetails extends StatelessWidget {
         ? 1.0
         : (percent / creditUtilizationLimit).clamp(0.0, 1.0).toDouble();
     final statusLabel = isOverLimit
-        ? AppStrings.overLimit
-        : AppStrings.creditUsed(formatCreditUtilizationPercent(percent));
+        ? FinanceStrings.overLimit
+        : FinanceStrings.creditUsed(formatCreditUtilizationPercent(percent));
     final available = formatWalletDetailAmount(wallet, balance.availableCredit);
     final opening = formatWalletDetailAmount(wallet, wallet.openingBalance);
     final limit = formatWalletDetailAmount(wallet, balance.creditLimit);
@@ -69,7 +70,11 @@ class CreditDetails extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(AppStrings.available, maxLines: 1, style: labelStyle),
+                    Text(
+                      WalletStrings.available,
+                      maxLines: 1,
+                      style: labelStyle,
+                    ),
                     AppGap.hXS,
                     Text(available, maxLines: 1, style: valueStyle),
                   ],
@@ -110,7 +115,7 @@ class CreditDetails extends StatelessWidget {
             Flexible(
               child: WalletInlineStat(
                 key: const ValueKey('wallet-opening-balance-stat'),
-                label: AppStrings.openingBalance,
+                label: WalletStrings.openingBalance,
                 value: opening,
                 labelStyle: labelStyle,
                 valueStyle: valueStyle,
@@ -120,7 +125,7 @@ class CreditDetails extends StatelessWidget {
             Flexible(
               child: WalletInlineStat(
                 key: const ValueKey('wallet-limit-stat'),
-                label: AppStrings.limit,
+                label: FinanceStrings.limit,
                 value: limit,
                 labelStyle: labelStyle,
                 valueStyle: valueStyle,
@@ -180,7 +185,7 @@ class CashDetails extends StatelessWidget {
     final opening = formatWalletDetailAmount(wallet, wallet.openingBalance);
     return WalletInlineStat(
       key: const ValueKey('wallet-opening-balance-stat'),
-      label: AppStrings.openingBalance,
+      label: WalletStrings.openingBalance,
       value: opening,
       labelStyle: AppTextStyle.xxs.copyWith(
         color: c.textSecondary,

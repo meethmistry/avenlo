@@ -10,6 +10,7 @@ import '../../data/models/wallet_history.dart';
 import '../../data/models/wallet_model.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 enum WalletDeleteOutcome { cancelled, deleted, deactivated, failed }
 
@@ -24,12 +25,12 @@ Future<bool> confirmAndSetWalletActive(
   final confirmed = await showAppConfirmDialog(
     context,
     title: isActive
-        ? AppStrings.activateWalletTitle(wallet.name)
-        : AppStrings.deactivateWalletTitle(wallet.name),
+        ? WalletStrings.activateWalletTitle(wallet.name)
+        : WalletStrings.deactivateWalletTitle(wallet.name),
     message: isActive
-        ? AppStrings.activateWalletBody
-        : AppStrings.deactivateWalletBody,
-    confirmLabel: isActive ? AppStrings.activate : AppStrings.deactivate,
+        ? WalletStrings.activateWalletBody
+        : WalletStrings.deactivateWalletBody,
+    confirmLabel: isActive ? WalletStrings.activate : WalletStrings.deactivate,
     icon: isActive
         ? Icons.play_circle_outline_rounded
         : Icons.pause_circle_outline_rounded,
@@ -43,13 +44,13 @@ Future<bool> confirmAndSetWalletActive(
     AppSnackBar.show(
       context,
       isActive
-          ? AppStrings.walletActivated(wallet.name)
-          : AppStrings.walletDeactivated(wallet.name),
+          ? WalletStrings.walletActivated(wallet.name)
+          : WalletStrings.walletDeactivated(wallet.name),
     );
   } else {
     AppSnackBar.show(
       context,
-      walletStateError(cubit.state) ?? AppStrings.couldNotUpdateWalletStatus,
+      walletStateError(cubit.state) ?? WalletStrings.couldNotUpdateWalletStatus,
       isError: true,
     );
   }
@@ -65,12 +66,14 @@ Future<bool> setWalletIncludedInTotal(
   final confirmed = await showAppConfirmDialog(
     context,
     title: includeInTotal
-        ? AppStrings.includeInTotalTitle(wallet.name)
-        : AppStrings.excludeFromTotalTitle(wallet.name),
+        ? WalletStrings.includeInTotalTitle(wallet.name)
+        : WalletStrings.excludeFromTotalTitle(wallet.name),
     message: includeInTotal
-        ? AppStrings.includeInTotalBody
-        : AppStrings.excludeFromTotalBody,
-    confirmLabel: includeInTotal ? AppStrings.include : AppStrings.exclude,
+        ? WalletStrings.includeInTotalBody
+        : WalletStrings.excludeFromTotalBody,
+    confirmLabel: includeInTotal
+        ? WalletStrings.include
+        : WalletStrings.exclude,
     icon: includeInTotal
         ? Icons.add_circle_outline_rounded
         : Icons.remove_circle_outline_rounded,
@@ -87,13 +90,13 @@ Future<bool> setWalletIncludedInTotal(
     AppSnackBar.show(
       context,
       includeInTotal
-          ? AppStrings.walletIncludedInTotal(wallet.name)
-          : AppStrings.walletExcludedFromTotal(wallet.name),
+          ? WalletStrings.walletIncludedInTotal(wallet.name)
+          : WalletStrings.walletExcludedFromTotal(wallet.name),
     );
   } else {
     AppSnackBar.show(
       context,
-      walletStateError(cubit.state) ?? AppStrings.couldNotUpdateInclusion,
+      walletStateError(cubit.state) ?? WalletStrings.couldNotUpdateInclusion,
       isError: true,
     );
   }
@@ -124,18 +127,18 @@ Future<WalletDeleteOutcome> confirmAndDeleteWallet(
           icon: Icons.lock_outline_rounded,
           iconColor: c.warning,
           iconBackground: c.warningBg,
-          title: AppStrings.cannotDeleteWallet,
+          title: WalletStrings.cannotDeleteWallet,
           message:
-              '${wallet.isActive ? AppStrings.walletHasHistoryBody : AppStrings.walletHasHistoryInactiveBody}\n\n'
-              '${AppStrings.linkedRecords(history.reason)}',
+              '${wallet.isActive ? WalletStrings.walletHasHistoryBody : WalletStrings.walletHasHistoryInactiveBody}\n\n'
+              '${WalletStrings.linkedRecords(history.reason)}',
           actions: [
             AppDialogActions.negative(
-              label: AppStrings.notNow,
+              label: WalletStrings.notNow,
               onPressed: () => Navigator.of(dialogContext).pop(false),
             ),
             if (wallet.isActive)
               AppDialogActions.positive(
-                label: AppStrings.deactivate,
+                label: WalletStrings.deactivate,
                 onPressed: () => Navigator.of(dialogContext).pop(true),
               ),
           ],
@@ -154,9 +157,9 @@ Future<WalletDeleteOutcome> confirmAndDeleteWallet(
     AppSnackBar.show(
       context,
       success
-          ? AppStrings.walletDeactivated(wallet.name)
+          ? WalletStrings.walletDeactivated(wallet.name)
           : (walletStateError(cubit.state) ??
-                AppStrings.couldNotDeactivateWallet),
+                WalletStrings.couldNotDeactivateWallet),
       isError: !success,
     );
     return success
@@ -166,8 +169,8 @@ Future<WalletDeleteOutcome> confirmAndDeleteWallet(
 
   final confirmed = await showAppConfirmDialog(
     context,
-    title: AppStrings.deleteWalletTitle,
-    message: AppStrings.deleteWalletBody(wallet.name),
+    title: WalletStrings.deleteWalletTitle,
+    message: WalletStrings.deleteWalletBody(wallet.name),
     confirmLabel: AppStrings.delete,
     destructive: true,
   );
@@ -180,12 +183,12 @@ Future<WalletDeleteOutcome> confirmAndDeleteWallet(
     return success ? WalletDeleteOutcome.deleted : WalletDeleteOutcome.failed;
   }
   if (success) {
-    AppSnackBar.show(context, AppStrings.walletDeleted(wallet.name));
+    AppSnackBar.show(context, WalletStrings.walletDeleted(wallet.name));
     return WalletDeleteOutcome.deleted;
   }
   AppSnackBar.show(
     context,
-    walletStateError(cubit.state) ?? AppStrings.couldNotDeleteWallet,
+    walletStateError(cubit.state) ?? WalletStrings.couldNotDeleteWallet,
     isError: true,
   );
   return WalletDeleteOutcome.failed;

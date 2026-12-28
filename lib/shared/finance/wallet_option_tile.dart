@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletOptionTile extends StatelessWidget {
   const WalletOptionTile({
@@ -84,7 +84,7 @@ class WalletOptionTile extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    AppStrings.walletMeta(
+                    FinanceStrings.walletMeta(
                       wallet.type.label,
                       wallet.currencyCode,
                     ),
@@ -106,7 +106,7 @@ class WalletOptionTile extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        AppStrings.outstanding,
+                        FinanceStrings.outstanding,
                         style: AppTextStyle.captionLabel.copyWith(
                           color: c.warning,
                         ),
@@ -125,7 +125,7 @@ class WalletOptionTile extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        AppStrings.availableCreditAmount(
+                        FinanceStrings.availableCreditAmount(
                           formatWalletAmount(
                             wallet,
                             balance?.availableCredit ?? 0,

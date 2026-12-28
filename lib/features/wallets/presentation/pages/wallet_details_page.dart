@@ -29,6 +29,7 @@ import 'package:avenlo/core/utils/app_date_bounds.dart';
 import '../widgets/wallet_info_card.dart';
 import '../widgets/wallet_quick_actions.dart';
 import '../widgets/financial_summary_card.dart';
+import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
 class WalletDetailsPage extends StatelessWidget {
   const WalletDetailsPage({super.key, required this.walletId});
@@ -211,12 +212,12 @@ class _WalletDetailsView extends StatelessWidget {
         final wallet = state is WalletDetailsLoaded ? state.wallet : null;
         return Scaffold(
           appBar: AppBar(
-            title: const Text(AppStrings.walletDetails),
+            title: const Text(WalletStrings.walletDetails),
             actions: [
               if (wallet != null) ...[
                 IconButton(
                   key: const ValueKey('wallet-edit-button'),
-                  tooltip: AppStrings.editWallet,
+                  tooltip: WalletStrings.editWallet,
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => _editWallet(context, wallet),
                 ),
@@ -249,7 +250,7 @@ class _WalletDetailsView extends StatelessWidget {
             type: AppStateViewType.notFound,
             icon: Icons.search_off_rounded,
             iconSize: AppDim.extraLargeIconSize,
-            title: AppStrings.walletNotFound,
+            title: WalletStrings.walletNotFound,
             actions: [
               AppButton.outlined(
                 label: AppStrings.back,
@@ -297,7 +298,7 @@ class _WalletDetailsView extends StatelessWidget {
           ),
           AppGap.vM,
           Text(
-            AppStrings.financialSummary,
+            WalletStrings.financialSummary,
             key: const ValueKey('financial-summary-heading'),
             style: AppTextStyle.sectionLabel.copyWith(
               color: c.textSecondary,
@@ -309,9 +310,11 @@ class _WalletDetailsView extends StatelessWidget {
           AppGap.vL,
           Row(
             children: [
-              Expanded(child: AppSectionLabel(AppStrings.transactionHistory)),
+              Expanded(
+                child: AppSectionLabel(WalletStrings.transactionHistory),
+              ),
               AppButton.text(
-                label: AppStrings.viewAllTransactions,
+                label: WalletStrings.viewAllTransactions,
                 size: AppButtonSize.small,
                 onPressed: () async {
                   await context.push<Object?>(

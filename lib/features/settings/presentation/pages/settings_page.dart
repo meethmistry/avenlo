@@ -13,6 +13,8 @@ import 'package:avenlo/features/settings/presentation/widgets/theme_selector.dar
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
+import 'package:avenlo/features/settings/presentation/constants/settings_strings.dart';
+import 'package:avenlo/shared/currency/constants/currency_strings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -28,14 +30,14 @@ class SettingsPage extends StatelessWidget {
         padding: AppInsets.page(context, top: AppDim.m),
         children: [
           const SettingsSection(
-            title: AppStrings.appearance,
+            title: SettingsStrings.appearance,
             icon: Icons.palette_outlined,
             child: ThemeSelector(),
           ),
           AppGap.vL,
 
           SettingsSection(
-            title: AppStrings.general,
+            title: SettingsStrings.general,
             icon: Icons.tune_rounded,
             child: SettingsGroup(
               children: [
@@ -45,7 +47,7 @@ class SettingsPage extends StatelessWidget {
                     return SettingsTile(
                       icon: Icons.payments_outlined,
                       title: AppStrings.currency,
-                      subtitle: AppStrings.currencySubtitle(
+                      subtitle: CurrencyStrings.currencySubtitle(
                         selected.code,
                         selected.name,
                       ),
@@ -59,7 +61,7 @@ class SettingsPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppDim.rS),
                         ),
                         child: Text(
-                          AppStrings.currencyTrailing(
+                          CurrencyStrings.currencyTrailing(
                             selected.code,
                             selected.symbol,
                           ),

@@ -11,13 +11,14 @@ import 'package:avenlo/core/widgets/app_state_view.dart';
 
 import 'wallet_activity.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletActivityList extends StatelessWidget {
   const WalletActivityList({
     super.key,
     required this.activities,
     required this.onTap,
-    this.emptyMessage = AppStrings.noWalletTransactions,
+    this.emptyMessage = FinanceStrings.noWalletTransactions,
   });
 
   final List<WalletActivity> activities;
@@ -89,7 +90,7 @@ class _ActivityTile extends StatelessWidget {
       WalletActivityType.transferOut ||
       WalletActivityType.transfer =>
         activity.isCreditCardPayment
-            ? AppStrings.creditCardPayment
+            ? FinanceStrings.creditCardPayment
             : AppStrings.transfer,
     };
     final (IconData icon, Color color) = switch (activity.type) {

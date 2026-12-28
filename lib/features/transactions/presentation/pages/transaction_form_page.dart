@@ -32,6 +32,9 @@ import 'package:avenlo/core/utils/app_date_bounds.dart';
 import '../widgets/transaction_credit_card_summary.dart';
 import '../widgets/transaction_date_payment_fields.dart';
 import '../widgets/transaction_wallet_selector_field.dart';
+import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
+import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({
@@ -198,7 +201,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     if (_isWalletLocked) return;
     final id = await pickWallet(
       context,
-      title: AppStrings.selectWallet,
+      title: FinanceStrings.selectWallet,
       selectedWalletId: _walletId,
       activeOnly: true,
     );
@@ -306,12 +309,12 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       errors.add(AppStrings.amountInvalid);
     }
     if (wallet == null) {
-      walletError = AppStrings.walletRequired;
-      errors.add(AppStrings.walletRequired);
+      walletError = FinanceStrings.walletRequired;
+      errors.add(FinanceStrings.walletRequired);
     }
     if (_categoryId == null) {
-      categoryError = AppStrings.categoryRequired;
-      errors.add(AppStrings.categoryRequired);
+      categoryError = CategoryStrings.categoryRequired;
+      errors.add(CategoryStrings.categoryRequired);
     }
     if (description.length > TransactionRecord.maxDescriptionLength) {
       descriptionError = AppStrings.descriptionTooLong;
@@ -380,7 +383,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
 
     final message = cubit.state is TransactionError
         ? (cubit.state as TransactionError).message
-        : AppStrings.couldNotSaveTransaction;
+        : TransactionStrings.couldNotSaveTransaction;
     setState(() {
       _saving = false;
       _generalError = message;
@@ -394,7 +397,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final title = _isEditing
-        ? AppStrings.editTransaction
+        ? TransactionStrings.editTransaction
         : _type == TransactionType.income
         ? AppStrings.addIncome
         : AppStrings.addExpense;
@@ -501,7 +504,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                AppStrings.noActiveWallets,
+                                FinanceStrings.noActiveWallets,
                                 style: context.text.bodySmall?.copyWith(
                                   color: c.textPrimary,
                                 ),
@@ -509,7 +512,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                               AppButton.text(
                                 onPressed: _quickAddWallet,
                                 icon: Icons.add_rounded,
-                                label: AppStrings.addNewWallet,
+                                label: FinanceStrings.addNewWallet,
                                 size: AppButtonSize.small,
                                 fullWidth: false,
                               ),
@@ -522,7 +525,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                           child: AppButton.text(
                             onPressed: _quickAddWallet,
                             icon: Icons.add_rounded,
-                            label: AppStrings.addNewWallet,
+                            label: FinanceStrings.addNewWallet,
                             size: AppButtonSize.small,
                             fullWidth: false,
                           ),
@@ -539,9 +542,9 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                           (category) => category.id == _categoryId,
                         );
                         return AppDropdownField<String>(
-                          label: AppStrings.category,
+                          label: CategoryStrings.category,
                           value: selectedValid ? _categoryId : null,
-                          hintText: AppStrings.selectCategory,
+                          hintText: CategoryStrings.selectCategory,
                           errorText: _categoryError,
                           items: {
                             for (final category in categories)
@@ -566,7 +569,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                       Padding(
                         padding: AppInsets.topXS,
                         child: Text(
-                          AppStrings.noCategoriesForType,
+                          CategoryStrings.noCategoriesForType,
                           style: context.text.bodySmall?.copyWith(
                             color: c.warning,
                           ),
