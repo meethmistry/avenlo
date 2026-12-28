@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:avenlo/core/database/app_database.dart';
+import 'package:avenlo/features/categories/data/constants/default_categories.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
 import 'package:avenlo/features/transactions/data/models/transaction_model.dart';
@@ -147,7 +148,10 @@ void main() {
       final totals = await transactions.getTotals(currencyCode: 'INR');
       expect(totals.income, 0);
       expect(totals.expense, 0);
-      expect(await categories.getAll(), isEmpty);
+      expect(
+        await categories.getAll(),
+        hasLength(DefaultCategories.all.length),
+      );
     },
   );
 
@@ -281,10 +285,10 @@ void main() {
         creditLimit: 100000,
       );
       final salary = await categories.create(
-        Category(name: 'Salary', type: CategoryType.income),
+        Category(name: 'Bonus', type: CategoryType.income),
       );
       final shopping = await categories.create(
-        Category(name: 'Shopping', type: CategoryType.expense),
+        Category(name: 'Online Shopping', type: CategoryType.expense),
       );
       await transactions.create(
         TransactionRecord(

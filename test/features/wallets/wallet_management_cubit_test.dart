@@ -296,7 +296,7 @@ void main() {
       final cash = await createWallet(name: 'Cash', openingBalance: 10000);
       final bank = await createWallet(name: 'Bank', openingBalance: 5000);
       final salary = await categories.create(
-        Category(name: 'Salary', type: CategoryType.income),
+        Category(name: 'Bonus', type: CategoryType.income),
       );
       final food = await categories.create(
         Category(name: 'Food', type: CategoryType.expense),
@@ -368,7 +368,7 @@ void main() {
       final cash = await createWallet(name: 'Cash', openingBalance: 10000);
       final bank = await createWallet(name: 'Bank', openingBalance: 2000);
       final salary = await categories.create(
-        Category(name: 'Salary', type: CategoryType.income),
+        Category(name: 'Bonus', type: CategoryType.income),
       );
       final food = await categories.create(
         Category(name: 'Food', type: CategoryType.expense),

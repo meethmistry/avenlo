@@ -91,7 +91,7 @@ void main() {
         Category(name: 'Food', type: CategoryType.expense),
       );
       final income = await categories.create(
-        Category(name: 'Salary', type: CategoryType.income),
+        Category(name: 'Bonus', type: CategoryType.income),
       );
 
       for (final (title, type, category, date, amount) in [

@@ -73,7 +73,7 @@ void main() {
     isActive: isActive,
   );
 
-  Future<Category> createExpenseCategory([String name = 'Shopping']) =>
+  Future<Category> createExpenseCategory([String name = 'Online Shopping']) =>
       categories.create(Category(name: name, type: CategoryType.expense));
 
   Future<TransactionRecord> addPurchase({

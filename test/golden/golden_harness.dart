@@ -15,6 +15,7 @@ import 'package:avenlo/core/database/app_database.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/theme/app_theme.dart';
 import 'package:avenlo/core/utils/app_size.dart';
+import 'package:avenlo/features/categories/data/constants/default_categories.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
@@ -218,24 +219,10 @@ class GoldenEnv {
         updatedAt: fixedTimestamp,
       ),
     );
-    salaryCategory = await categories.create(
-      Category(
-        id: '55555555-5555-4555-8555-555555555555',
-        name: 'Salary',
-        type: CategoryType.income,
-        createdAt: fixedTimestamp,
-        updatedAt: fixedTimestamp,
-      ),
-    );
-    shoppingCategory = await categories.create(
-      Category(
-        id: '66666666-6666-4666-8666-666666666666',
-        name: 'Shopping',
-        type: CategoryType.expense,
-        createdAt: fixedTimestamp,
-        updatedAt: fixedTimestamp,
-      ),
-    );
+    salaryCategory = (await categories.getById(DefaultCategories.salaryId))!;
+    shoppingCategory = (await categories.getById(
+      DefaultCategories.shoppingId,
+    ))!;
     utilitiesCategory = await categories.create(
       Category(
         id: '77777777-7777-4777-8777-777777777777',

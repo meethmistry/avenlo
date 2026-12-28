@@ -42,14 +42,14 @@ void main() {
     });
     await db.insert('categories', {
       'id': incomeCategoryId,
-      'name': 'Salary',
+      'name': 'Test Income',
       'type': 'income',
       'created_at': now,
       'updated_at': now,
     });
     await db.insert('categories', {
       'id': expenseCategoryId,
-      'name': 'Food',
+      'name': 'Test Food',
       'type': 'expense',
       'created_at': now,
       'updated_at': now,

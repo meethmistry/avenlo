@@ -94,7 +94,7 @@ void main() {
         ),
       );
       final incomeCategory = await categories.create(
-        Category(name: 'Salary', type: CategoryType.income),
+        Category(name: 'Bonus', type: CategoryType.income),
       );
       final expenseCategory = await categories.create(
         Category(name: 'Food', type: CategoryType.expense),

@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../data/models/category_exceptions.dart';
 import '../../data/models/category_model.dart';
 import '../../data/repositories/category_repository.dart';
+import '../constants/category_strings.dart';
 import 'category_state.dart';
 
 class CategoryCubit extends Cubit<CategoryState> {
@@ -17,6 +19,7 @@ class CategoryCubit extends Cubit<CategoryState> {
     String? parentId,
     bool includeInactive = false,
   }) async {
+    if (isClosed) return;
     _typeFilter = type;
     _parentFilter = parentId;
     _includeInactive = includeInactive;
@@ -27,9 +30,11 @@ class CategoryCubit extends Cubit<CategoryState> {
         parentId: parentId,
         includeInactive: includeInactive,
       );
+      if (isClosed) return;
       emit(CategoryLoaded(categories));
     } catch (error) {
-      emit(CategoryError(error.toString()));
+      if (isClosed) return;
+      emit(CategoryError(_friendlyError(error)));
     }
   }
 
@@ -47,17 +52,26 @@ class CategoryCubit extends Cubit<CategoryState> {
   Future<Category?> fetchById(String id) => _repository.getById(id);
 
   Future<bool> _mutate(Future<void> Function() action) async {
+    if (isClosed) return false;
     try {
       await action();
+      if (isClosed) return false;
       await load(
         type: _typeFilter,
         parentId: _parentFilter,
         includeInactive: _includeInactive,
       );
-      return true;
+      return !isClosed && state is CategoryLoaded;
     } catch (error) {
-      emit(CategoryError(error.toString()));
+      if (!isClosed) emit(CategoryError(_friendlyError(error)));
       return false;
     }
   }
+
+  String _friendlyError(Object error) => switch (error) {
+    CategoryValidationException(:final message) => message,
+    CategoryNotFoundException(:final message) => message,
+    CategoryDeletionNotAllowedException(:final message) => message,
+    _ => CategoryStrings.genericError,
+  };
 }

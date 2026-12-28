@@ -1,7 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'package:avenlo/features/categories/data/constants/default_categories.dart';
 import 'schema/database_schema_v1.dart';
 import 'schema/database_schema_v2.dart';
+import 'schema/database_schema_v3.dart';
 
 /// Runs schema creation and future version upgrades.
 class DatabaseMigrations {
@@ -13,6 +15,9 @@ class DatabaseMigrations {
     }
     if (version >= 2) {
       await _applyV2(db);
+    }
+    if (version >= 3) {
+      await _applyV3(db);
     }
   }
 
@@ -30,11 +35,21 @@ class DatabaseMigrations {
     if (oldVersion < 2) {
       await _applyV2(db);
     }
+    if (oldVersion < 3) {
+      await _applyV3(db);
+    }
   }
 
   static Future<void> _applyV2(Database db) async {
     for (final statement in schemaStatementsV2) {
       await db.execute(statement);
     }
+  }
+
+  static Future<void> _applyV3(Database db) async {
+    for (final statement in schemaStatementsV3) {
+      await db.execute(statement);
+    }
+    await DefaultCategories.seed(db);
   }
 }

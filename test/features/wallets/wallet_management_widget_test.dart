@@ -165,8 +165,19 @@ void main() {
     );
   }
 
-  Future<Category> createCategory(String name, CategoryType type) =>
-      categories.create(Category(name: name, type: type));
+  Future<Category> createCategory(String name, CategoryType type) async {
+    final existing = await categories.getAll(
+      type: type,
+      includeInactive: true,
+    );
+    for (final category in existing) {
+      if (category.parentId == null &&
+          category.name.toLowerCase() == name.toLowerCase()) {
+        return category;
+      }
+    }
+    return categories.create(Category(name: name, type: type));
+  }
 
   Future<TransactionRecord> addTransaction({
     required Wallet wallet,

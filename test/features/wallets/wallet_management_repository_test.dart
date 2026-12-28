@@ -275,7 +275,7 @@ void main() {
           openingBalance: 10000,
         );
         final category = await categories.create(
-          Category(name: 'Salary', type: CategoryType.income),
+          Category(name: 'Bonus', type: CategoryType.income),
         );
         final tx = await addTransaction(
           wallet: wallet,
@@ -340,7 +340,7 @@ void main() {
       () async {
         final wallet = await createWallet(name: 'Cash', openingBalance: 10000);
         final category = await categories.create(
-          Category(name: 'Salary', type: CategoryType.income),
+          Category(name: 'Bonus', type: CategoryType.income),
         );
         final tx = await addTransaction(
           wallet: wallet,
@@ -390,7 +390,7 @@ void main() {
         final cash = await createWallet(name: 'Cash', openingBalance: 10000);
         final bank = await createWallet(name: 'Bank', openingBalance: 5000);
         final incomeCategory = await categories.create(
-          Category(name: 'Salary', type: CategoryType.income),
+          Category(name: 'Bonus', type: CategoryType.income),
         );
         final expenseCategory = await categories.create(
           Category(name: 'Food', type: CategoryType.expense),
@@ -504,7 +504,7 @@ void main() {
         Category(name: 'Refund', type: CategoryType.income),
       );
       final expenseCategory = await categories.create(
-        Category(name: 'Shopping', type: CategoryType.expense),
+        Category(name: 'Online Shopping', type: CategoryType.expense),
       );
 
       await addTransaction(
