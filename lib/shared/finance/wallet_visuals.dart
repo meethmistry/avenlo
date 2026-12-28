@@ -11,7 +11,7 @@ import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
-import '../../data/models/wallet_model.dart';
+import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 

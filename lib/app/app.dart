@@ -19,7 +19,7 @@ import 'package:avenlo/features/categories/data/repositories/category_repository
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:avenlo/features/notifications/data/repositories/notification_repository.dart';
 import 'package:avenlo/features/notifications/presentation/cubit/notification_cubit.dart';
-import 'package:avenlo/features/onboarding/cubit/onboarding_cubit.dart';
+import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/recurring/data/repositories/recurring_repository.dart';
 import 'package:avenlo/features/recurring/presentation/cubit/recurring_cubit.dart';
 import 'package:avenlo/features/reports/data/repositories/saved_report_repository.dart';

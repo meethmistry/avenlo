@@ -7,7 +7,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 
-import '../../data/models/wallet_activity.dart';
+import 'wallet_activity.dart';
 
 class WalletActivityFiltersBar extends StatelessWidget {
   const WalletActivityFiltersBar({

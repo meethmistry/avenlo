@@ -3,7 +3,7 @@
 import 'package:avenlo/core/finance/finance_math.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_summary.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/credit_utilization.dart';
+import 'package:avenlo/shared/finance/credit_utilization.dart';
 
 WalletBalance _balance({
   required String id,

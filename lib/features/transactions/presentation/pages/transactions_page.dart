@@ -12,13 +12,13 @@ import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_cubit.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_state.dart';
-import 'package:avenlo/features/wallets/data/models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
-import 'package:avenlo/features/wallets/presentation/utils/financial_refresh.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_activity_filters.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_activity_list.dart';
+import 'package:avenlo/shared/refresh/financial_refresh.dart';
+import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
+import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';

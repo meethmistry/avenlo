@@ -9,8 +9,8 @@ import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 
-import '../../data/models/wallet_activity.dart';
-import 'wallet_visuals.dart';
+import 'wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class WalletActivityList extends StatelessWidget {
   const WalletActivityList({

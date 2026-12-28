@@ -12,7 +12,7 @@ import 'package:avenlo/core/widgets/app_icon_badge.dart';
 
 import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_query.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Centered overlay panel holding every wallet filter as titled chip groups.

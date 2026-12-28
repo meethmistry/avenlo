@@ -25,7 +25,7 @@ import '../widgets/wallet_dialogs.dart';
 import '../widgets/wallet_filters_sheet.dart';
 import '../widgets/wallet_list_tile.dart';
 import '../widgets/wallet_summary_card.dart';
-import '../widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class WalletListPage extends StatefulWidget {
   const WalletListPage({super.key, this.isTab = false, this.isActive = true});

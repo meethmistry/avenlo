@@ -9,7 +9,7 @@ import 'wallet_balance_details.dart';
 import 'wallet_description.dart';
 import 'wallet_header.dart';
 import 'wallet_quick_actions.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class WalletInfoCard extends StatefulWidget {
   const WalletInfoCard({

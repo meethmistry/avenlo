@@ -5,7 +5,7 @@ import 'package:avenlo/features/transactions/data/models/transaction_model.dart'
 import 'package:avenlo/features/transactions/data/repositories/transaction_repository.dart';
 import 'package:avenlo/features/transfers/data/models/transfer_model.dart';
 import 'package:avenlo/features/transfers/data/repositories/transfer_repository.dart';
-import 'package:avenlo/features/wallets/data/models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_query.dart';
 import 'package:avenlo/features/wallets/data/repositories/wallet_repository.dart';

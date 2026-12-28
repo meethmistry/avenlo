@@ -1,4 +1,4 @@
-import '../../data/models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_summary.dart';
 

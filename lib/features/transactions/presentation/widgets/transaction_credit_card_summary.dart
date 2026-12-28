@@ -8,7 +8,7 @@ import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_label_value_row.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 /// Credit card purchase summary shown on expense transactions.
 class TransactionCreditCardSummary extends StatelessWidget {

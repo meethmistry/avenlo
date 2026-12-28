@@ -9,9 +9,9 @@ import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 
 import '../../data/models/wallet_model.dart';
-import 'credit_utilization.dart';
+import 'package:avenlo/shared/finance/credit_utilization.dart';
 import 'wallet_actions_menu.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 export 'wallet_actions_menu.dart' show WalletTileAction;
 

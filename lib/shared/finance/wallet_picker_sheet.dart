@@ -16,9 +16,9 @@ import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
 
-import '../../data/models/wallet_model.dart';
-import '../cubit/wallet_cubit.dart';
-import '../cubit/wallet_state.dart';
+import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
+import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
+import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
 import 'currency_section_header.dart';
 import 'wallet_option_tile.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:avenlo/features/onboarding/cubit/onboarding_cubit.dart';
+import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:avenlo/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:avenlo/features/settings/presentation/pages/settings_page.dart';

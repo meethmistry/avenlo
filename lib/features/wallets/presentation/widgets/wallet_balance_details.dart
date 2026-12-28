@@ -6,8 +6,8 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import '../../data/models/wallet_model.dart';
-import 'credit_utilization.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/credit_utilization.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class CreditDetails extends StatelessWidget {
   const CreditDetails({

@@ -11,8 +11,8 @@ import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
 import '../../data/models/wallet_summary.dart';
-import 'credit_utilization.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/credit_utilization.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 /// Summary card shared by Overview and Wallet List. Shows only the selected
 /// settings currency and its credit-card details.

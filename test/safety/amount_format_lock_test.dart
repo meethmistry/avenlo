@@ -1,7 +1,7 @@
 ﻿import 'package:flutter_test/flutter_test.dart';
 
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 

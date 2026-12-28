@@ -7,7 +7,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 /// Transfer form wallet selector with locked and read-only display states.
 class TransferWalletSelectorField extends StatelessWidget {

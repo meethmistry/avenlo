@@ -9,7 +9,7 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_motion.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
-import 'package:avenlo/features/onboarding/cubit/onboarding_cubit.dart';
+import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/onboarding_panel.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/onboarding_slide.dart';
 

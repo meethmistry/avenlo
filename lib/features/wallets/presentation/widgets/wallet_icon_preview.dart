@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import '../../data/models/wallet_model.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class WalletIconPreview extends StatelessWidget {
   const WalletIconPreview({

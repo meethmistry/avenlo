@@ -25,7 +25,7 @@ import '../../data/models/wallet_model.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
 import '../widgets/wallet_dialogs.dart';
-import '../widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import '../widgets/selectable_color.dart';
 import '../widgets/selectable_icon.dart';
 import '../widgets/wallet_icon_preview.dart';

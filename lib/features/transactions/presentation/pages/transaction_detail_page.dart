@@ -19,8 +19,8 @@ import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
-import 'package:avenlo/features/wallets/presentation/utils/financial_refresh.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
+import 'package:avenlo/shared/refresh/financial_refresh.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
 import '../../data/models/transaction_model.dart';

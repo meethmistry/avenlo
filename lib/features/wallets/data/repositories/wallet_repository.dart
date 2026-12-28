@@ -2,7 +2,7 @@ import 'package:avenlo/core/database/app_database.dart';
 import 'package:avenlo/core/database/validation/iso_currency_codes.dart';
 import 'package:avenlo/core/utils/id_generator.dart';
 
-import '../models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import '../models/wallet_history.dart';
 import '../models/wallet_model.dart';
 import '../models/wallet_query.dart';

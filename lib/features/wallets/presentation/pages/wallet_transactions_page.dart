@@ -9,14 +9,14 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 
-import '../../data/models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import '../../data/repositories/wallet_repository.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_details_cubit.dart';
 import '../cubit/wallet_details_state.dart';
 import '../cubit/wallet_state.dart';
-import '../widgets/wallet_activity_filters.dart';
-import '../widgets/wallet_activity_list.dart';
+import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
+import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
 
 class WalletTransactionsPage extends StatelessWidget {

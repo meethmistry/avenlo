@@ -18,7 +18,7 @@ import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:avenlo/features/notifications/presentation/pages/notifications_page.dart';
-import 'package:avenlo/features/onboarding/cubit/onboarding_cubit.dart';
+import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:avenlo/features/overview/presentation/pages/overview_page.dart';
 import 'package:avenlo/features/settings/presentation/pages/settings_page.dart';
@@ -42,7 +42,7 @@ import 'package:avenlo/features/wallets/presentation/pages/wallet_details_page.d
 import 'package:avenlo/features/wallets/presentation/pages/wallet_form_page.dart';
 import 'package:avenlo/features/wallets/presentation/pages/wallet_transactions_page.dart';
 import 'package:avenlo/features/wallets/presentation/pages/wallets_page.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_picker_sheet.dart';
+import 'package:avenlo/shared/finance/wallet_picker_sheet.dart';
 import 'package:avenlo/shared/appearance/cubit/theme_cubit.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';

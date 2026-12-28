@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/models/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import '../../data/repositories/wallet_repository.dart';
 import 'wallet_details_state.dart';
 

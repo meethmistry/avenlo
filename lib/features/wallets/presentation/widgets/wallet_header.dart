@@ -8,7 +8,7 @@ import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import '../../data/models/wallet_model.dart';
-import 'wallet_visuals.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
 class WalletHeader extends StatelessWidget {
   const WalletHeader({
