@@ -12,6 +12,7 @@ import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_motion.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/database/app_database.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/theme/app_theme.dart';
 import 'package:avenlo/core/utils/app_size.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
@@ -84,6 +85,7 @@ Future<void> loadGoldenFonts() async {
     ..addFont(bytes('Roboto-Bold.ttf'))
     ..addFont(bytes('Roboto-Black.ttf'));
   await roboto.load();
+  AppTextStyle.debugFontFamily = 'Roboto';
 
   final icons = FontLoader('MaterialIcons')
     ..addFont(bytes('MaterialIcons-Regular.otf'));
@@ -539,9 +541,7 @@ Widget _wrapProviders(GoldenEnv env, Widget child) {
     providers: [
       RepositoryProvider<WalletRepository>.value(value: env.wallets),
       RepositoryProvider<CategoryRepository>.value(value: env.categories),
-      RepositoryProvider<TransactionRepository>.value(
-        value: env.transactions,
-      ),
+      RepositoryProvider<TransactionRepository>.value(value: env.transactions),
       RepositoryProvider<TransferRepository>.value(value: env.transfers),
     ],
     child: MultiBlocProvider(
@@ -560,7 +560,11 @@ Widget _wrapProviders(GoldenEnv env, Widget child) {
 }
 
 class GoldenApp {
-  GoldenApp({required this.router, required this.brightness, required this.size});
+  GoldenApp({
+    required this.router,
+    required this.brightness,
+    required this.size,
+  });
 
   final GoRouter router;
   final Brightness brightness;

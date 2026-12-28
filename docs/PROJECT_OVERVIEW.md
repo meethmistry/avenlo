@@ -210,7 +210,7 @@ All visual constants are intended to come from `lib/core/constants` and `lib/cor
 |---|---|
 | `AppColors` | Raw brand/semantic/light/dark colors, wallet palettes, gradients, chart colors. |
 | `AppPalette` (+ `Palette` theme extension) | Role-based light/dark palette fields plus shared alpha constants (`alphaOnGradientMuted = 0.82`, `alphaGradientShade = 0.28`, etc.). |
-| `AppTextStyle` | Typography scale, named line-height constants (`lineHeightNone` through `lineHeightRelaxed`), named font-weight constants, and font-size getters (`fontSizeMicro`, `fontSizeXXS`, `fontSizeXS`, `fontSizeMeta`, `fontSizeS`). Explicit `Roboto` family only on Android to preserve platform defaults elsewhere. |
+| `AppTextStyle` | Typography scale, named line-height constants (`lineHeightNone` through `lineHeightRelaxed`), named font-weight constants, and font-size getters (`fontSizeMicro`, `fontSizeXXS`, `fontSizeXS`, `fontSizeMeta`, `fontSizeS`). No font family is forced in the app; production leaves the platform/theme default, while golden tests set Roboto through `AppTextStyle.debugFontFamily`. |
 | `AppDim` | Spacing, radii, icon/button/input/nav dimensions, responsive ratios, text-scale limits. |
 | `AppInsets` / `AppGap` | Edge insets and spacing widgets, including semantic dialog/sheet/section insets, `bottomSafe(context)`, `bottomNavSafe(context)`, and `page(context)`. |
 | `AppMotion` | Duration, curve, scale, and transition constants. |
@@ -242,7 +242,7 @@ d89bb63 refactor(structure): move shared finance code and onboarding cubit into 
 
 ### What changed
 
-- **Guarded baseline:** restored the exact original `app_date_formats.dart`; added golden tests using real Roboto/MaterialIcons fonts, fixed in-memory seeded data, fixed sizes, light/dark themes, and `AppSize.update` per screen; added 27 behavior-lock tests for finance math, amount formatting/parsing, and date boundaries.
+- **Guarded baseline:** restored the exact original `app_date_formats.dart`; added golden tests using real Roboto/MaterialIcons fonts (Roboto is enabled only in the golden test setup; the app keeps platform defaults), fixed in-memory seeded data, fixed sizes, light/dark themes, and `AppSize.update` per screen; added 27 behavior-lock tests for finance math, amount formatting/parsing, and date boundaries.
 - **Typed style primitives:** named line heights, font weights, font sizes, and spacing additions; replaced inline numeric line heights/weights and raw font fallback values in targeted components.
 - **Alpha and palette tokens:** added `alphaOnGradientMuted` and `alphaGradientShade`; reused `alphaTintDark` where identical.
 - **Semantic insets:** added inset tokens and bottom safe-area/page helpers, then replaced repeated raw insets in core widgets/features while leaving deliberately different layouts untouched.

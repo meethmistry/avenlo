@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../utils/app_size.dart';
 
@@ -9,11 +8,8 @@ import '../utils/app_size.dart';
 ///  xxs  = 12   xs = 14   s = 16   m = 18
 ///  l    = 20   xl = 24   xxl = 30   xxxl = 36
 abstract class AppTextStyle {
-  /// Android's platform default is Roboto, which is also what [ThemeData]
-  /// uses for the Material text theme. Naming it explicitly keeps text styles
-  /// used directly by widgets (outside the theme merge) on that same font.
-  static String? get _fontFamily =>
-      defaultTargetPlatform == TargetPlatform.android ? 'Roboto' : null;
+  /// Optional font override for tests; production leaves this null.
+  static String? debugFontFamily;
 
   // Line-height multipliers (named so inline overrides use the same scale).
   static const double lineHeightNone = 1;
@@ -49,44 +45,44 @@ abstract class AppTextStyle {
   static double get fontSizeS => AppSize.sp(16);
 
   static TextStyle get xxs => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: fontSizeXXS,
     fontWeight: weightRegular,
     height: lineHeightBase,
   );
   static TextStyle get xs => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: fontSizeXS,
     fontWeight: weightRegular,
     height: lineHeightBase,
   );
   static TextStyle get s => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: fontSizeS,
     fontWeight: weightRegular,
     height: lineHeightBody,
   );
   static TextStyle get m => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: AppSize.sp(18),
     fontWeight: weightMedium,
     height: lineHeightBase,
   );
   static TextStyle get l => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: AppSize.sp(20),
     fontWeight: weightSemiBold,
     height: lineHeightLabel,
   );
   static TextStyle get xl => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: AppSize.sp(24),
     fontWeight: weightSemiBold,
     height: lineHeightSnug,
     letterSpacing: -0.3,
   );
   static TextStyle get xxl => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: AppSize.sp(30),
     fontWeight: weightBold,
     height: lineHeightCompact,
@@ -94,7 +90,7 @@ abstract class AppTextStyle {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
   static TextStyle get xxxl => TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: debugFontFamily,
     fontSize: AppSize.sp(36),
     fontWeight: weightBold,
     height: lineHeightCompact,
