@@ -6,12 +6,10 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
-import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
-import 'package:avenlo/core/widgets/app_label_value_row.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_snack_bar.dart';
@@ -22,7 +20,6 @@ import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
 import 'package:avenlo/features/wallets/presentation/utils/financial_refresh.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_picker_sheet.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
@@ -30,6 +27,9 @@ import '../../data/models/transfer_model.dart';
 import '../cubit/transfer_cubit.dart';
 import '../cubit/transfer_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
+import '../widgets/transfer_credit_card_summary.dart';
+import '../widgets/transfer_currency_notice.dart';
+import '../widgets/transfer_wallet_selector_field.dart';
 
 enum _TransferField { from, to }
 
@@ -651,242 +651,6 @@ class _TransferFormPageState extends State<TransferFormPage> {
     }
   }
 
-  Widget _currencyNoticeCard(BuildContext context) {
-    final notice = _currencyNotice;
-    if (notice == null) return const SizedBox.shrink();
-    final c = context.colors;
-    final clearedLabel = notice.clearedField == _TransferField.to
-        ? AppStrings.toWallet
-        : AppStrings.fromWallet;
-    return Container(
-      key: const ValueKey('transfer-currency-notice'),
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppDim.spacing10,
-        vertical: AppDim.s,
-      ),
-      decoration: BoxDecoration(
-        color: c.infoBg,
-        borderRadius: BorderRadius.circular(AppDim.rM),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: AppDim.smallIconSize,
-            color: c.info,
-          ),
-          AppGap.hS,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  notice.message,
-                  style: context.text.bodySmall?.copyWith(
-                    color: c.textPrimary,
-                    fontWeight: AppTextStyle.weightSemiBold,
-                    height: AppTextStyle.lineHeightFormError,
-                  ),
-                ),
-                AppGap.vXS,
-                Wrap(
-                  spacing: AppDim.xs,
-                  runSpacing: 0,
-                  children: [
-                    AppButton.text(
-                      key: const ValueKey('transfer-currency-choose-button'),
-                      label: AppStrings.chooseWallet(clearedLabel),
-                      icon: Icons.swap_horiz_rounded,
-                      size: AppButtonSize.small,
-                      height: AppDim.smallButtonHeight,
-                      foregroundColor: c.info,
-                      onPressed: notice.clearedField == _TransferField.to
-                          ? _pickTo
-                          : _pickFrom,
-                    ),
-                    if (notice.canUndo)
-                      AppButton.text(
-                        key: const ValueKey('transfer-currency-undo-button'),
-                        label: AppStrings.undo,
-                        icon: Icons.undo_rounded,
-                        size: AppButtonSize.small,
-                        height: AppDim.smallButtonHeight,
-                        foregroundColor: c.textSecondary,
-                        onPressed: _undoCurrencyChange,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _walletSelector({
-    required BuildContext context,
-    required String label,
-    required String hint,
-    required Wallet? wallet,
-    required WalletBalance? balance,
-    required String? error,
-    required VoidCallback onTap,
-    Key? selectorKey,
-    bool locked = false,
-    String? lockedHelperText,
-  }) {
-    final c = context.colors;
-    final titleStyle = AppTextStyle.bodyStrong.copyWith(color: c.textPrimary);
-    final subtitleStyle = context.text.bodySmall?.copyWith(
-      color: c.textSecondary,
-    );
-    final iconSize = wallet == null
-        ? null
-        : walletBadgeSizeForSummary(titleStyle, subtitleStyle);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppSelectField(
-          key: selectorKey,
-          label: label,
-          helperText: locked ? lockedHelperText : null,
-          helperStyle: locked
-              ? AppTextStyle.xxs.copyWith(color: c.textSecondary)
-              : null,
-          fillColor: locked ? c.mutedFieldBackground : null,
-          errorText: error,
-          enabled: !locked,
-          onTap: locked ? null : onTap,
-          contentPadding: wallet == null ? null : AppInsets.allM,
-          trailing: Icon(
-            locked ? Icons.lock_outline_rounded : Icons.expand_more_rounded,
-            color: c.textSecondary,
-            size: AppDim.smallIconSize,
-          ),
-          child: wallet == null
-              ? Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color: c.textDisabled,
-                      size: AppDim.smallIconSize,
-                    ),
-                    AppGap.hS,
-                    Expanded(
-                      child: Text(
-                        hint,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: c.textDisabled,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    WalletIconBadge(wallet: wallet, size: iconSize),
-                    AppGap.hS,
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            wallet.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: titleStyle,
-                          ),
-                          Text(
-                            AppStrings.walletSelectorSubtitle(
-                              type: wallet.type.label,
-                              amount: formatWalletAmount(
-                                wallet,
-                                balance?.balance ?? 0,
-                              ),
-                              outstanding: wallet.type.isLiability,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: subtitleStyle,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _creditCardSummary(
-    BuildContext context,
-    Wallet wallet,
-    WalletBalance? balance,
-  ) {
-    final c = context.colors;
-    return AppCard(
-      padding: AppInsets.allM,
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.credit_card_outlined,
-                size: AppDim.smallIconSize,
-                color: c.warning,
-              ),
-              AppGap.hS,
-              Expanded(
-                child: Text(
-                  wallet.name,
-                  style: context.text.bodyMedium?.copyWith(
-                    fontWeight: AppTextStyle.weightBold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          AppGap.vS,
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.outstanding,
-            value: formatWalletAmount(wallet, balance?.balance ?? 0),
-            valueColor: c.warning,
-          ),
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.availableCredit,
-            value: formatWalletAmount(wallet, balance?.availableCredit ?? 0),
-          ),
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.creditLimit,
-            value: formatWalletAmount(wallet, balance?.creditLimit ?? 0),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -931,8 +695,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       ),
                       AppGap.vM,
                     ],
-                    _walletSelector(
-                      context: context,
+                    TransferWalletSelectorField(
                       label: AppStrings.fromWallet,
                       hint: AppStrings.selectWallet,
                       wallet: from,
@@ -954,8 +717,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       ),
                     ),
                     AppGap.vXS,
-                    _walletSelector(
-                      context: context,
+                    TransferWalletSelectorField(
                       label: AppStrings.toWallet,
                       hint: AppStrings.selectWallet,
                       wallet: to,
@@ -970,14 +732,26 @@ class _TransferFormPageState extends State<TransferFormPage> {
                     ),
                     if (_currencyNotice != null) ...[
                       AppGap.vS,
-                      _currencyNoticeCard(context),
+                      TransferCurrencyNotice(
+                        message: _currencyNotice!.message,
+                        chooseLabel: AppStrings.chooseWallet(
+                          _currencyNotice!.clearedField == _TransferField.to
+                              ? AppStrings.toWallet
+                              : AppStrings.fromWallet,
+                        ),
+                        canUndo: _currencyNotice!.canUndo,
+                        onChoose:
+                            _currencyNotice!.clearedField == _TransferField.to
+                            ? _pickTo
+                            : _pickFrom,
+                        onUndo: _undoCurrencyChange,
+                      ),
                     ],
                     if (to != null && to.type.isLiability) ...[
                       AppGap.vS,
-                      _creditCardSummary(
-                        context,
-                        to,
-                        loaded?.balanceFor(to.id),
+                      TransferCreditCardSummary(
+                        wallet: to,
+                        balance: loaded?.balanceFor(to.id),
                       ),
                     ],
                     AppGap.vM,

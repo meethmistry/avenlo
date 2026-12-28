@@ -3,19 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:avenlo/app/router/app_routes.dart';
-import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
-import 'package:avenlo/core/theme/app_text_style.dart';
-import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
-import 'package:avenlo/core/widgets/app_label_value_row.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
-import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
@@ -26,7 +21,6 @@ import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
 import 'package:avenlo/features/wallets/presentation/utils/financial_refresh.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_picker_sheet.dart';
-import 'package:avenlo/features/wallets/presentation/widgets/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
@@ -35,7 +29,9 @@ import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
-import 'package:avenlo/shared/finance/payment_method_label.dart';
+import '../widgets/transaction_credit_card_summary.dart';
+import '../widgets/transaction_date_payment_fields.dart';
+import '../widgets/transaction_wallet_selector_field.dart';
 
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({
@@ -394,70 +390,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     }
   }
 
-  Widget _creditCardSummary(
-    BuildContext context,
-    Wallet wallet,
-    WalletBalance balance,
-  ) {
-    final c = context.colors;
-    return AppCard(
-      padding: AppInsets.allM,
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.credit_card_outlined,
-                size: AppDim.smallIconSize,
-                color: c.warning,
-              ),
-              AppGap.hS,
-              Expanded(
-                child: Text(
-                  AppStrings.creditCardPurchase,
-                  style: context.text.bodyMedium?.copyWith(
-                    fontWeight: AppTextStyle.weightBold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          AppGap.vS,
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.outstanding,
-            value: formatWalletAmount(wallet, balance.balance),
-            valueColor: c.warning,
-          ),
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.availableCredit,
-            value: formatWalletAmount(wallet, balance.availableCredit),
-          ),
-          AppLabelValueRow(
-            compact: true,
-            padding: AppInsets.vXXS,
-            spacing: 0,
-            labelStyle: context.text.bodySmall,
-            valueStyle: AppTextStyle.bodyStrong,
-            label: AppStrings.creditLimit,
-            value: formatWalletAmount(wallet, balance.creditLimit),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -541,92 +473,22 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                       },
                     ),
                     AppGap.vM,
-                    AppSelectField(
-                      key: const ValueKey('transaction-wallet-selector'),
-                      label: AppStrings.myWallet,
-                      errorText: _walletError,
-                      helperText: _isWalletLocked
-                          ? AppStrings.walletLockedFromDetails
-                          : null,
-                      helperStyle: _isWalletLocked
-                          ? AppTextStyle.xxs.copyWith(color: c.textSecondary)
-                          : null,
-                      fillColor: _isWalletLocked
-                          ? c.mutedFieldBackground
-                          : null,
-                      enabled: !_isWalletLocked,
-                      onTap: _isWalletLocked ? null : _pickWallet,
-                      trailing: Icon(
-                        _isWalletLocked
-                            ? Icons.lock_outline_rounded
-                            : Icons.expand_more_rounded,
-                        color: c.textSecondary,
-                        size: AppDim.smallIconSize,
-                      ),
-                      child: wallet == null
-                          ? Row(
-                              children: [
-                                Icon(
-                                  Icons.account_balance_wallet_outlined,
-                                  color: c.textDisabled,
-                                  size: AppDim.smallIconSize,
-                                ),
-                                AppGap.hS,
-                                Expanded(
-                                  child: Text(
-                                    AppStrings.selectWallet,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: c.textDisabled,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              children: [
-                                WalletIconBadge(
-                                  wallet: wallet,
-                                  size: AppDim.largeIconSize,
-                                ),
-                                AppGap.hS,
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        wallet.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyle.bodyStrong.copyWith(
-                                          color: c.textPrimary,
-                                        ),
-                                      ),
-                                      Text(
-                                        AppStrings.walletSelectorSubtitle(
-                                          type: wallet.type.label,
-                                          amount: formatWalletAmount(
-                                            wallet,
-                                            balance?.balance ?? 0,
-                                          ),
-                                          outstanding: wallet.type.isLiability,
-                                        ),
-                                        style: context.text.bodySmall?.copyWith(
-                                          color: c.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                    TransactionWalletSelectorField(
+                      wallet: wallet,
+                      balance: balance,
+                      error: _walletError,
+                      locked: _isWalletLocked,
+                      onTap: _pickWallet,
                     ),
                     if (wallet != null &&
                         wallet.type.isLiability &&
                         balance != null &&
                         _type == TransactionType.expense) ...[
                       AppGap.vS,
-                      _creditCardSummary(context, wallet, balance),
+                      TransactionCreditCardSummary(
+                        wallet: wallet,
+                        balance: balance,
+                      ),
                     ],
                     if (!_isWalletLocked) ...[
                       if (walletState is WalletLoaded &&
@@ -711,52 +573,12 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                         ),
                       ),
                     AppGap.vM,
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final stackFields =
-                            constraints.maxWidth <
-                                AppDim.compactWidthBreakpoint ||
-                            MediaQuery.textScalerOf(context).scale(1) >
-                                AppDim.largeTextScaleThreshold;
-                        final dateField = AppSelectField(
-                          label: AppStrings.date,
-                          onTap: _pickDate,
-                          trailing: Icon(
-                            Icons.calendar_today_outlined,
-                            size: AppDim.smallIconSize,
-                            color: c.textSecondary,
-                          ),
-                          child: Text(
-                            AppDateFormats.date(_date),
-                            style: context.text.bodyMedium,
-                          ),
-                        );
-                        final paymentField = AppDropdownField<PaymentMethod>(
-                          label: AppStrings.paymentMethod,
-                          value: _paymentMethod,
-                          items: {
-                            for (final method in PaymentMethod.values)
-                              method: paymentMethodLabel(method),
-                          },
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _paymentMethod = value);
-                            }
-                          },
-                        );
-                        if (stackFields) {
-                          return Column(
-                            children: [dateField, AppGap.vS, paymentField],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            Expanded(child: dateField),
-                            AppGap.hS,
-                            Expanded(child: paymentField),
-                          ],
-                        );
-                      },
+                    TransactionDatePaymentFields(
+                      date: _date,
+                      paymentMethod: _paymentMethod,
+                      onPickDate: _pickDate,
+                      onPaymentChanged: (value) =>
+                          setState(() => _paymentMethod = value),
                     ),
                     AppGap.vM,
                     AppTextField(
