@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../utils/app_size.dart';
 
@@ -8,38 +9,51 @@ import '../utils/app_size.dart';
 ///  xxs  = 12   xs = 14   s = 16   m = 18
 ///  l    = 20   xl = 24   xxl = 30   xxxl = 36
 abstract class AppTextStyle {
+  /// Android's platform default is Roboto, which is also what [ThemeData]
+  /// uses for the Material text theme. Naming it explicitly keeps text styles
+  /// used directly by widgets (outside the theme merge) on that same font.
+  static String? get _fontFamily =>
+      defaultTargetPlatform == TargetPlatform.android ? 'Roboto' : null;
+
   static TextStyle get xxs => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(12),
     fontWeight: FontWeight.w400,
     height: 1.4,
   );
   static TextStyle get xs => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(14),
     fontWeight: FontWeight.w400,
     height: 1.4,
   );
   static TextStyle get s => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(16),
     fontWeight: FontWeight.w400,
     height: 1.45,
   );
   static TextStyle get m => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(18),
     fontWeight: FontWeight.w500,
     height: 1.4,
   );
   static TextStyle get l => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(20),
     fontWeight: FontWeight.w600,
     height: 1.3,
   );
   static TextStyle get xl => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(24),
     fontWeight: FontWeight.w600,
     height: 1.25,
     letterSpacing: -0.3,
   );
   static TextStyle get xxl => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(30),
     fontWeight: FontWeight.w700,
     height: 1.2,
@@ -47,6 +61,7 @@ abstract class AppTextStyle {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
   static TextStyle get xxxl => TextStyle(
+    fontFamily: _fontFamily,
     fontSize: AppSize.sp(36),
     fontWeight: FontWeight.w700,
     height: 1.2,
