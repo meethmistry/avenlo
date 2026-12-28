@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:avenlo/app/router/app_routes.dart';
-import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
@@ -138,12 +137,7 @@ class _WalletTransactionsView extends StatelessWidget {
             child: ListView(
               clipBehavior: Clip.none,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                AppDim.m,
-                AppDim.s,
-                AppDim.m,
-                AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-              ),
+              padding: AppInsets.page(context),
               children: [
                 WalletActivityFiltersBar(
                   filter: loaded.filter,

@@ -90,7 +90,7 @@ class _ThemeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: EdgeInsets.only(top: AppDim.xxs),
+                  padding: AppInsets.topXXS,
                   child: Icon(
                     selected
                         ? Icons.check_circle_rounded
@@ -302,7 +302,7 @@ class _MiniTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(AppDim.xs),
+      padding: AppInsets.allXS,
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(AppDim.rS),

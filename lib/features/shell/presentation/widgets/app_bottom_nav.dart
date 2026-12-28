@@ -90,7 +90,7 @@ class AppBottomNav extends StatelessWidget {
       maxScaleFactor: AppDim.textScaleCompactMax,
       child: SafeArea(
         top: false,
-        minimum: EdgeInsets.only(bottom: AppDim.s),
+        minimum: AppInsets.bottomS,
         child: Padding(
           padding: AppInsets.hM,
           child: Align(
@@ -211,7 +211,7 @@ class _NavItem extends StatelessWidget {
                     alignment: Alignment.topCenter,
                     child: selected
                         ? Padding(
-                            padding: EdgeInsets.only(top: AppDim.xxs),
+                            padding: AppInsets.topXXS,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(

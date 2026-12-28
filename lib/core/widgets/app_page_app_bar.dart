@@ -63,10 +63,7 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ],
             ),
-      actions: [
-        ...actions,
-        if (actions.isNotEmpty) SizedBox(width: AppDim.m),
-      ],
+      actions: [...actions, if (actions.isNotEmpty) AppGap.hM],
     );
   }
 }

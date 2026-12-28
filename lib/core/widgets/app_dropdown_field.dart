@@ -268,7 +268,7 @@ class _DropdownMenuOption<T> extends StatelessWidget {
         : c.transparent;
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+      padding: AppInsets.vXXS,
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(AppDim.rM),

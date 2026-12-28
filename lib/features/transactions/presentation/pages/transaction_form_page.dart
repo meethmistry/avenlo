@@ -436,7 +436,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           AppGap.vS,
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -446,7 +446,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           ),
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -455,7 +455,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           ),
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -499,12 +499,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                   clipBehavior: Clip.none,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    AppDim.m,
-                    AppDim.s,
-                    AppDim.m,
-                    AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-                  ),
+                  padding: AppInsets.page(context),
                   children: [
                     SegmentedButton<TransactionType>(
                       key: const ValueKey('transaction-type-selector'),
@@ -716,7 +711,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                             .categories
                             .isEmpty)
                       Padding(
-                        padding: EdgeInsets.only(top: AppDim.xs),
+                        padding: AppInsets.topXS,
                         child: Text(
                           AppStrings.noCategoriesForType,
                           style: context.text.bodySmall?.copyWith(

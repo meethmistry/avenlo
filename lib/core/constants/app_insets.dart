@@ -19,6 +19,51 @@ abstract class AppInsets {
   static EdgeInsets get vM => EdgeInsets.symmetric(vertical: AppDim.m);
   static EdgeInsets get vL => EdgeInsets.symmetric(vertical: AppDim.l);
 
+  static EdgeInsets get vXXS => EdgeInsets.symmetric(vertical: AppDim.xxs);
+  static EdgeInsets get vXS => EdgeInsets.symmetric(vertical: AppDim.xs);
+  static EdgeInsets get vXL => EdgeInsets.symmetric(vertical: AppDim.xl);
+
+  static EdgeInsets get hXXS => EdgeInsets.symmetric(horizontal: AppDim.xxs);
+
+  static EdgeInsets get topXXS => EdgeInsets.only(top: AppDim.xxs);
+  static EdgeInsets get topXS => EdgeInsets.only(top: AppDim.xs);
+  static EdgeInsets get bottomXS => EdgeInsets.only(bottom: AppDim.xs);
+  static EdgeInsets get bottomS => EdgeInsets.only(bottom: AppDim.s);
+  static EdgeInsets get bottomM => EdgeInsets.only(bottom: AppDim.m);
+  static EdgeInsets get leftXS => EdgeInsets.only(left: AppDim.xs);
+  static EdgeInsets get rightXS => EdgeInsets.only(right: AppDim.xs);
+
+  static EdgeInsets get dialogHeader =>
+      EdgeInsets.fromLTRB(AppDim.m, AppDim.m, AppDim.m, 0);
+  static EdgeInsets get dialogContent =>
+      EdgeInsets.fromLTRB(AppDim.l, AppDim.m, AppDim.l, 0);
+  static EdgeInsets get dialogMessage =>
+      EdgeInsets.fromLTRB(AppDim.l, AppDim.s, AppDim.l, 0);
+
+  static EdgeInsets get sectionHeader =>
+      EdgeInsets.only(top: AppDim.s, bottom: AppDim.xs);
+  static EdgeInsets get sheetHeader =>
+      EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.s);
+  static EdgeInsets get sheetContent =>
+      EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.m);
+
+  /// Standard bottom gutter plus the system gesture inset.
+  static double bottomSafe(BuildContext context) =>
+      AppDim.l + MediaQuery.viewPaddingOf(context).bottom;
+
+  /// Bottom padding for tabbed pages above the bottom navigation bar.
+  static double bottomNavSafe(BuildContext context) =>
+      bottomSafe(context) + AppDim.navBarHeight;
+
+  /// Standard scrollable page padding with a safe-area-aware bottom edge.
+  static EdgeInsets page(BuildContext context, {double? top, double? bottom}) =>
+      EdgeInsets.fromLTRB(
+        AppDim.m,
+        top ?? AppDim.s,
+        AppDim.m,
+        bottom ?? bottomSafe(context),
+      );
+
   static EdgeInsets get dialog =>
       EdgeInsets.symmetric(horizontal: AppDim.m, vertical: AppDim.l);
 
@@ -59,6 +104,7 @@ abstract class AppGap {
 
   static Widget get hXXS => SizedBox(width: AppDim.xxs);
   static Widget get hXS => SizedBox(width: AppDim.xs);
+  static Widget get hXS15 => SizedBox(width: AppDim.xs15);
   static Widget get hS => SizedBox(width: AppDim.s);
   static Widget get hM => SizedBox(width: AppDim.m);
   static Widget get hL => SizedBox(width: AppDim.l);

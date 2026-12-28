@@ -221,13 +221,9 @@ class _OverviewPageState extends State<OverviewPage> {
           ],
           body: ListView(
             clipBehavior: Clip.none,
-            padding: EdgeInsets.fromLTRB(
-              AppDim.m,
-              AppDim.s,
-              AppDim.m,
-              AppDim.l +
-                  AppDim.navBarHeight +
-                  MediaQuery.viewPaddingOf(context).bottom,
+            padding: AppInsets.page(
+              context,
+              bottom: AppInsets.bottomNavSafe(context),
             ),
             children: [
               Row(

@@ -208,7 +208,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
         return SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.m),
+            padding: AppInsets.sheetContent,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,7 +275,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
         return SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.m),
+            padding: AppInsets.sheetContent,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,12 +453,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
           : ListView(
               clipBehavior: Clip.none,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                AppDim.m,
-                AppDim.s,
-                AppDim.m,
-                AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-              ),
+              padding: AppInsets.page(context),
               children: [
                 AppTextField(
                   controller: _nameController,
@@ -651,7 +646,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 ),
                 AppGap.vM,
                 WalletCard(
-                  padding: EdgeInsets.symmetric(horizontal: AppDim.m),
+                  padding: AppInsets.hM,
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _includeInTotal,

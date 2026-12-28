@@ -25,12 +25,7 @@ class SettingsPage extends StatelessWidget {
       appBar: AppBar(title: const Text(AppStrings.settings)),
       body: ListView(
         clipBehavior: Clip.none,
-        padding: EdgeInsets.fromLTRB(
-          AppDim.m,
-          AppDim.m,
-          AppDim.m,
-          AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-        ),
+        padding: AppInsets.page(context, top: AppDim.m),
         children: [
           const SettingsSection(
             title: AppStrings.appearance,

@@ -191,12 +191,12 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxHeight),
           child: Padding(
-            padding: EdgeInsets.only(bottom: AppDim.m),
+            padding: AppInsets.bottomM,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.s),
+                  padding: AppInsets.sheetHeader,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -209,7 +209,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppDim.m),
+                  padding: AppInsets.hM,
                   child: Row(
                     children: [
                       Expanded(
@@ -315,10 +315,10 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                         return ListView(
                           shrinkWrap: true,
                           clipBehavior: Clip.hardEdge,
-                          padding: EdgeInsets.symmetric(horizontal: AppDim.m),
+                          padding: AppInsets.hM,
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: AppDim.l),
+                              padding: AppInsets.vL,
                               child: AppStateView(
                                 type: AppStateViewType.empty,
                                 description: query.isNotEmpty
@@ -331,7 +331,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       }
 
                       Widget walletTile(Wallet wallet) => Padding(
-                        padding: EdgeInsets.only(bottom: AppDim.s),
+                        padding: AppInsets.bottomS,
                         child: _WalletOptionTile(
                           wallet: wallet,
                           balance: loaded.balanceFor(wallet.id),
@@ -414,7 +414,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       if (noAlternatives) {
                         children.add(
                           Padding(
-                            padding: EdgeInsets.symmetric(vertical: AppDim.m),
+                            padding: AppInsets.vM,
                             child: AppStateView(
                               type: AppStateViewType.empty,
                               description: AppStrings.noCompatibleAlternatives,
@@ -427,7 +427,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       return ListView(
                         shrinkWrap: true,
                         clipBehavior: Clip.hardEdge,
-                        padding: EdgeInsets.symmetric(horizontal: AppDim.m),
+                        padding: AppInsets.hM,
                         children: children,
                       );
                     },
@@ -458,7 +458,7 @@ class _CurrencySectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.only(top: AppDim.s, bottom: AppDim.xs),
+      padding: AppInsets.sectionHeader,
       child: Row(
         children: [
           AppSectionLabel(currencyCode),
@@ -474,7 +474,7 @@ class _CurrencySectionHeader extends StatelessWidget {
                       size: AppDim.miniIconSize,
                       color: c.warning,
                     ),
-                    SizedBox(width: AppDim.xxs),
+                    AppGap.hXXS,
                   ],
                   Flexible(
                     child: Text(

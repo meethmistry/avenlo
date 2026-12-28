@@ -662,7 +662,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
       key: const ValueKey('transfer-currency-notice'),
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: AppDim.s + AppDim.xxs,
+        horizontal: AppDim.spacing10,
         vertical: AppDim.s,
       ),
       decoration: BoxDecoration(
@@ -760,9 +760,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
           errorText: error,
           enabled: !locked,
           onTap: locked ? null : onTap,
-          contentPadding: wallet == null
-              ? null
-              : EdgeInsets.symmetric(horizontal: AppDim.m, vertical: AppDim.m),
+          contentPadding: wallet == null ? null : AppInsets.allM,
           trailing: Icon(
             locked ? Icons.lock_outline_rounded : Icons.expand_more_rounded,
             color: c.textSecondary,
@@ -858,7 +856,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
           AppGap.vS,
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -868,7 +866,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
           ),
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -877,7 +875,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
           ),
           AppLabelValueRow(
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: AppDim.xxs),
+            padding: AppInsets.vXXS,
             spacing: 0,
             labelStyle: context.text.bodySmall,
             valueStyle: AppTextStyle.bodyStrong,
@@ -920,12 +918,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
                   clipBehavior: Clip.none,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    AppDim.m,
-                    AppDim.s,
-                    AppDim.m,
-                    AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-                  ),
+                  padding: AppInsets.page(context),
                   children: [
                     if (loaded != null && activeWallets.isEmpty) ...[
                       AppCard(

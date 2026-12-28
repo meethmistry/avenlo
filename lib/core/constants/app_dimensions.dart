@@ -18,7 +18,8 @@ abstract class AppDim {
   static double get xl => AppSize.w(32);
   static double get xxl => AppSize.w(48);
 
-  /// Explicit intermediate spacing steps (12 and 20 design px).
+  /// Explicit intermediate spacing steps (10, 12 and 20 design px).
+  static double get spacing10 => AppSize.w(10);
   static double get spacing12 => AppSize.w(12);
   static double get spacing20 => AppSize.w(20);
 

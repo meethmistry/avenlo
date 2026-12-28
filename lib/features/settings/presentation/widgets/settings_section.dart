@@ -26,7 +26,7 @@ class SettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: AppDim.xs),
+          padding: AppInsets.leftXS,
           child: Row(
             children: [
               if (icon != null) ...[

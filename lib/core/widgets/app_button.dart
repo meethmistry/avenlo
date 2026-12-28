@@ -4,6 +4,7 @@ import '../constants/app_dimensions.dart';
 import '../extensions/context_ext.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_text_style.dart';
+import '../constants/app_insets.dart';
 
 /// Visual style.
 enum AppButtonType { filled, outlined, text }
@@ -429,7 +430,7 @@ class AppButton extends StatelessWidget {
       final text = Flexible(
         child: Text(label!, maxLines: 1, overflow: TextOverflow.ellipsis),
       );
-      final gap = SizedBox(width: AppDim.s);
+      final gap = AppGap.hS;
       final iconW = hasIcon ? _iconWidget(contentColor, iSize) : null;
 
       content = Row(

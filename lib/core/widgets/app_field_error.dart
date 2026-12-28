@@ -15,12 +15,12 @@ class AppFieldError extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: EdgeInsets.only(top: AppDim.xxs),
+      padding: AppInsets.topXXS,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.only(top: AppDim.xxs),
+            padding: AppInsets.topXXS,
             child: Icon(
               Icons.error_outline_rounded,
               size: AppDim.miniIconSize,
@@ -52,7 +52,7 @@ class AppFormError extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: AppDim.s + AppDim.xxs,
+        horizontal: AppDim.spacing10,
         vertical: AppDim.s,
       ),
       decoration: BoxDecoration(

@@ -253,13 +253,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         child: ListView(
                           clipBehavior: Clip.none,
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            AppDim.m,
-                            AppDim.s,
-                            AppDim.m,
-                            AppDim.l +
-                                AppDim.navBarHeight +
-                                MediaQuery.viewPaddingOf(context).bottom,
+                          padding: AppInsets.page(
+                            context,
+                            bottom: AppInsets.bottomNavSafe(context),
                           ),
                           children: [
                             WalletActivityFiltersBar(
@@ -274,9 +270,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             AppGap.vS,
                             if (activities.isEmpty)
                               Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: AppDim.xl,
-                                ),
+                                padding: AppInsets.vXL,
                                 child: Center(
                                   child: AppStateView(
                                     type: AppStateViewType.empty,

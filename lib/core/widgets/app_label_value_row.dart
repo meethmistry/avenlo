@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_dimensions.dart';
 import '../extensions/context_ext.dart';
 import '../theme/app_text_style.dart';
+import '../constants/app_insets.dart';
 
 /// Shared label/value row used in detail pages, summary cards and form
 /// summaries.
@@ -153,13 +154,11 @@ class AppLabelValueRow extends StatelessWidget {
         labelContent,
         if (rowSpacing > 0) SizedBox(width: rowSpacing),
         valueContent,
-        if (trailing != null) ...[SizedBox(width: AppDim.xs), trailing!],
+        if (trailing != null) ...[AppGap.hXS, trailing!],
       ],
     );
 
-    final rowPadding =
-        padding ??
-        (compact ? EdgeInsets.zero : EdgeInsets.symmetric(vertical: AppDim.xs));
+    final rowPadding = padding ?? (compact ? EdgeInsets.zero : AppInsets.vXS);
     if (rowPadding == EdgeInsets.zero) return row;
     return Padding(padding: rowPadding, child: row);
   }

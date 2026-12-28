@@ -13,6 +13,7 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
+import 'package:avenlo/core/constants/app_insets.dart';
 
 extension WalletTypePresentation on WalletType {
   String get label => switch (this) {
@@ -322,7 +323,7 @@ class _WalletChip extends StatelessWidget {
               shape: BoxShape.circle,
             ),
           ),
-          SizedBox(width: AppDim.xs15),
+          AppGap.hXS15,
           Flexible(
             child: Text(
               label,

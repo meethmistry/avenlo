@@ -291,12 +291,7 @@ class _WalletDetailsView extends StatelessWidget {
       child: ListView(
         clipBehavior: Clip.none,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          AppDim.m,
-          AppDim.s,
-          AppDim.m,
-          AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-        ),
+        padding: AppInsets.page(context),
         children: [
           _WalletInfoCard(
             wallet: wallet,

@@ -4,6 +4,7 @@ import '../constants/app_dimensions.dart';
 import '../extensions/context_ext.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_text_style.dart';
+import '../constants/app_insets.dart';
 
 /// Square action button that matches the text field height and radius.
 /// Uses a flat surface-variant fill without a border. Used beside inputs
@@ -56,14 +57,14 @@ class AppFieldActionButton extends StatelessWidget {
               ),
               if (badgeCount > 0)
                 Positioned(
-                  top: AppDim.xs + AppDim.xxs,
-                  right: AppDim.xs + AppDim.xxs,
+                  top: AppDim.xs15,
+                  right: AppDim.xs15,
                   child: Container(
                     constraints: BoxConstraints(
                       minWidth: AppDim.m,
                       minHeight: AppDim.m,
                     ),
-                    padding: EdgeInsets.symmetric(horizontal: AppDim.xxs),
+                    padding: AppInsets.hXXS,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: badgeColor,

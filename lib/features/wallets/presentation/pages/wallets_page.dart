@@ -302,7 +302,7 @@ class _WalletListPageState extends State<WalletListPage> {
           )
         else if (visible.isEmpty)
           Padding(
-            padding: EdgeInsets.symmetric(vertical: AppDim.xl),
+            padding: AppInsets.vXL,
             child: AppStateView(
               type: AppStateViewType.empty,
               compact: true,

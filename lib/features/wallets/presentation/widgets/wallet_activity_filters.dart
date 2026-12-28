@@ -55,7 +55,7 @@ class WalletActivityFiltersBar extends StatelessWidget {
             children: [
               for (final item in WalletActivityFilter.values) ...[
                 Padding(
-                  padding: EdgeInsets.only(right: AppDim.xs),
+                  padding: AppInsets.rightXS,
                   child: ChoiceChip(
                     label: Text(switch (item) {
                       WalletActivityFilter.all => AppStrings.all,

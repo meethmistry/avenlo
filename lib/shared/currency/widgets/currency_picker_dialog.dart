@@ -369,7 +369,7 @@ class _CurrencyTile extends StatelessWidget {
     final c = context.colors;
     final balance = availableBalance;
     return Padding(
-      padding: EdgeInsets.only(bottom: AppDim.xs),
+      padding: AppInsets.bottomXS,
       child: Material(
         color: selected ? c.surfaceVariant : c.transparent,
         borderRadius: BorderRadius.circular(AppDim.rM),

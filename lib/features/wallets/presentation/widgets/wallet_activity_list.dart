@@ -29,7 +29,7 @@ class WalletActivityList extends StatelessWidget {
     final c = context.colors;
     if (activities.isEmpty) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: AppDim.xl),
+        padding: AppInsets.vXL,
         child: Center(
           child: AppStateView(
             type: AppStateViewType.empty,
@@ -53,7 +53,7 @@ class WalletActivityList extends StatelessWidget {
       children: [
         for (final day in days) ...[
           Padding(
-            padding: EdgeInsets.only(top: AppDim.s, bottom: AppDim.xs),
+            padding: AppInsets.sectionHeader,
             child: Text(
               AppDateFormats.weekdayDate(day),
               style: context.text.labelSmall?.copyWith(color: c.textSecondary),

@@ -160,12 +160,7 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
             )
           : ListView(
               clipBehavior: Clip.none,
-              padding: EdgeInsets.fromLTRB(
-                AppDim.m,
-                AppDim.s,
-                AppDim.m,
-                AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
-              ),
+              padding: AppInsets.page(context),
               children: [
                 AppCard(
                   padding: AppInsets.allM,

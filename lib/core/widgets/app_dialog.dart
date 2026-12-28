@@ -169,16 +169,12 @@ class AppDialog extends StatelessWidget {
     Widget? body;
     if (content != null) {
       body = Padding(
-        padding:
-            contentPadding ??
-            EdgeInsets.fromLTRB(AppDim.l, AppDim.m, AppDim.l, 0),
+        padding: contentPadding ?? AppInsets.dialogContent,
         child: content,
       );
     } else if (message != null && message!.trim().isNotEmpty) {
       body = Padding(
-        padding:
-            contentPadding ??
-            EdgeInsets.fromLTRB(AppDim.l, AppDim.s, AppDim.l, 0),
+        padding: contentPadding ?? AppInsets.dialogMessage,
         child: SingleChildScrollView(
           child: Text(
             message!,
@@ -193,7 +189,7 @@ class AppDialog extends StatelessWidget {
       children: [
         if (hasHeader)
           Padding(
-            padding: EdgeInsets.fromLTRB(AppDim.m, AppDim.m, AppDim.m, 0),
+            padding: AppInsets.dialogHeader,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
