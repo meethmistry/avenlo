@@ -105,7 +105,9 @@ class _ThemeCard extends StatelessWidget {
                     label,
                     softWrap: true,
                     style: AppTextStyle.xs.copyWith(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected
+                          ? AppTextStyle.weightBold
+                          : AppTextStyle.weightMedium,
                       color: foreground,
                     ),
                   ),

@@ -264,7 +264,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                           AppStrings.currencyRequiredMessage,
                           style: context.text.bodySmall?.copyWith(
                             color: c.textPrimary,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: AppTextStyle.weightMedium,
                           ),
                         ),
                       ),
@@ -324,7 +324,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                               row,
                               style: AppTextStyle.sectionLabel.copyWith(
                                 color: c.textSecondary,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: AppTextStyle.weightBold,
                               ),
                             ),
                           );
@@ -420,7 +420,7 @@ class _CurrencyTile extends StatelessWidget {
                         maxLines: 1,
                         style: AppTextStyle.bodyStrong.copyWith(
                           color: c.textPrimary,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppTextStyle.weightBold,
                         ),
                       ),
                     ),

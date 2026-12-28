@@ -685,8 +685,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
                   notice.message,
                   style: context.text.bodySmall?.copyWith(
                     color: c.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
+                    fontWeight: AppTextStyle.weightSemiBold,
+                    height: AppTextStyle.lineHeightFormError,
                   ),
                 ),
                 AppGap.vXS,
@@ -848,7 +848,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
                 child: Text(
                   wallet.name,
                   style: context.text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppTextStyle.weightBold,
                   ),
                 ),
               ),

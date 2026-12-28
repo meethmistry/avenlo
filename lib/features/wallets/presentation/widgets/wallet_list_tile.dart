@@ -76,8 +76,8 @@ class WalletListTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.s.copyWith(
-                  fontWeight: FontWeight.w500,
-                  height: 1.25,
+                  fontWeight: AppTextStyle.weightMedium,
+                  height: AppTextStyle.lineHeightSnug,
                   color: context.colors.textPrimary,
                 ),
               ),
@@ -117,7 +117,7 @@ class WalletListTile extends StatelessWidget {
     final c = context.colors;
     final metaStyle = AppTextStyle.xxs.copyWith(
       color: c.textSecondary,
-      height: 1.2,
+      height: AppTextStyle.lineHeightCompact,
     );
     final activeColor = c.success;
 
@@ -148,8 +148,8 @@ class WalletListTile extends StatelessWidget {
                 maxLines: 1,
                 style: AppTextStyle.xxs.copyWith(
                   color: c.walletInactivePillText,
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
+                  fontWeight: AppTextStyle.weightSemiBold,
+                  height: AppTextStyle.lineHeightTight,
                 ),
               ),
             )
@@ -171,8 +171,8 @@ class WalletListTile extends StatelessWidget {
                   maxLines: 1,
                   style: AppTextStyle.xxs.copyWith(
                     color: activeColor,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
+                    fontWeight: AppTextStyle.weightSemiBold,
+                    height: AppTextStyle.lineHeightCompact,
                   ),
                 ),
               ],
@@ -226,11 +226,11 @@ class WalletListTile extends StatelessWidget {
     final outstandingColor = inactive ? c.textPrimary : c.warning;
     final labelStyle = AppTextStyle.xxs.copyWith(
       color: labelColor,
-      height: 1.2,
+      height: AppTextStyle.lineHeightCompact,
     );
     final footerAmountStyle = AppTextStyle.xxs.copyWith(
-      fontWeight: FontWeight.w700,
-      height: 1.2,
+      fontWeight: AppTextStyle.weightBold,
+      height: AppTextStyle.lineHeightCompact,
     );
 
     return Column(
@@ -253,8 +253,8 @@ class WalletListTile extends StatelessWidget {
               maxLines: 1,
               style: AppTextStyle.xxs.copyWith(
                 color: statusColor,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
+                fontWeight: AppTextStyle.weightBold,
+                height: AppTextStyle.lineHeightCompact,
               ),
             ),
           ],

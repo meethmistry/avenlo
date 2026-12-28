@@ -70,7 +70,7 @@ class WalletSummaryCard extends StatelessWidget {
                         color: (selectedTotal ?? 0) != 0
                             ? c.onGradient
                             : c.onGradientMuted,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppTextStyle.weightExtraBold,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -242,7 +242,7 @@ class _CreditSummaryBlock extends StatelessWidget {
                     maxLines: 1,
                     style: AppTextStyle.xxs.copyWith(
                       color: animatedColor ?? statusColor,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppTextStyle.weightBold,
                     ),
                   ),
                 ),
@@ -253,7 +253,7 @@ class _CreditSummaryBlock extends StatelessWidget {
                     maxLines: 1,
                     style: AppTextStyle.xxs.copyWith(
                       color: c.creditDanger,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppTextStyle.weightBold,
                     ),
                   ),
                 ],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_motion.dart';
 import '../../../core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Circular currency symbol badge used in the picker preview and list rows.
 class CurrencySymbolChip extends StatelessWidget {
@@ -38,7 +39,7 @@ class CurrencySymbolChip extends StatelessWidget {
           symbol,
           style: context.text.bodyMedium?.copyWith(
             color: selected ? c.onPrimary : c.textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppTextStyle.weightBold,
           ),
         ),
       ),

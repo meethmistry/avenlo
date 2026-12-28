@@ -288,7 +288,7 @@ class _WalletListPageState extends State<WalletListPage> {
               iconSize: AppDim.extraLargeIconSize,
               title: AppStrings.noWalletsTitle,
               titleStyle: context.text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: AppTextStyle.weightBold,
               ),
               description: AppStrings.noWalletsMessage,
               actions: [

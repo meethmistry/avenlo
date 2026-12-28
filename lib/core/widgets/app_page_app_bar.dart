@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_dimensions.dart';
 import '../constants/app_insets.dart';
 import '../extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Shared top app bar for the main tab pages (Transactions, Analytics, Wallet).
 ///
@@ -55,7 +56,7 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppTextStyle.weightBold,
                       ),
                     ),
                   ),

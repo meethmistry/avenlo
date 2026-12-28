@@ -426,7 +426,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                 child: Text(
                   AppStrings.creditCardPurchase,
                   style: context.text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppTextStyle.weightBold,
                   ),
                 ),
               ),

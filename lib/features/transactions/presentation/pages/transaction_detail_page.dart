@@ -211,7 +211,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       Text(
                         record.title,
                         style: context.text.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppTextStyle.weightBold,
                         ),
                       ),
                       AppGap.vS,

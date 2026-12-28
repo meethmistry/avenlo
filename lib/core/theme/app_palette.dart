@@ -223,6 +223,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const double alphaGradientActionMuted = 0.20;
   static const double alphaGradientActionDisabledContent = 0.50;
 
+  /// Muted foreground text over gradient surfaces.
+  static const double alphaOnGradientMuted = 0.82;
+
+  /// Shade blended into base colors for gradient ends.
+  static const double alphaGradientShade = 0.28;
+
   /// Whether this palette is the dark theme palette.
   bool get isDark => background.computeLuminance() < 0.5;
 

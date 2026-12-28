@@ -9,6 +9,7 @@ import '../utils/app_size.dart';
 import 'app_button.dart';
 import 'app_card.dart';
 import 'app_icon_badge.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Shared button builders for dialog actions.
 ///
@@ -215,7 +216,7 @@ class AppDialog extends StatelessWidget {
                         Text(
                           title!,
                           style: context.text.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppTextStyle.weightBold,
                           ),
                         ),
                       if (subtitle != null) ...[

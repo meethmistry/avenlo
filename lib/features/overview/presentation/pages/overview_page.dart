@@ -316,7 +316,7 @@ class _OverviewWalletSection extends StatelessWidget {
             Text(
               AppStrings.myWallet,
               style: context.text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: AppTextStyle.weightBold,
               ),
             ),
             AppGap.vS,

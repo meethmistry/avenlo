@@ -12,6 +12,7 @@ import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
 import '../../data/models/wallet_model.dart';
+import 'package:avenlo/core/theme/app_palette.dart';
 
 extension WalletTypePresentation on WalletType {
   String get label => switch (this) {
@@ -149,7 +150,10 @@ Color walletColorFor(Wallet wallet, {bool isDark = false}) {
   final base =
       themedWalletColor(key, isDark: isDark) ??
       walletColorFor(wallet, isDark: isDark);
-  return (start: base, end: Color.lerp(base, AppColors.black, 0.28)!);
+  return (
+    start: base,
+    end: Color.lerp(base, AppColors.black, AppPalette.alphaGradientShade)!,
+  );
 }
 
 String formatWalletBalance(WalletBalance balance) =>
@@ -211,9 +215,11 @@ double walletBadgeSizeForSummary(
   TextStyle? subtitleStyle,
 ) {
   final titleHeight =
-      (titleStyle?.fontSize ?? 16) * (titleStyle?.height ?? 1.3);
+      (titleStyle?.fontSize ?? AppTextStyle.fontSizeS) *
+      (titleStyle?.height ?? AppTextStyle.lineHeightLabel);
   final subtitleHeight =
-      (subtitleStyle?.fontSize ?? 14) * (subtitleStyle?.height ?? 1.3);
+      (subtitleStyle?.fontSize ?? AppTextStyle.fontSizeXS) *
+      (subtitleStyle?.height ?? AppTextStyle.lineHeightLabel);
   return titleHeight + subtitleHeight;
 }
 

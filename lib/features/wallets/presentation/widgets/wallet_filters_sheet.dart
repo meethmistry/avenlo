@@ -13,6 +13,7 @@ import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_query.dart';
 import 'wallet_visuals.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Centered overlay panel holding every wallet filter as titled chip groups.
 /// Passes the updated [WalletFilter] to [onApply] on Apply, and to [onReset]
@@ -99,7 +100,7 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
                         child: Text(
                           AppStrings.filters,
                           style: context.text.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppTextStyle.weightBold,
                           ),
                         ),
                       ),

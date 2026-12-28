@@ -216,7 +216,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 Text(
                   AppStrings.selectIcon,
                   style: sheetContext.text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppTextStyle.weightBold,
                   ),
                 ),
                 AppGap.vM,
@@ -283,7 +283,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 Text(
                   AppStrings.selectColor,
                   style: sheetContext.text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppTextStyle.weightBold,
                   ),
                 ),
                 AppGap.vM,
@@ -801,7 +801,7 @@ class _SelectableColor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final badgeSize = AppDim.m + AppDim.xs;
+    final badgeSize = AppDim.spacing20;
     return Semantics(
       button: true,
       selected: selected,

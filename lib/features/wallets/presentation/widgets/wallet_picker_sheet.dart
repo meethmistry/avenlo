@@ -21,6 +21,7 @@ import '../../data/models/wallet_model.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
 import 'wallet_visuals.dart';
+import 'package:avenlo/core/theme/app_palette.dart';
 
 const String _addWalletSentinel = '__avenlo_add_wallet__';
 
@@ -202,7 +203,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       widget.title,
                       textAlign: TextAlign.start,
                       style: context.text.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppTextStyle.weightBold,
                       ),
                     ),
                   ),
@@ -483,8 +484,8 @@ class _CurrencySectionHeader extends StatelessWidget {
                       textAlign: TextAlign.end,
                       style: context.text.labelSmall?.copyWith(
                         color: isWarning ? c.warning : c.textSecondary,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
+                        fontWeight: AppTextStyle.weightSemiBold,
+                        height: AppTextStyle.lineHeightCompact,
                       ),
                     ),
                   ),
@@ -515,12 +516,12 @@ class _WalletOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final titleStyle = context.text.bodyLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-      height: 1.3,
+      fontWeight: AppTextStyle.weightBold,
+      height: AppTextStyle.lineHeightLabel,
     );
     final subtitleStyle = context.text.bodySmall?.copyWith(
       color: c.textSecondary,
-      height: 1.3,
+      height: AppTextStyle.lineHeightLabel,
     );
     final contentHeight = walletBadgeSizeForSummary(titleStyle, subtitleStyle);
 
@@ -533,7 +534,7 @@ class _WalletOptionTile extends StatelessWidget {
       boxShadow: selected && !c.isDark
           ? [
               BoxShadow(
-                color: c.primary.withValues(alpha: 0.16),
+                color: c.primary.withValues(alpha: AppPalette.alphaTintDark),
                 blurRadius: AppDim.m,
                 offset: Offset(0, AppDim.xs),
               ),
@@ -544,7 +545,7 @@ class _WalletOptionTile extends StatelessWidget {
         // Vertical padding is 75% of the horizontal padding.
         padding: EdgeInsets.symmetric(
           horizontal: AppDim.m,
-          vertical: AppDim.m * 0.75,
+          vertical: AppDim.spacing12,
         ),
         child: Row(
           children: [

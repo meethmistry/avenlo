@@ -18,6 +18,10 @@ abstract class AppDim {
   static double get xl => AppSize.w(32);
   static double get xxl => AppSize.w(48);
 
+  /// Explicit intermediate spacing steps (12 and 20 design px).
+  static double get spacing12 => AppSize.w(12);
+  static double get spacing20 => AppSize.w(20);
+
   // Stroke widths (fixed, no scaling needed)
   static const double borderWidth = 1;
   static const double softBorderWidth = 1.2;

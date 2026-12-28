@@ -8,6 +8,7 @@ import '../extensions/context_ext.dart';
 import '../utils/app_focus.dart';
 import 'app_card.dart';
 import 'app_field_shell.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 
 /// Reusable outlined dropdown field with the same medium height and error
 /// treatment as [AppTextField].
@@ -159,7 +160,7 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
                 : hasValue
                 ? c.textPrimary
                 : c.textDisabled,
-            fontWeight: FontWeight.w500,
+            fontWeight: AppTextStyle.weightMedium,
           ),
         ),
       ),
@@ -288,7 +289,9 @@ class _DropdownMenuOption<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodyMedium?.copyWith(
                       color: fg,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected
+                          ? AppTextStyle.weightSemiBold
+                          : AppTextStyle.weightMedium,
                     ),
                   ),
                 ),

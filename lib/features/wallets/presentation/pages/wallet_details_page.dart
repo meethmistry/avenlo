@@ -9,7 +9,6 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
-import 'package:avenlo/core/utils/app_size.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
@@ -525,7 +524,7 @@ class _WalletHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final white = c.onGradient;
-    final muted = white.withValues(alpha: 0.82);
+    final muted = white.withValues(alpha: AppPalette.alphaOnGradientMuted);
     final amountLabel = isLiability
         ? AppStrings.outstanding
         : AppStrings.balanceLabel;
@@ -563,8 +562,8 @@ class _WalletHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyle.s.copyWith(
                           color: white,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
+                          fontWeight: AppTextStyle.weightBold,
+                          height: AppTextStyle.lineHeightSnug,
                         ),
                       ),
                       AppGap.vXXS,
@@ -577,7 +576,7 @@ class _WalletHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyle.xxs.copyWith(
                           color: muted,
-                          height: 1.2,
+                          height: AppTextStyle.lineHeightCompact,
                         ),
                       ),
                     ],
@@ -597,8 +596,8 @@ class _WalletHeader extends StatelessWidget {
                         textAlign: TextAlign.end,
                         style: AppTextStyle.xxs.copyWith(
                           color: muted,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
+                          fontWeight: AppTextStyle.weightSemiBold,
+                          height: AppTextStyle.lineHeightCompact,
                         ),
                       ),
                       AppGap.vXXS,
@@ -679,7 +678,7 @@ class _HeaderPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle.captionLabel.copyWith(
                 color: white,
-                height: 1.1,
+                height: AppTextStyle.lineHeightTight,
               ),
             ),
           ),
@@ -774,10 +773,10 @@ class _WalletQuickActions extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppTextStyle.xxs.copyWith(
-                    fontSize: AppSize.sp(11),
+                    fontSize: AppTextStyle.fontSizeMicro,
                     color: c.gradientActionForeground,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
+                    fontWeight: AppTextStyle.weightSemiBold,
+                    height: AppTextStyle.lineHeightCompact,
                   ),
                 ),
               ],
@@ -890,8 +889,8 @@ class _CreditDetails extends StatelessWidget {
 
     final labelStyle = AppTextStyle.xxs.copyWith(
       color: c.textSecondary,
-      fontWeight: FontWeight.w500,
-      height: 1.2,
+      fontWeight: AppTextStyle.weightMedium,
+      height: AppTextStyle.lineHeightCompact,
     );
     final valueStyle = AppTextStyle.amountSmall.copyWith(color: c.textPrimary);
 
@@ -927,7 +926,7 @@ class _CreditDetails extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: AppTextStyle.xs.copyWith(
                   color: statusColor,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppTextStyle.weightBold,
                 ),
               ),
             ),
@@ -1026,8 +1025,8 @@ class _CashDetails extends StatelessWidget {
       value: opening,
       labelStyle: AppTextStyle.xxs.copyWith(
         color: c.textSecondary,
-        fontWeight: FontWeight.w500,
-        height: 1.2,
+        fontWeight: AppTextStyle.weightMedium,
+        height: AppTextStyle.lineHeightCompact,
       ),
       valueStyle: AppTextStyle.amountSmall.copyWith(color: c.textPrimary),
     );
@@ -1082,7 +1081,7 @@ class _WalletDescription extends StatelessWidget {
                 expanded ? AppStrings.showLess : AppStrings.readMore,
                 style: AppTextStyle.xs.copyWith(
                   color: c.primaryText,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppTextStyle.weightSemiBold,
                 ),
               ),
             ),
@@ -1270,7 +1269,7 @@ class _SummaryTotal extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = AppTextStyle.bodyCompact.copyWith(
       color: color,
-      fontWeight: FontWeight.w700,
+      fontWeight: AppTextStyle.weightBold,
     );
     return Row(
       mainAxisAlignment: alignEnd
@@ -1401,10 +1400,10 @@ class _SummaryTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.xxs.copyWith(
-                    fontSize: AppSize.sp(11),
+                    fontSize: AppTextStyle.fontSizeMicro,
                     color: c.textSecondary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.2,
+                    fontWeight: AppTextStyle.weightMedium,
+                    height: AppTextStyle.lineHeightCompact,
                   ),
                 ),
                 AppGap.vXXS,
@@ -1415,7 +1414,7 @@ class _SummaryTile extends StatelessWidget {
                     amount,
                     maxLines: 1,
                     style: AppTextStyle.amountSmall.copyWith(
-                      fontSize: AppSize.sp(15),
+                      fontSize: AppTextStyle.fontSizeMeta,
                       color: c.textPrimary,
                     ),
                   ),

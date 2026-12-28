@@ -119,7 +119,9 @@ class _AppFilterChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(
                       color: fg,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected
+                          ? AppTextStyle.weightBold
+                          : AppTextStyle.weightMedium,
                     ),
                   ),
                 ),
