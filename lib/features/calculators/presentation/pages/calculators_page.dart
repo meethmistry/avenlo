@@ -8,7 +8,7 @@ class CalculatorsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const PlaceholderPage(
-        title: AppStrings.calculators,
-        icon: Icons.calculate_outlined,
-      );
+    title: AppStrings.calculators,
+    icon: Icons.calculate_outlined,
+  );
 }

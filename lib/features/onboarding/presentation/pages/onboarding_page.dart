@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_assets.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
+import 'package:avenlo/core/constants/app_motion.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/features/onboarding/cubit/onboarding_cubit.dart';
@@ -19,8 +20,7 @@ class OnboardingPage extends StatefulWidget {
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage>
-    with SingleTickerProviderStateMixin {
+class _OnboardingPageState extends State<OnboardingPage> {
   static const _items = <OnboardingItem>[
     OnboardingItem(
       image: AppAssets.onboarding1,
@@ -29,7 +29,7 @@ class _OnboardingPageState extends State<OnboardingPage>
     ),
     OnboardingItem(
       image: AppAssets.onboarding2,
-      title: AppStrings.onboardingTitle2,
+      title: AppStrings.allWalletsOnePlace,
       subtitle: AppStrings.onboardingSubtitle2,
     ),
     OnboardingItem(
@@ -39,30 +39,13 @@ class _OnboardingPageState extends State<OnboardingPage>
     ),
   ];
 
-  static const _pageDuration = Duration(milliseconds: 350);
-
   final _controller = PageController();
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 3),
-  );
   int _index = 0;
 
   bool get _isLast => _index == _items.length - 1;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _float.stop();
-    } else if (!_float.isAnimating) {
-      _float.repeat(reverse: true);
-    }
-  }
-
-  @override
   void dispose() {
-    _float.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -84,34 +67,35 @@ class _OnboardingPageState extends State<OnboardingPage>
       return;
     }
     _controller.nextPage(
-      duration: _pageDuration,
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.pageTransition,
+      curve: AppMotion.standardCurve,
     );
   }
 
   void _previous() {
     _controller.previousPage(
-      duration: _pageDuration,
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.pageTransition,
+      curve: AppMotion.standardCurve,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final size = MediaQuery.sizeOf(context);
-    final heroHeight = size.height * (size.height < 700 ? 0.44 : 0.52);
-    final heroColor = context.isDark ? Colors.black : c.surface;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final heroColor = c.surface;
     final panelColor = context.isDark ? c.surface : c.background;
-    final navIconBrightness =
-        context.isDark ? Brightness.light : Brightness.dark;
+    final navIconBrightness = context.isDark
+        ? Brightness.light
+        : Brightness.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: c.transparent,
         statusBarIconBrightness: navIconBrightness,
-        statusBarBrightness:
-            context.isDark ? Brightness.dark : Brightness.light,
+        statusBarBrightness: context.isDark
+            ? Brightness.dark
+            : Brightness.light,
         systemNavigationBarColor: panelColor,
         systemNavigationBarIconBrightness: navIconBrightness,
       ),
@@ -122,38 +106,45 @@ class _OnboardingPageState extends State<OnboardingPage>
         },
         child: Scaffold(
           backgroundColor: heroColor,
-          body: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: heroHeight,
-                child: OnboardingHero(
-                  items: _items,
-                  controller: _controller,
-                  index: _index,
-                  isLast: _isLast,
-                  floatAnimation: _float,
-                  onPageChanged: _onPageChanged,
-                  onSkip: _complete,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                top: heroHeight - AppDim.xl,
-                child: OnboardingPanel(
-                  items: _items,
-                  index: _index,
-                  isLast: _isLast,
-                  onNext: _next,
-                  onPrevious: _previous,
-                  onComplete: _complete,
-                ),
-              ),
-            ],
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              // The skip row and artwork keep a minimum area even when large
+              // text makes the panel scroll, so the sections never overlap.
+              final maxPanelHeight =
+                  constraints.maxHeight -
+                  topInset -
+                  AppDim.extraLargeLogoSize -
+                  AppDim.l;
+              return Column(
+                children: [
+                  Expanded(
+                    child: OnboardingHero(
+                      items: _items,
+                      controller: _controller,
+                      index: _index,
+                      isLast: _isLast,
+                      onPageChanged: _onPageChanged,
+                      onSkip: _complete,
+                    ),
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: maxPanelHeight > AppDim.xxl
+                          ? maxPanelHeight
+                          : AppDim.xxl,
+                    ),
+                    child: OnboardingPanel(
+                      items: _items,
+                      index: _index,
+                      isLast: _isLast,
+                      onNext: _next,
+                      onPrevious: _previous,
+                      onComplete: _complete,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

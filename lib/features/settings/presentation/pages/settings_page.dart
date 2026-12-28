@@ -5,6 +5,7 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/features/settings/presentation/widgets/settings_group.dart';
 import 'package:avenlo/features/settings/presentation/widgets/settings_section.dart';
 import 'package:avenlo/features/settings/presentation/widgets/settings_tile.dart';
@@ -23,21 +24,24 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.settings)),
       body: ListView(
+        clipBehavior: Clip.none,
         padding: EdgeInsets.fromLTRB(
           AppDim.m,
-          AppDim.s,
+          AppDim.m,
           AppDim.m,
           AppDim.l + MediaQuery.viewPaddingOf(context).bottom,
         ),
         children: [
           const SettingsSection(
             title: AppStrings.appearance,
+            icon: Icons.palette_outlined,
             child: ThemeSelector(),
           ),
           AppGap.vL,
 
           SettingsSection(
             title: AppStrings.general,
+            icon: Icons.tune_rounded,
             child: SettingsGroup(
               children: [
                 BlocBuilder<CurrencyCubit, Currency?>(
@@ -46,12 +50,29 @@ class SettingsPage extends StatelessWidget {
                     return SettingsTile(
                       icon: Icons.payments_outlined,
                       title: AppStrings.currency,
-                      subtitle: '${selected.code}  ${selected.name}',
-                      trailing: Text(
-                        '${selected.code}  ${selected.symbol}',
-                        style: context.text.bodySmall?.copyWith(
-                          color: c.textSecondary,
-                          fontWeight: FontWeight.w600,
+                      subtitle: AppStrings.currencySubtitle(
+                        selected.code,
+                        selected.name,
+                      ),
+                      trailing: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppDim.s,
+                          vertical: AppDim.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppDim.rS),
+                        ),
+                        child: Text(
+                          AppStrings.currencyTrailing(
+                            selected.code,
+                            selected.symbol,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: c.onPrimaryContainer,
+                          ),
                         ),
                       ),
                       onTap: () => showCurrencyDialog(

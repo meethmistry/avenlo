@@ -1,49 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../constants/app_dimensions.dart';
 import '../extensions/context_ext.dart';
+import '../theme/app_palette.dart';
+import '../utils/app_focus.dart';
+import 'app_button.dart';
+import 'app_field_error.dart';
 
-/// Fully customizable text field. All visual styling comes from
-/// `inputDecorationTheme` in the app theme unless you override it here.
-///
-/// Basic:
-/// ```dart
-/// AppTextField(
-///   hintText: 'Search',
-///   prefixIcon: Icons.search_rounded,
-///   onChanged: (value) {},
-/// )
-/// ```
-///
-/// Compact search field:
-/// ```dart
-/// AppTextField(
-///   hintText: 'Search currency',
-///   prefixIcon: Icons.search_rounded,
-///   prefixIconSize: 20,
-///   isDense: true,
-///   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-///   prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-/// )
-/// ```
-///
-/// Fully custom:
-/// ```dart
-/// AppTextField(
-///   labelText: 'Amount',
-///   helperText: 'Enter an amount',
-///   errorText: error,
-///   prefixText: r'$ ',
-///   suffixIcon: Icons.clear_rounded,
-///   onSuffixTap: controller.clear,
-///   keyboardType: TextInputType.number,
-///   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-///   maxLength: 10,
-///   filled: true,
-///   fillColor: Colors.white,
-///   border: OutlineInputBorder(),
-/// )
-/// ```
+/// Single reusable text field used across the app. Styling comes from
+/// `inputDecorationTheme`; height is medium by default and validation errors
+/// render with the shared [AppFieldError] treatment.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -90,9 +57,9 @@ class AppTextField extends StatelessWidget {
     this.cursorColor,
     this.cursorHeight,
     this.textAlign = TextAlign.start,
-    this.textAlignVertical,
+    this.textAlignVertical = TextAlignVertical.center,
     this.contentPadding,
-    this.isDense,
+    this.isDense = true,
     this.filled,
     this.fillColor,
     this.border,
@@ -104,6 +71,24 @@ class AppTextField extends StatelessWidget {
     this.borderRadius,
     this.decoration,
   });
+
+  /// Borderless filled field style shared by search inputs.
+  static const InputBorder borderless = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppDim.rM)),
+    borderSide: BorderSide.none,
+  );
+
+  /// Focus-only outline for borderless search fields.
+  static InputBorder focusBorder(BuildContext context) {
+    final c = context.colors;
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppDim.rM),
+      borderSide: BorderSide(
+        color: c.primaryText,
+        width: AppDim.emphasisBorderWidth,
+      ),
+    );
+  }
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -183,6 +168,15 @@ class AppTextField extends StatelessWidget {
   InputDecoration _buildDecoration(BuildContext context) {
     if (decoration != null) return decoration!;
 
+    final c = context.colors;
+    final hasError = errorText != null && errorText!.trim().isNotEmpty;
+    final iconSlot = AppDim.inputIconSlot;
+    final iconConstraints = BoxConstraints(
+      minWidth: iconSlot,
+      minHeight: iconSlot,
+    );
+    final resolvedIconSize = AppDim.smallIconSize;
+
     InputBorder? resolvedBorder = border;
     InputBorder? resolvedEnabled = enabledBorder;
     InputBorder? resolvedFocused = focusedBorder;
@@ -191,8 +185,7 @@ class AppTextField extends StatelessWidget {
     InputBorder? resolvedDisabled = disabledBorder;
 
     if (borderRadius != null) {
-      final c = context.colors;
-      InputBorder outlined(Color color, [double width = 1]) =>
+      InputBorder outlined(Color color, [double width = AppDim.borderWidth]) =>
           OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius!),
             borderSide: BorderSide(color: color, width: width),
@@ -200,10 +193,12 @@ class AppTextField extends StatelessWidget {
 
       resolvedBorder ??= outlined(c.border);
       resolvedEnabled ??= outlined(c.border);
-      resolvedFocused ??= outlined(c.primary, 1.5);
-      resolvedError ??= outlined(c.error);
-      resolvedFocusedError ??= outlined(c.error, 1.5);
-      resolvedDisabled ??= outlined(c.border);
+      resolvedFocused ??= outlined(c.primaryText, AppDim.emphasisBorderWidth);
+      resolvedError ??= outlined(c.error, AppDim.softBorderWidth);
+      resolvedFocusedError ??= outlined(c.error, AppDim.emphasisBorderWidth);
+      resolvedDisabled ??= outlined(
+        c.border.withValues(alpha: AppPalette.alphaDisabledBorder),
+      );
     } else if (resolvedBorder != null) {
       resolvedEnabled ??= resolvedBorder;
       resolvedFocused ??= resolvedBorder;
@@ -215,31 +210,46 @@ class AppTextField extends StatelessWidget {
     return InputDecoration(
       hintText: hintText,
       labelText: labelText,
-      helperText: helperText,
-      errorText: errorText,
+      helperText: hasError ? null : helperText,
+      error: hasError ? AppFieldError(errorText!) : null,
       counterText: counterText,
       prefixText: prefixText,
       suffixText: suffixText,
-      prefixIcon: prefix ??
+      prefixIcon:
+          prefix ??
           (prefixIcon == null
               ? null
-              : Icon(prefixIcon, size: prefixIconSize)),
-      suffixIcon: suffix ??
+              : Icon(prefixIcon, size: prefixIconSize ?? resolvedIconSize)),
+      suffixIcon:
+          suffix ??
           (suffixIcon == null
               ? null
               : onSuffixTap == null
-                  ? Icon(suffixIcon, size: suffixIconSize)
-                  : IconButton(
+              ? Icon(suffixIcon, size: suffixIconSize ?? resolvedIconSize)
+              : SizedBox(
+                  width: iconSlot,
+                  height: iconSlot,
+                  child: Center(
+                    child: AppButton.iconOnly(
+                      icon: suffixIcon,
+                      type: AppButtonType.text,
+                      size: AppButtonSize.small,
+                      height: iconSlot,
+                      iconSize: suffixIconSize ?? resolvedIconSize,
                       onPressed: onSuffixTap,
-                      icon: Icon(suffixIcon, size: suffixIconSize),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                    )),
-      prefixIconConstraints: prefixIconConstraints,
-      suffixIconConstraints: suffixIconConstraints,
+                    ),
+                  ),
+                )),
+      prefixIconConstraints:
+          prefixIconConstraints ??
+          (prefixIcon == null && prefix == null ? null : iconConstraints),
+      suffixIconConstraints:
+          suffixIconConstraints ??
+          (suffixIcon == null && suffix == null ? null : iconConstraints),
       contentPadding: contentPadding,
       isDense: isDense,
       filled: filled,
+      // Keep the normal field fill; the error is shown via border + message.
       fillColor: fillColor,
       border: resolvedBorder,
       enabledBorder: resolvedEnabled,
@@ -275,7 +285,10 @@ class AppTextField extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       onTap: onTap,
-      onTapOutside: onTapOutside,
+      onTapOutside: (event) {
+        AppFocus.dismiss();
+        onTapOutside?.call(event);
+      },
       style: style,
       cursorColor: cursorColor,
       cursorHeight: cursorHeight,

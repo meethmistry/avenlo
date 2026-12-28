@@ -3,34 +3,75 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_insets.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/extensions/context_ext.dart';
+import '../../../core/theme/app_text_style.dart';
 import '../../../core/utils/app_size.dart';
-import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_section_label.dart';
+import '../../../core/widgets/app_state_view.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../cubit/currency_cubit.dart';
 import '../model/currency_model.dart';
+import '../utils/currency_amount.dart';
 import 'currency_symbol_chip.dart';
 
 /// Opens the currency picker.
 ///
 /// When [mandatory] is true the dialog cannot be dismissed without choosing a
 /// currency (no close button, no barrier/back dismissal).
+///
+/// When [availableBalances] is provided the picker lists only those currencies
+/// and shows each currency's available balance in minor units. Without it the
+/// full currency catalog is shown with no balances.
 Future<void> showCurrencyDialog(
   BuildContext context, {
   bool mandatory = false,
+  Map<String, int>? availableBalances,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     barrierDismissible: !mandatory,
-    builder: (_) => CurrencyPickerDialog(mandatory: mandatory),
+    builder: (_) => CurrencyPickerDialog(
+      mandatory: mandatory,
+      availableBalances: availableBalances,
+    ),
+  );
+}
+
+/// Opens the currency picker and returns the chosen currency without changing
+/// the app-wide display currency. Used by per-wallet currency selection.
+Future<Currency?> showCurrencySelectionDialog(
+  BuildContext context, {
+  Currency? initial,
+}) {
+  return showAppDialog<Currency>(
+    context: context,
+    builder: (_) =>
+        CurrencyPickerDialog(initialCurrency: initial, applyToCubit: false),
   );
 }
 
 class CurrencyPickerDialog extends StatefulWidget {
-  const CurrencyPickerDialog({super.key, this.mandatory = false});
+  const CurrencyPickerDialog({
+    super.key,
+    this.mandatory = false,
+    this.initialCurrency,
+    this.applyToCubit = true,
+    this.availableBalances,
+  });
 
   final bool mandatory;
+  final Currency? initialCurrency;
+  final bool applyToCubit;
+
+  /// Currency code -> available amount in minor units.
+  ///
+  /// When non-null the dialog shows only these currencies, with their
+  /// available amounts, instead of the full catalog.
+  final Map<String, int>? availableBalances;
 
   @override
   State<CurrencyPickerDialog> createState() => _CurrencyPickerDialogState();
@@ -38,17 +79,38 @@ class CurrencyPickerDialog extends StatefulWidget {
 
 class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
   /// A large sample so grouping (1,23,456 vs 123,456) and decimals are visible.
-  static const _sampleAmount = 123456.78;
 
   final _searchController = TextEditingController();
   late Currency _pending;
   String _query = '';
+  bool _exitDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
-    _pending = context.read<CurrencyCubit>().state ?? Currency.usd;
+    final current =
+        widget.initialCurrency ??
+        (widget.applyToCubit ? context.read<CurrencyCubit>().state : null);
+    if (_availableMode) {
+      final available = _availableCurrencies;
+      _pending = current != null && available.contains(current)
+          ? current
+          : available.isNotEmpty
+          ? available.first
+          : current ?? Currency.usd;
+    } else {
+      _pending = current ?? Currency.usd;
+    }
   }
+
+  bool get _availableMode => widget.availableBalances != null;
+
+  List<Currency> get _availableCurrencies {
+    final codes = widget.availableBalances!.keys.toList()..sort();
+    return [for (final code in codes) Currency.fromCode(code)];
+  }
+
+  bool get _canApply => !_availableMode || _availableCurrencies.isNotEmpty;
 
   @override
   void dispose() {
@@ -56,12 +118,59 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
     super.dispose();
   }
 
+  /// Back on the first-time mandatory dialog asks before leaving the app.
+  Future<void> _confirmExitApp() async {
+    if (_exitDialogOpen) return;
+    _exitDialogOpen = true;
+    try {
+      final shouldExit = await showAppDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          final c = dialogContext.colors;
+          return PopScope(
+            // Back pressed again while this dialog is visible closes the app.
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              SystemNavigator.pop();
+            },
+            child: AppDialog(
+              icon: Icons.exit_to_app_rounded,
+              iconColor: c.error,
+              iconBackground: c.errorBg,
+              title: AppStrings.exitAppTitle,
+              message: AppStrings.exitAppMessage,
+              actions: [
+                AppDialogActions.negative(
+                  label: AppStrings.no,
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                ),
+                AppDialogActions.positive(
+                  label: AppStrings.exit,
+                  destructive: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (shouldExit == true) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
+
   /// Rows are either a String (section header) or a Currency.
   List<Object> get _rows {
     final q = _query.trim().toLowerCase();
+    final source = _availableMode ? _availableCurrencies : Currency.all;
 
     if (q.isNotEmpty) {
-      return Currency.all
+      return source
           .where(
             (e) =>
                 e.name.toLowerCase().contains(q) ||
@@ -70,6 +179,8 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
           )
           .toList();
     }
+
+    if (_availableMode) return source;
 
     final popular = Currency.popularCodes.map(Currency.fromCode).toList();
     final rest = Currency.all.where((e) => !popular.contains(e));
@@ -92,230 +203,146 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
   }
 
   void _apply() {
-    context.read<CurrencyCubit>().setCurrency(_pending);
-    Navigator.pop(context);
+    if (widget.applyToCubit) {
+      context.read<CurrencyCubit>().setCurrency(_pending);
+    }
+    Navigator.pop(context, _pending);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final size = MediaQuery.sizeOf(context);
-    final height = (size.height * 0.72).clamp(400.0, 620.0);
+    final height = AppSize.hp(
+      AppDim.pickerHeightPercent,
+    ).clamp(AppDim.dialogMinHeight, AppDim.dialogMaxHeight);
     final rows = _rows;
+    final balances = widget.availableBalances;
+    final isEmptyAvailable = _availableMode && _availableCurrencies.isEmpty;
 
     return PopScope(
       canPop: !widget.mandatory,
-      child: Dialog(
-        insetPadding: EdgeInsets.symmetric(
-          horizontal: AppDim.m,
-          vertical: AppDim.l,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDim.rXL),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 420, maxHeight: height),
-          child: SizedBox(
-            height: height,
-            child: Column(
-              children: [
-                // ── Header ─────────────────────────────────────────
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppDim.m,
-                    AppDim.m,
-                    AppDim.m,
-                    AppDim.s,
-                  ),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _confirmExitApp();
+      },
+      child: AppDialog(
+        title: AppStrings.selectCurrency,
+        subtitle: _availableMode
+            ? AppStrings.currencyCount(balances!.length)
+            : null,
+        showCloseButton: !widget.mandatory,
+        height: height,
+        maxHeight: height,
+        contentPadding: EdgeInsets.zero,
+        actions: [
+          AppDialogActions.positive(
+            label: AppStrings.applyCurrency(_pending.code),
+            onPressed: _canApply ? _apply : null,
+          ),
+        ],
+        content: Column(
+          children: [
+            AppGap.vS,
+            // ── First-time requirement banner ───────────────────
+            if (widget.mandatory) ...[
+              Padding(
+                padding: AppInsets.hM,
+                child: AppCard(
+                  color: c.infoBg,
+                  padding: AppInsets.allS,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: AppDim.smallIconSize,
+                        color: c.info,
+                      ),
+                      AppGap.hS,
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppStrings.selectCurrency,
-                              style: context.text.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              AppStrings.chooseCurrencySubtitle,
-                              style: context.text.bodySmall?.copyWith(
-                                color: c.textSecondary,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          AppStrings.currencyRequiredMessage,
+                          style: context.text.bodySmall?.copyWith(
+                            color: c.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                      if (!widget.mandatory) ...[
-                        SizedBox(width: AppDim.s),
-                        IconButton(
-                          tooltip: AppStrings.close,
-                          onPressed: () => Navigator.pop(context),
-                          style: IconButton.styleFrom(
-                            backgroundColor: c.surfaceVariant,
-                            foregroundColor: c.textPrimary,
-                            fixedSize: Size.square(36),
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.square(36),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                        ),
-                      ],
                     ],
                   ),
                 ),
+              ),
+              AppGap.vS,
+            ],
 
-                // ── Live preview of the pending choice ─────────────
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppDim.m),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(AppDim.s + 4),
-                    decoration: BoxDecoration(
-                      color: c.surfaceVariant,
-                      borderRadius: BorderRadius.circular(AppDim.rM),
-                    ),
-                    child: Row(
-                      children: [
-                        CurrencySymbolChip(
-                          symbol: _pending.symbol,
-                          selected: true,
-                          size: 40,
-                        ),
-                        SizedBox(width: AppDim.s + 2),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _pending.format(_sampleAmount),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                '${_pending.name}  ·  ${_pending.code}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(height: AppDim.s),
-
-                // ── Search ─────────────────────────────────────────
-                Padding(
-                  padding: EdgeInsets.fromLTRB(AppDim.m, 0, AppDim.m, AppDim.s),
-                  child: AppTextField(
-                    controller: _searchController,
-                    onChanged: (v) => setState(() => _query = v),
-                    textInputAction: TextInputAction.search,
-                    hintText: AppStrings.searchCurrencyHint,
-                    prefixIcon: Icons.search_rounded,
-                    prefixIconSize: 20,
-                    suffixIcon: _query.isEmpty ? null : Icons.close_rounded,
-                    suffixIconSize: 18,
-                    onSuffixTap: _clearSearch,
-                    isDense: true,
-                    filled: true,
-                    fillColor: c.surface,
-                    borderRadius: AppDim.rM,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: AppDim.s + 4,
-                      vertical: AppSize.h(11),
-                    ),
-                    prefixIconConstraints: BoxConstraints(
-                      minWidth: AppSize.w(40),
-                      minHeight: AppSize.w(40),
-                    ),
-                    suffixIconConstraints: BoxConstraints(
-                      minWidth: AppSize.w(40),
-                      minHeight: AppSize.w(40),
-                    ),
-                  ),
-                ),
-
-                // ── List ───────────────────────────────────────────
-                Expanded(
-                  child: rows.isEmpty
-                      ? Center(
-                          child: Text(
-                            AppStrings.noCurrencyFound,
-                            style: context.text.bodySmall,
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: EdgeInsets.fromLTRB(
-                            AppDim.s,
-                            0,
-                            AppDim.s,
-                            AppDim.xs,
-                          ),
-                          itemCount: rows.length,
-                          itemBuilder: (context, i) {
-                            final row = rows[i];
-                            if (row is String) {
-                              return Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  8,
-                                  AppDim.s + 2,
-                                  8,
-                                  AppDim.xs,
-                                ),
-                                child: Text(
-                                  row.toUpperCase(),
-                                  style: context.text.labelSmall?.copyWith(
-                                    color: c.textSecondary,
-                                    letterSpacing: 0.9,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              );
-                            }
-                            final item = row as Currency;
-                            return _CurrencyTile(
-                              currency: item,
-                              selected: item == _pending,
-                              onTap: () => _select(item),
-                            );
-                          },
-                        ),
-                ),
-
-                // ── Actions ────────────────────────────────────────
-                const Divider(height: 1),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppDim.m,
-                    AppDim.s + 2,
-                    AppDim.m,
-                    AppDim.m,
-                  ),
-                  child: AppButton.filled(
-                    label: AppStrings.applyCurrency(_pending.code),
-                    height: AppSize.h(44),
-                    onPressed: _apply,
-                  ),
-                ),
-              ],
+            // ── Search ─────────────────────────────────────────
+            Padding(
+              padding: AppInsets.hM,
+              child: AppTextField(
+                key: const ValueKey('currency-picker-search'),
+                controller: _searchController,
+                onChanged: (v) => setState(() => _query = v),
+                textInputAction: TextInputAction.search,
+                hintText: AppStrings.searchCurrencyHint,
+                prefixIcon: Icons.search_rounded,
+                border: AppTextField.borderless,
+                focusedBorder: AppTextField.focusBorder(context),
+                suffixIcon: _query.isEmpty ? null : Icons.close_rounded,
+                onSuffixTap: _clearSearch,
+              ),
             ),
-          ),
+            AppGap.vS,
+
+            // ── List ───────────────────────────────────────────
+            Expanded(
+              child: rows.isEmpty
+                  ? Center(
+                      child: AppStateView(
+                        type: AppStateViewType.empty,
+                        description: isEmptyAvailable
+                            ? AppStrings.noCurrencyBalance
+                            : AppStrings.noCurrencyFound,
+                        descriptionStyle: context.text.bodySmall,
+                        descriptionTextAlign: TextAlign.start,
+                      ),
+                    )
+                  : ListView.builder(
+                      key: const ValueKey('currency-picker-list'),
+                      padding: AppInsets.hM,
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) {
+                        final row = rows[i];
+                        if (row is String) {
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              AppDim.s,
+                              AppDim.xs,
+                              AppDim.s,
+                              AppDim.xs,
+                            ),
+                            child: AppSectionLabel(
+                              row,
+                              style: AppTextStyle.sectionLabel.copyWith(
+                                color: c.textSecondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                        }
+                        final item = row as Currency;
+                        return _CurrencyTile(
+                          currency: item,
+                          selected: item == _pending,
+                          availableBalance: balances?[item.code],
+                          onTap: () => _select(item),
+                        );
+                      },
+                    ),
+            ),
+
+            // ── Divider above the shared dialog actions ────────
+            const Divider(height: AppDim.borderWidth),
+          ],
         ),
       ),
     );
@@ -327,37 +354,40 @@ class _CurrencyTile extends StatelessWidget {
     required this.currency,
     required this.selected,
     required this.onTap,
+    this.availableBalance,
   });
 
   final Currency currency;
   final bool selected;
   final VoidCallback onTap;
 
+  /// Available amount in minor units when the picker shows wallet balances.
+  final int? availableBalance;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final balance = availableBalance;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: AppSize.h(1)),
+      padding: EdgeInsets.only(bottom: AppDim.xs),
       child: Material(
-        color: selected ? c.surfaceVariant : Colors.transparent,
+        color: selected ? c.surfaceVariant : c.transparent,
         borderRadius: BorderRadius.circular(AppDim.rM),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppDim.rM),
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDim.s + 2,
-              vertical: AppSize.h(7),
-            ),
+            padding: AppInsets.allS,
             child: Row(
               children: [
                 CurrencySymbolChip(
                   symbol: currency.symbol,
                   selected: selected,
-                  size: 34,
+                  size: AppDim.largeBadgeSize,
                 ),
-                SizedBox(width: AppDim.s + 2),
+                AppGap.hS,
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -365,26 +395,43 @@ class _CurrencyTile extends StatelessWidget {
                         currency.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                        style: AppTextStyle.bodyStrong.copyWith(
+                          color: c.textPrimary,
                         ),
                       ),
                       Text(
                         currency.code,
                         style: context.text.labelSmall?.copyWith(
                           color: c.textSecondary,
-                          letterSpacing: 0.4,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (balance != null) ...[
+                  AppGap.hS,
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formatMinorUnits(balance, currency),
+                        maxLines: 1,
+                        style: AppTextStyle.bodyStrong.copyWith(
+                          color: c.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 if (selected) ...[
-                  SizedBox(width: AppDim.xs),
+                  AppGap.hXS,
                   Icon(
                     Icons.check_circle_rounded,
                     color: c.primary,
-                    size: AppDim.iconS,
+                    size: AppDim.smallIconSize,
                   ),
                 ],
               ],

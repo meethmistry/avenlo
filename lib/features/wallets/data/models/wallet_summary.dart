@@ -1,0 +1,178 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:avenlo/core/finance/finance_math.dart';
+
+import 'wallet_model.dart';
+
+/// Aggregated wallet balances, kept per currency so currencies are never mixed.
+@immutable
+class WalletSummary {
+  const WalletSummary({
+    this.activeCount = 0,
+    this.totalCount = 0,
+    this.assetTotalsByCurrency = const <String, int>{},
+    this.liabilityOutstandingByCurrency = const <String, int>{},
+    this.creditLimitByCurrency = const <String, int>{},
+  });
+
+  factory WalletSummary.fromBalances(Iterable<WalletBalance> balances) {
+    var activeCount = 0;
+    var totalCount = 0;
+    final assets = <String, int>{};
+    final liabilities = <String, int>{};
+    final creditLimits = <String, int>{};
+
+    for (final balance in balances) {
+      totalCount++;
+      if (balance.isActive) activeCount++;
+
+      if (balance.isLiability) {
+        // Credit card totals only include active cards, counted once each.
+        if (!balance.isActive) continue;
+        liabilities[balance.currencyCode] =
+            (liabilities[balance.currencyCode] ?? 0) + balance.balance;
+        creditLimits[balance.currencyCode] =
+            (creditLimits[balance.currencyCode] ?? 0) + balance.creditLimit;
+      } else if (balance.includeInTotal) {
+        assets[balance.currencyCode] =
+            (assets[balance.currencyCode] ?? 0) + balance.balance;
+      }
+    }
+
+    return WalletSummary(
+      activeCount: activeCount,
+      totalCount: totalCount,
+      assetTotalsByCurrency: Map<String, int>.unmodifiable(assets),
+      liabilityOutstandingByCurrency: Map<String, int>.unmodifiable(
+        liabilities,
+      ),
+      creditLimitByCurrency: Map<String, int>.unmodifiable(creditLimits),
+    );
+  }
+
+  final int activeCount;
+  final int totalCount;
+
+  /// Sum of included asset wallets per currency. Credit cards are excluded.
+  final Map<String, int> assetTotalsByCurrency;
+
+  /// Credit card outstanding liabilities per currency.
+  final Map<String, int> liabilityOutstandingByCurrency;
+
+  /// Total credit card limits per currency.
+  final Map<String, int> creditLimitByCurrency;
+
+  bool get isEmpty => totalCount == 0;
+
+  int assetTotalFor(String currencyCode) =>
+      assetTotalsByCurrency[currencyCode] ?? 0;
+
+  int liabilityOutstandingFor(String currencyCode) =>
+      liabilityOutstandingByCurrency[currencyCode] ?? 0;
+
+  int creditLimitFor(String currencyCode) =>
+      creditLimitByCurrency[currencyCode] ?? 0;
+
+  int availableCreditFor(String currencyCode) =>
+      FinanceMath.creditCardAvailable(
+        creditLimit: creditLimitFor(currencyCode),
+        outstandingBalance: liabilityOutstandingFor(currencyCode),
+      );
+
+  int get totalLiabilityOutstanding => liabilityOutstandingByCurrency.values
+      .fold(0, (sum, value) => sum + value);
+
+  int get totalCreditLimit =>
+      creditLimitByCurrency.values.fold(0, (sum, value) => sum + value);
+
+  /// Aggregate outstanding / limit ratio for active credit cards.
+  double get creditUtilizationRatio => FinanceMath.creditCardUtilization(
+    creditLimit: totalCreditLimit,
+    outstandingBalance: totalLiabilityOutstanding,
+  );
+
+  double get creditUtilizationPercent => creditUtilizationRatio * 100;
+
+  /// Aggregate available / limit ratio for active credit cards.
+  double get creditAvailableRatio => FinanceMath.creditCardAvailableRatio(
+    creditLimit: totalCreditLimit,
+    outstandingBalance: totalLiabilityOutstanding,
+  );
+
+  double get creditAvailablePercent => creditAvailableRatio * 100;
+
+  int get totalAvailableCredit => FinanceMath.creditCardAvailable(
+    creditLimit: totalCreditLimit,
+    outstandingBalance: totalLiabilityOutstanding,
+  );
+
+  bool get creditOverLimit => FinanceMath.creditCardOverLimit(
+    creditLimit: totalCreditLimit,
+    outstandingBalance: totalLiabilityOutstanding,
+  );
+
+  bool get hasAssets => assetTotalsByCurrency.isNotEmpty;
+
+  bool get hasLiabilities => liabilityOutstandingByCurrency.isNotEmpty;
+
+  /// Currencies in which the user holds or owes a non-zero amount, sorted.
+  List<String> get currenciesWithAmounts {
+    final codes = <String>{
+      ...assetTotalsByCurrency.keys,
+      ...liabilityOutstandingByCurrency.keys,
+    };
+    final result =
+        codes
+            .where(
+              (code) =>
+                  assetTotalFor(code) != 0 ||
+                  liabilityOutstandingFor(code) != 0,
+            )
+            .toList()
+          ..sort();
+    return List<String>.unmodifiable(result);
+  }
+
+  /// Balance shown for a currency in the wallet tab trigger and currency
+  /// picker. Matches the Total balance card, which counts included asset
+  /// wallets only; credit card liabilities are shown separately.
+  int currencyBalanceFor(String currencyCode) => assetTotalFor(currencyCode);
+
+  Iterable<String> get assetCurrencies => assetTotalsByCurrency.keys;
+
+  Iterable<String> get liabilityCurrencies =>
+      liabilityOutstandingByCurrency.keys;
+}
+
+/// Per-wallet income/expense/transfer breakdown for the details screen.
+@immutable
+class WalletFinancialSummary {
+  const WalletFinancialSummary({
+    required this.walletId,
+    required this.openingBalance,
+    required this.totalIncome,
+    required this.totalExpenses,
+    required this.totalIncomingTransfers,
+    required this.totalOutgoingTransfers,
+    required this.currentBalance,
+    required this.isLiability,
+    this.creditLimit = 0,
+    this.availableCredit = 0,
+  });
+
+  final String walletId;
+  final int openingBalance;
+  final int totalIncome;
+  final int totalExpenses;
+  final int totalIncomingTransfers;
+  final int totalOutgoingTransfers;
+
+  /// Balance taken from the existing `v_wallet_balances` view.
+  final int currentBalance;
+  final bool isLiability;
+  final int creditLimit;
+  final int availableCredit;
+
+  int get netTransactions => totalIncome - totalExpenses;
+  int get netTransfers => totalIncomingTransfers - totalOutgoingTransfers;
+}

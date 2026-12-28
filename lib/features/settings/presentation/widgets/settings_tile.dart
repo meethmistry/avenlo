@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
+import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
-import 'package:avenlo/core/utils/app_size.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 
 /// Compact settings row: icon badge + title/subtitle + optional trailing value
@@ -18,10 +19,10 @@ class SettingsTile extends StatelessWidget {
   });
 
   /// Shared metrics so groups can align dividers with the tile content.
-  static double get badgeSize => AppSize.w(34);
-  static double get contentGap => AppSize.w(12);
+  static double get badgeSize => AppDim.extraLargeBadgeSize;
+  static double get contentGap => AppDim.listRowContentGap;
   static double get horizontalPadding => AppDim.m;
-  static double get verticalPadding => AppSize.h(10);
+  static double get verticalPadding => AppDim.listRowVerticalPadding;
 
   final IconData icon;
   final String title;
@@ -33,60 +34,73 @@ class SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
-          vertical: verticalPadding,
-        ),
-        child: Row(
-          children: [
-            AppIconBadge(
-              icon: icon,
-              size: badgeSize,
-              iconSize: AppDim.iconS,
-            ),
-            SizedBox(width: contentGap),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontalPadding,
+            vertical: verticalPadding,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxTrailingWidth =
+                  constraints.maxWidth * AppDim.trailingMaxWidthRatio;
+              return Row(
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
+                  AppIconBadge(
+                    icon: icon,
+                    size: AppDim.extraLargeBadgeSize,
+                    iconSize: AppDim.smallIconSize,
+                    color: c.iconBrand,
+                    background: c.primaryContainer,
+                  ),
+                  SizedBox(width: contentGap),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          softWrap: true,
+                          style: AppTextStyle.bodyStrong.copyWith(
+                            color: c.textPrimary,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          AppGap.vXXS,
+                          Text(
+                            subtitle!,
+                            softWrap: true,
+                            style: AppTextStyle.xs.copyWith(
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall,
+                  if (trailing != null) ...[
+                    AppGap.hS,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxTrailingWidth),
+                      child: trailing!,
+                    ),
+                  ],
+                  if (onTap != null) ...[
+                    AppGap.hXS,
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: c.iconSecondary,
+                      size: AppDim.compactIconSize,
                     ),
                   ],
                 ],
-              ),
-            ),
-            if (trailing != null) ...[
-              SizedBox(width: AppDim.s),
-              trailing!,
-            ],
-            if (onTap != null) ...[
-              SizedBox(width: AppDim.xs),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: c.textDisabled,
-                size: AppDim.iconS,
-              ),
-            ],
-          ],
+              );
+            },
+          ),
         ),
       ),
     );

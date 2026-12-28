@@ -1,0 +1,578 @@
+import 'package:avenlo/core/database/app_database.dart';
+import 'package:avenlo/core/database/validation/iso_currency_codes.dart';
+import 'package:avenlo/core/utils/id_generator.dart';
+
+import '../models/wallet_activity.dart';
+import '../models/wallet_history.dart';
+import '../models/wallet_model.dart';
+import '../models/wallet_query.dart';
+import '../models/wallet_summary.dart';
+
+class WalletRepository {
+  WalletRepository(this._database);
+
+  final AppDatabase _database;
+
+  Future<List<Wallet>> getAll({
+    bool includeInactive = false,
+    bool includeDeleted = false,
+    String? query,
+    WalletType? type,
+    bool? isActive,
+    bool? includeInTotal,
+    WalletSortOrder sort = WalletSortOrder.nameAsc,
+  }) async {
+    final db = await _database.database;
+    final conditions = <String>[];
+    final args = <Object?>[];
+    if (!includeDeleted) conditions.add('deleted_at IS NULL');
+    if (isActive != null) {
+      conditions.add('is_active = ?');
+      args.add(isActive ? 1 : 0);
+    } else if (!includeInactive) {
+      conditions.add('is_active = 1');
+    }
+    if (type != null) {
+      conditions.add('type = ?');
+      args.add(type.dbValue);
+    }
+    if (includeInTotal != null) {
+      conditions.add('include_in_total = ?');
+      args.add(includeInTotal ? 1 : 0);
+    }
+    final q = query?.trim() ?? '';
+    if (q.isNotEmpty) {
+      conditions.add('instr(lower(name), lower(?)) > 0');
+      args.add(q);
+    }
+
+    final orderBy = switch (sort) {
+      WalletSortOrder.recentlyCreated =>
+        'created_at DESC, name COLLATE NOCASE ASC',
+      WalletSortOrder.nameDesc => 'name COLLATE NOCASE DESC',
+      _ => 'name COLLATE NOCASE ASC',
+    };
+
+    final rows = await db.query(
+      'wallets',
+      where: conditions.isEmpty ? null : conditions.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: orderBy,
+    );
+    final wallets = rows.map(Wallet.fromMap).toList();
+
+    if (sort == WalletSortOrder.balanceHigh ||
+        sort == WalletSortOrder.balanceLow) {
+      final balances = await getBalances(includeInactive: true);
+      final byId = {for (final b in balances) b.walletId: b.balance};
+      wallets.sort((a, b) {
+        final aValue = byId[a.id] ?? 0;
+        final bValue = byId[b.id] ?? 0;
+        final cmp = sort == WalletSortOrder.balanceHigh
+            ? bValue.compareTo(aValue)
+            : aValue.compareTo(bValue);
+        return cmp != 0
+            ? cmp
+            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    }
+    return wallets;
+  }
+
+  Future<List<Wallet>> query({
+    WalletFilter filter = const WalletFilter(),
+    bool includeInactive = true,
+    bool includeDeleted = false,
+  }) {
+    bool? active;
+    switch (filter.status) {
+      case WalletStatusFilter.all:
+        active = null;
+        break;
+      case WalletStatusFilter.active:
+        active = true;
+        break;
+      case WalletStatusFilter.inactive:
+        active = false;
+        break;
+    }
+    bool? includeInTotal;
+    switch (filter.inclusion) {
+      case WalletInclusionFilter.all:
+        includeInTotal = null;
+        break;
+      case WalletInclusionFilter.included:
+        includeInTotal = true;
+        break;
+      case WalletInclusionFilter.excluded:
+        includeInTotal = false;
+        break;
+    }
+    return getAll(
+      includeInactive: includeInactive,
+      includeDeleted: includeDeleted,
+      query: filter.query,
+      type: filter.type,
+      isActive: active,
+      includeInTotal: includeInTotal,
+      sort: filter.sort,
+    );
+  }
+
+  Future<Wallet?> getById(String id) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'wallets',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Wallet.fromMap(rows.first);
+  }
+
+  Future<Wallet> create(Wallet wallet) async {
+    final prepared = _prepareWallet(wallet);
+    await _ensureUniqueName(prepared);
+    final db = await _database.database;
+    await db.insert('wallets', prepared.toMap());
+    return prepared;
+  }
+
+  Future<Wallet> update(Wallet wallet) async {
+    final existing = await getById(wallet.id);
+    if (existing == null) throw WalletNotFoundException(wallet.id);
+    if (existing.isDeleted) throw WalletNotFoundException(wallet.id);
+
+    final prepared = _prepareWallet(wallet);
+    final history = await getHistoryInfo(wallet.id);
+    if (history.hasAny) {
+      if (prepared.type.isLiability != existing.type.isLiability) {
+        throw const WalletValidationException(
+          'Cannot change a wallet between an asset and a credit card '
+          'while financial history exists.',
+        );
+      }
+      if (prepared.currencyCode != existing.currencyCode) {
+        throw const WalletValidationException(
+          'Cannot change wallet currency while financial history exists.',
+        );
+      }
+    }
+    await _ensureUniqueName(prepared);
+
+    final db = await _database.database;
+    final updated = Wallet.fromMap({
+      ...prepared.toMap(),
+      'updated_at': AppClock.nowMs(),
+    });
+    await db.update(
+      'wallets',
+      updated.toMap(),
+      where: 'id = ?',
+      whereArgs: [prepared.id],
+    );
+    return updated;
+  }
+
+  Future<void> setActive(String id, {required bool isActive}) async {
+    final db = await _database.database;
+    final affected = await db.update(
+      'wallets',
+      {'is_active': isActive ? 1 : 0, 'updated_at': AppClock.nowMs()},
+      where: 'id = ? AND deleted_at IS NULL',
+      whereArgs: [id],
+    );
+    if (affected == 0) throw WalletNotFoundException(id);
+  }
+
+  Future<void> setIncludeInTotal(
+    String id, {
+    required bool includeInTotal,
+  }) async {
+    final db = await _database.database;
+    final affected = await db.update(
+      'wallets',
+      {
+        'include_in_total': includeInTotal ? 1 : 0,
+        'updated_at': AppClock.nowMs(),
+      },
+      where: 'id = ? AND deleted_at IS NULL',
+      whereArgs: [id],
+    );
+    if (affected == 0) throw WalletNotFoundException(id);
+  }
+
+  Future<void> softDelete(String id) async {
+    final db = await _database.database;
+    final now = AppClock.nowMs();
+    await db.update(
+      'wallets',
+      {'deleted_at': now, 'is_active': 0, 'updated_at': now},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> restore(String id) async {
+    final db = await _database.database;
+    await db.update(
+      'wallets',
+      {'deleted_at': null, 'is_active': 1, 'updated_at': AppClock.nowMs()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Hard delete is intentionally restricted by foreign keys when history exists.
+  Future<void> deletePermanently(String id) async {
+    final db = await _database.database;
+    await db.delete('wallets', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Deletes a wallet only when it has no linked financial history.
+  Future<void> delete(String id) async {
+    final history = await getHistoryInfo(id);
+    if (history.hasAny) {
+      throw WalletDeletionNotAllowedException(history);
+    }
+    final db = await _database.database;
+    final affected = await db.delete(
+      'wallets',
+      where: 'id = ? AND deleted_at IS NULL',
+      whereArgs: [id],
+    );
+    if (affected == 0) throw WalletNotFoundException(id);
+  }
+
+  Future<WalletHistoryInfo> getHistoryInfo(String id) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        (SELECT COUNT(*) FROM transactions WHERE wallet_id = ?) AS tx_count,
+        (SELECT COUNT(*) FROM transfers
+          WHERE from_wallet_id = ? OR to_wallet_id = ?) AS transfer_count,
+        (SELECT COUNT(*) FROM recurring_transactions
+          WHERE wallet_id = ?) AS recurring_count,
+        (SELECT COUNT(*) FROM savings_contributions
+          WHERE wallet_id = ?) AS savings_count
+    ''',
+      [id, id, id, id, id],
+    );
+    final row = rows.first;
+    return WalletHistoryInfo(
+      transactionCount: row['tx_count'] as int? ?? 0,
+      transferCount: row['transfer_count'] as int? ?? 0,
+      recurringCount: row['recurring_count'] as int? ?? 0,
+      savingsContributionCount: row['savings_count'] as int? ?? 0,
+    );
+  }
+
+  Future<bool> hasFinancialHistory(String id) async =>
+      (await getHistoryInfo(id)).hasAny;
+
+  Future<List<WalletBalance>> getBalances({
+    bool includeInactive = false,
+  }) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'v_wallet_balances',
+      where: includeInactive ? null : 'is_active = 1',
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(WalletBalance.fromMap).toList(growable: false);
+  }
+
+  Future<WalletBalance?> getBalance(String walletId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'v_wallet_balances',
+      where: 'wallet_id = ?',
+      whereArgs: [walletId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : WalletBalance.fromMap(rows.first);
+  }
+
+  Future<WalletSummary> getSummary() async {
+    final balances = await getBalances(includeInactive: true);
+    return WalletSummary.fromBalances(balances);
+  }
+
+  Future<WalletFinancialSummary> getFinancialSummary(String walletId) async {
+    final wallet = await getById(walletId);
+    if (wallet == null || wallet.isDeleted) {
+      throw WalletNotFoundException(walletId);
+    }
+    final balance = await getBalance(walletId);
+    if (balance == null) throw WalletNotFoundException(walletId);
+
+    final db = await _database.database;
+    final txRows = await db.rawQuery(
+      '''
+      SELECT
+        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0)
+          AS total_income,
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0)
+          AS total_expense
+      FROM transactions
+      WHERE wallet_id = ? AND deleted_at IS NULL
+    ''',
+      [walletId],
+    );
+    final transferRows = await db.rawQuery(
+      '''
+      SELECT
+        COALESCE(SUM(CASE WHEN to_wallet_id = ? THEN amount ELSE 0 END), 0)
+          AS total_incoming,
+        COALESCE(SUM(CASE WHEN from_wallet_id = ? THEN amount ELSE 0 END), 0)
+          AS total_outgoing
+      FROM transfers
+      WHERE (from_wallet_id = ? OR to_wallet_id = ?)
+        AND deleted_at IS NULL
+    ''',
+      [walletId, walletId, walletId, walletId],
+    );
+
+    return WalletFinancialSummary(
+      walletId: walletId,
+      openingBalance: wallet.openingBalance,
+      totalIncome: txRows.first['total_income'] as int? ?? 0,
+      totalExpenses: txRows.first['total_expense'] as int? ?? 0,
+      totalIncomingTransfers: transferRows.first['total_incoming'] as int? ?? 0,
+      totalOutgoingTransfers: transferRows.first['total_outgoing'] as int? ?? 0,
+      currentBalance: balance.balance,
+      isLiability: balance.isLiability,
+      creditLimit: balance.isLiability ? wallet.creditLimit : 0,
+      availableCredit: balance.isLiability ? balance.availableCredit : 0,
+    );
+  }
+
+  /// Returns unified income, expense and transfer history for one wallet.
+  Future<List<WalletActivity>> getWalletActivities(
+    String walletId, {
+    WalletActivityFilter filter = WalletActivityFilter.all,
+    int? fromDate,
+    int? toDate,
+  }) => _getActivities(
+    walletId: walletId,
+    filter: filter,
+    fromDate: fromDate,
+    toDate: toDate,
+  );
+
+  /// Returns unified income, expense and transfer history across all wallets.
+  Future<List<WalletActivity>> getAllActivities({
+    WalletActivityFilter filter = WalletActivityFilter.all,
+    int? fromDate,
+    int? toDate,
+  }) => _getActivities(filter: filter, fromDate: fromDate, toDate: toDate);
+
+  Future<List<WalletActivity>> _getActivities({
+    String? walletId,
+    WalletActivityFilter filter = WalletActivityFilter.all,
+    int? fromDate,
+    int? toDate,
+  }) async {
+    final db = await _database.database;
+    final activities = <WalletActivity>[];
+
+    final includeTransactions =
+        filter == WalletActivityFilter.all ||
+        filter == WalletActivityFilter.income ||
+        filter == WalletActivityFilter.expense;
+
+    if (includeTransactions) {
+      final conditions = <String>['t.deleted_at IS NULL'];
+      final args = <Object?>[];
+      if (walletId != null) {
+        conditions.add('t.wallet_id = ?');
+        args.add(walletId);
+      }
+      if (filter == WalletActivityFilter.income) {
+        conditions.add("t.type = 'income'");
+      } else if (filter == WalletActivityFilter.expense) {
+        conditions.add("t.type = 'expense'");
+      }
+      if (fromDate != null) {
+        conditions.add('t.transaction_date >= ?');
+        args.add(fromDate);
+      }
+      if (toDate != null) {
+        conditions.add('t.transaction_date <= ?');
+        args.add(toDate);
+      }
+
+      final rows = await db.rawQuery('''
+        SELECT
+          t.id, t.type, t.title, t.amount, t.currency_code,
+          t.transaction_date, t.description, t.notes, t.created_at,
+          t.wallet_id, w.name AS wallet_name, c.name AS category_name
+        FROM transactions t
+        LEFT JOIN categories c ON c.id = t.category_id
+        LEFT JOIN wallets w ON w.id = t.wallet_id
+        WHERE ${conditions.join(' AND ')}
+      ''', args);
+
+      for (final row in rows) {
+        final rawType = row['type'] as String;
+        activities.add(
+          WalletActivity(
+            id: row['id'] as String,
+            type: rawType == 'income'
+                ? WalletActivityType.income
+                : WalletActivityType.expense,
+            date: row['transaction_date'] as int,
+            amount: row['amount'] as int,
+            currencyCode: row['currency_code'] as String,
+            title: row['title'] as String,
+            walletId: row['wallet_id'] as String? ?? walletId,
+            walletName: row['wallet_name'] as String?,
+            categoryName: row['category_name'] as String?,
+            description: row['description'] as String?,
+            note: row['notes'] as String?,
+            createdAt: row['created_at'] as int,
+          ),
+        );
+      }
+    }
+
+    final includeTransfers =
+        filter == WalletActivityFilter.all ||
+        filter == WalletActivityFilter.transfers;
+
+    if (includeTransfers) {
+      final conditions = <String>['tr.deleted_at IS NULL'];
+      final args = <Object?>[];
+      if (walletId != null) {
+        conditions.add('(tr.from_wallet_id = ? OR tr.to_wallet_id = ?)');
+        args.addAll([walletId, walletId]);
+      }
+      if (fromDate != null) {
+        conditions.add('tr.transfer_date >= ?');
+        args.add(fromDate);
+      }
+      if (toDate != null) {
+        conditions.add('tr.transfer_date <= ?');
+        args.add(toDate);
+      }
+
+      final rows = await db.rawQuery('''
+        SELECT
+          tr.id, tr.from_wallet_id, tr.to_wallet_id, tr.amount,
+          tr.currency_code, tr.transfer_date, tr.note, tr.created_at,
+          fw.name AS from_name, tw.name AS to_name,
+          fw.type AS from_type, tw.type AS to_type
+        FROM transfers tr
+        LEFT JOIN wallets fw ON fw.id = tr.from_wallet_id
+        LEFT JOIN wallets tw ON tw.id = tr.to_wallet_id
+        WHERE ${conditions.join(' AND ')}
+      ''', args);
+
+      for (final row in rows) {
+        final fromId = row['from_wallet_id'] as String;
+        final toId = row['to_wallet_id'] as String;
+        final isIncoming = walletId != null && toId == walletId;
+        final fromName = row['from_name'] as String? ?? 'Wallet';
+        final toName = row['to_name'] as String? ?? 'Wallet';
+        final toIsCreditCard = row['to_type'] == WalletType.creditCard.dbValue;
+        final type = walletId == null
+            ? WalletActivityType.transfer
+            : isIncoming
+            ? WalletActivityType.transferIn
+            : WalletActivityType.transferOut;
+        final String title;
+        if (walletId == null) {
+          title = toIsCreditCard
+              ? 'Credit card payment: $fromName → $toName'
+              : 'Transfer: $fromName → $toName';
+        } else if (isIncoming) {
+          title = toIsCreditCard
+              ? 'Credit card payment from $fromName'
+              : 'Transfer from $fromName';
+        } else {
+          title = 'Transfer to $toName';
+        }
+        activities.add(
+          WalletActivity(
+            id: row['id'] as String,
+            type: type,
+            date: row['transfer_date'] as int,
+            amount: row['amount'] as int,
+            currencyCode: row['currency_code'] as String,
+            title: title,
+            walletId: walletId ?? fromId,
+            walletName: walletId == null
+                ? null
+                : isIncoming
+                ? toName
+                : fromName,
+            note: row['note'] as String?,
+            counterpartyWalletName: walletId == null
+                ? null
+                : isIncoming
+                ? fromName
+                : toName,
+            fromWalletName: fromName,
+            toWalletName: toName,
+            isCreditCardPayment: toIsCreditCard,
+            createdAt: row['created_at'] as int,
+          ),
+        );
+      }
+    }
+
+    activities.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+    });
+    return activities.toList(growable: false);
+  }
+
+  Wallet _prepareWallet(Wallet wallet) {
+    final name = wallet.name.trim();
+    if (name.isEmpty) {
+      throw const WalletValidationException('Wallet name cannot be empty.');
+    }
+    final currency = wallet.currencyCode.trim().toUpperCase();
+    if (!iso4217CurrencyCodes.contains(currency)) {
+      throw WalletValidationException(
+        'Currency "$currency" is not a valid ISO 4217 code.',
+      );
+    }
+    if (!wallet.type.isLiability && wallet.openingBalance < 0) {
+      throw const WalletValidationException(
+        'Opening balance cannot be negative for this wallet type.',
+      );
+    }
+    if (wallet.creditLimit < 0) {
+      throw const WalletValidationException('Credit limit cannot be negative.');
+    }
+    final rawDescription = wallet.description?.trim();
+    final description = (rawDescription == null || rawDescription.isEmpty)
+        ? null
+        : rawDescription;
+    return wallet.copyWith(
+      name: name,
+      currencyCode: currency,
+      description: description,
+      creditLimit: wallet.type.isLiability ? wallet.creditLimit : 0,
+    );
+  }
+
+  Future<void> _ensureUniqueName(Wallet wallet) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'wallets',
+      columns: ['id'],
+      where: 'deleted_at IS NULL AND lower(trim(name)) = lower(?) AND id <> ?',
+      whereArgs: [wallet.name, wallet.id],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      throw WalletValidationException(
+        'A wallet named "${wallet.name}" already exists.',
+      );
+    }
+  }
+}

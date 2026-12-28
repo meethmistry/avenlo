@@ -1,9 +1,13 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
+import 'package:avenlo/core/constants/app_motion.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/widgets/app_button.dart';
+import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/onboarding_slide.dart';
 import 'package:avenlo/features/onboarding/presentation/widgets/page_dots.dart';
 
@@ -33,166 +37,141 @@ class OnboardingPanel extends StatelessWidget {
     final cornerRadius = BorderRadius.vertical(
       top: Radius.circular(AppDim.rXL + AppDim.s),
     );
-    final item = items[index];
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
-        if (velocity < -300 && !isLast) {
+        if (velocity < -kMinFlingVelocity && !isLast) {
           onNext();
-        } else if (velocity > 300 && index > 0) {
+        } else if (velocity > kMinFlingVelocity && index > 0) {
           onPrevious();
         }
       },
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: panelColor,
-          borderRadius: cornerRadius,
-          boxShadow: context.isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 24,
-                    offset: const Offset(0, -8),
+      child: AppCard(
+        color: panelColor,
+        borderRadiusGeometry: cornerRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      AppDim.l,
+                      AppDim.xl,
+                      AppDim.l,
+                      AppDim.xs,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SlideTextSlot(
+                          texts: [for (final item in items) item.title],
+                          index: index,
+                          style: context.text.headlineMedium,
+                        ),
+                        AppGap.vS,
+                        _SlideTextSlot(
+                          texts: [for (final item in items) item.subtitle],
+                          index: index,
+                          style: context.text.bodyLarge?.copyWith(
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-        ),
-        child: ClipRRect(
-          borderRadius: cornerRadius,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Padding(
+                ),
+                Padding(
                   padding: EdgeInsets.fromLTRB(
                     AppDim.l,
-                    AppDim.xl,
+                    AppDim.l,
                     AppDim.l,
                     AppDim.l + bottomInset,
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 380),
-                            layoutBuilder:
-                                (currentChild, previousChildren) => Stack(
-                              alignment: Alignment.topLeft,
-                              children: [
-                                ...previousChildren,
-                                ?currentChild,
-                              ],
-                            ),
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.10),
-                                  end: Offset.zero,
-                                )
-                                    .chain(
-                                      CurveTween(curve: Curves.easeOutCubic),
-                                    )
-                                    .animate(animation),
-                                child: child,
-                              ),
-                            ),
-                            child: Column(
-                              key: ValueKey(index),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  item.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.headlineMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                                AppGap.vS,
-                                Text(
-                                  item.subtitle,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.bodyLarge?.copyWith(
-                                    color: c.textSecondary,
-                                    height: 1.45,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      Center(
                         child: PageDots(count: items.length, index: index),
                       ),
                       AppGap.vL,
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: isLast ? onComplete : onNext,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Text(
-                                    isLast
-                                        ? AppStrings.getStarted
-                                        : AppStrings.next,
-                                    key: ValueKey(isLast),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                              AppGap.hS,
-                              TweenAnimationBuilder<double>(
-                                key: ValueKey(index),
-                                tween: Tween(begin: 0, end: 1),
-                                duration: const Duration(milliseconds: 250),
-                                curve: Curves.easeOutCubic,
-                                builder: (context, t, child) =>
-                                    Transform.translate(
-                                  offset: Offset(3 * t, 0),
-                                  child: child,
-                                ),
-                                child: Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: AppDim.iconM - 4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      AppButton.filled(
+                        label: isLast
+                            ? AppStrings.getStarted
+                            : AppStrings.continueAction,
+                        icon: isLast
+                            ? Icons.rocket_launch_rounded
+                            : Icons.arrow_forward_rounded,
+                        iconPosition: AppIconPosition.right,
+                        onPressed: isLast ? onComplete : onNext,
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SizedBox(
+                height: AppDim.borderWidth,
+                child: ColoredBox(color: c.border),
               ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: SizedBox(
-                  height: 1,
-                  child: ColoredBox(color: c.border),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Lays out every page's text in the same slot so the panel height, dots and
+/// button keep the same positions when the page changes or text is scaled.
+class _SlideTextSlot extends StatelessWidget {
+  const _SlideTextSlot({
+    required this.texts,
+    required this.index,
+    required this.style,
+  });
+
+  final List<String> texts;
+  final int index;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        for (var i = 0; i < texts.length; i++)
+          SizedBox(
+            width: double.infinity,
+            child: AnimatedOpacity(
+              opacity: i == index ? 1 : 0,
+              duration: AppMotion.contentSwitch,
+              curve: AppMotion.standardCurve,
+              child: IgnorePointer(
+                ignoring: i != index,
+                child: ExcludeSemantics(
+                  excluding: i != index,
+                  child: Text(
+                    texts[i],
+                    textAlign: TextAlign.center,
+                    style: style,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

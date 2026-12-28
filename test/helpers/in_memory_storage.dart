@@ -2,8 +2,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 
 /// Simple in-memory [Storage] for tests that need HydratedCubit.
 class InMemoryStorage implements Storage {
-  InMemoryStorage([Map<String, dynamic>? initial])
-      : _values = {...?initial};
+  InMemoryStorage([Map<String, dynamic>? initial]) : _values = {...?initial};
 
   final Map<String, dynamic> _values;
 

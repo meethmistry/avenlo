@@ -1,0 +1,334 @@
+import 'package:flutter/material.dart';
+
+import 'package:avenlo/core/constants/app_dimensions.dart';
+import 'package:avenlo/core/constants/app_insets.dart';
+import 'package:avenlo/core/constants/app_strings.dart';
+import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/core/widgets/app_card.dart';
+import 'package:avenlo/core/widgets/app_icon_badge.dart';
+
+import '../../data/models/wallet_model.dart';
+import 'credit_utilization.dart';
+import 'wallet_actions_menu.dart';
+import 'wallet_visuals.dart';
+
+export 'wallet_actions_menu.dart' show WalletTileAction;
+
+/// Wallet card used on the wallet list screen.
+///
+/// Credit cards show their available credit and utilization block below the
+/// header; cash and bank wallets keep the balance on the right of the header.
+class WalletListTile extends StatelessWidget {
+  const WalletListTile({
+    super.key,
+    required this.wallet,
+    required this.balance,
+    required this.onTap,
+    this.onAction,
+    this.showMenu = true,
+  });
+
+  final Wallet wallet;
+  final WalletBalance? balance;
+  final VoidCallback onTap;
+  final ValueChanged<WalletTileAction>? onAction;
+  final bool showMenu;
+
+  bool get _isCredit => wallet.type.isLiability;
+  bool get _isInactive => !wallet.isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return AppCard(
+      onTap: onTap,
+      padding: AppInsets.allM,
+      color: c.walletCard,
+      borderRadiusGeometry: BorderRadius.circular(AppDim.rM),
+      boxShadow: c.walletCardShadow,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildHeader(context),
+          if (_isCredit) ...[AppGap.vM, _buildCredit(context)],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final amount = balance?.balance ?? 0;
+
+    return Row(
+      children: [
+        _buildIcon(context),
+        AppGap.hS,
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                wallet.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.s.copyWith(
+                  fontWeight: FontWeight.w500,
+                  height: 1.25,
+                  color: context.colors.textPrimary,
+                ),
+              ),
+              AppGap.vXXS,
+              _buildMetaLine(context),
+            ],
+          ),
+        ),
+        if (!_isCredit) ...[AppGap.hS, _buildBalance(context, amount)],
+        if (showMenu && onAction != null) ...[
+          AppGap.hXS,
+          _buildMenu(onAction!),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildIcon(BuildContext context) {
+    final c = context.colors;
+    final color = _isInactive
+        ? c.walletInactiveIcon
+        : walletColorFor(wallet, isDark: c.isDark);
+    final background = _isInactive
+        ? c.walletInactiveTile
+        : c.walletIconTint(color);
+
+    return AppIconBadge(
+      icon: walletIconFor(wallet),
+      color: color,
+      background: background,
+      size: AppDim.cardIconSize,
+      borderRadius: AppDim.rM,
+    );
+  }
+
+  Widget _buildMetaLine(BuildContext context) {
+    final c = context.colors;
+    final metaStyle = AppTextStyle.xxs.copyWith(
+      color: c.textSecondary,
+      height: 1.2,
+    );
+    final activeColor = c.success;
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppStrings.walletMeta(wallet.type.label, wallet.currencyCode),
+            maxLines: 1,
+            style: metaStyle,
+          ),
+          AppGap.hS,
+          if (_isInactive)
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppDim.xs15,
+                vertical: AppDim.xxs,
+              ),
+              decoration: BoxDecoration(
+                color: c.walletInactivePillBackground,
+                borderRadius: BorderRadius.circular(AppDim.rFull),
+              ),
+              child: Text(
+                AppStrings.inactive,
+                maxLines: 1,
+                style: AppTextStyle.xxs.copyWith(
+                  color: c.walletInactivePillText,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                ),
+              ),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: AppDim.xs15,
+                  height: AppDim.xs15,
+                  decoration: BoxDecoration(
+                    color: activeColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                AppGap.hXS,
+                Text(
+                  AppStrings.active,
+                  maxLines: 1,
+                  style: AppTextStyle.xxs.copyWith(
+                    color: activeColor,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalance(BuildContext context, int amount) {
+    final c = context.colors;
+    final amountColor = !_isInactive && amount < 0 ? c.error : c.textPrimary;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: AppDim.compactAmountMaxWidth),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          formatWalletAmount(wallet, amount),
+          maxLines: 1,
+          style: AppTextStyle.amountMedium.copyWith(color: amountColor),
+        ),
+      ),
+    );
+  }
+
+  /// Credit card: available credit and used utilization bar, then outstanding
+  /// and limit rows.
+  Widget _buildCredit(BuildContext context) {
+    final c = context.colors;
+    final inactive = _isInactive;
+    final outstanding = balance?.balance ?? 0;
+    final available = balance?.availableCredit ?? 0;
+    final limit = balance?.creditLimit ?? 0;
+    final utilizationPercent = balance?.creditUtilizationPercent ?? 0;
+    final overLimit = balance?.isCreditOverLimit ?? false;
+
+    final labelColor = c.textSecondary;
+    final amountColor = c.textPrimary;
+    final statusColor = inactive
+        ? c.walletInactiveIcon
+        : overLimit
+        ? c.creditDanger
+        : creditUtilizationColor(context, utilizationPercent);
+    final statusLabel = overLimit
+        ? AppStrings.overLimit
+        : AppStrings.creditUsed(
+            formatCreditUtilizationPercent(utilizationPercent),
+          );
+    final outstandingColor = inactive ? c.textPrimary : c.warning;
+    final labelStyle = AppTextStyle.xxs.copyWith(
+      color: labelColor,
+      height: 1.2,
+    );
+    final footerAmountStyle = AppTextStyle.xxs.copyWith(
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppStrings.availableCredit,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: labelStyle,
+              ),
+            ),
+            AppGap.hS,
+            Text(
+              statusLabel,
+              maxLines: 1,
+              style: AppTextStyle.xxs.copyWith(
+                color: statusColor,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
+            ),
+          ],
+        ),
+        AppGap.vXS,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            formatWalletAmount(wallet, available),
+            maxLines: 1,
+            style: AppTextStyle.numericAmount.copyWith(color: amountColor),
+          ),
+        ),
+        AppGap.vS,
+        CreditUtilizationIndicator(
+          utilizationPercent: utilizationPercent,
+          overLimit: overLimit,
+          inactive: inactive,
+          showLabel: false,
+        ),
+        AppGap.vS,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${AppStrings.outstanding} ',
+                      style: labelStyle,
+                    ),
+                    TextSpan(
+                      text: formatWalletAmount(wallet, outstanding),
+                      style: footerAmountStyle.copyWith(
+                        color: outstandingColor,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            AppGap.hS,
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${AppStrings.limit} ', style: labelStyle),
+                    TextSpan(
+                      text: formatWalletAmount(wallet, limit),
+                      style: footerAmountStyle.copyWith(color: amountColor),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMenu(ValueChanged<WalletTileAction> onAction) {
+    return WalletActionsMenu(
+      wallet: wallet,
+      actions: WalletActionsMenu.listTileActions,
+      onSelected: onAction,
+      dense: true,
+    );
+  }
+}

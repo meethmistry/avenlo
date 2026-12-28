@@ -6,8 +6,9 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
-import 'package:avenlo/core/theme/app_colors.dart';
-import 'package:avenlo/core/utils/app_size.dart';
+import 'package:avenlo/core/theme/app_palette.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/shared/appearance/cubit/theme_cubit.dart';
 
 /// System / Light / Dark with a mini screen preview for each choice.
@@ -23,23 +24,27 @@ class ThemeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeMode>(
-      builder: (context, current) => Row(
-        children: [
-          for (var i = 0; i < _options.length; i++) ...[
-            if (i > 0) AppGap.hS,
-            Expanded(
-              child: _ThemeCard(
-                mode: _options[i].$1,
-                label: _options[i].$2,
-                selected: current == _options[i].$1,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  context.read<ThemeCubit>().setTheme(_options[i].$1);
-                },
+      builder: (context, current) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < _options.length; i++) ...[
+              if (i > 0) AppGap.hS,
+              Expanded(
+                child: _ThemeCard(
+                  key: ValueKey('theme-option-${_options[i].$1.name}'),
+                  mode: _options[i].$1,
+                  label: _options[i].$2,
+                  selected: current == _options[i].$1,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.read<ThemeCubit>().setTheme(_options[i].$1);
+                  },
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -47,6 +52,7 @@ class ThemeSelector extends StatelessWidget {
 
 class _ThemeCard extends StatelessWidget {
   const _ThemeCard({
+    super.key,
     required this.mode,
     required this.label,
     required this.selected,
@@ -61,77 +67,68 @@ class _ThemeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final foreground = selected ? c.onPrimaryContainer : c.textPrimary;
 
     return Semantics(
       button: true,
       selected: selected,
       label: AppStrings.themeSemantics(label),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: AppCard(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.all(AppDim.s),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(AppDim.rM),
-            border: Border.all(
-              color: selected ? c.primary : c.border,
-              width: selected ? 2 : 0,
+        color: selected ? c.primaryContainer : null,
+        padding: AppInsets.allS,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              height: AppDim.previewHeight,
+              child: _Preview(mode: mode),
             ),
-          ),
-          child: Column(
-            children: [
-              SizedBox(
-                height: AppSize.h(84),
-                child: _Preview(mode: mode),
-              ),
-              AppGap.vS,
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
+            AppGap.vS,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: AppDim.xxs),
+                  child: Icon(
                     selected
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
-                    size: AppDim.iconS,
-                    color: selected ? c.textPrimary : c.textDisabled,
+                    size: AppDim.smallIconSize,
+                    color: selected ? c.iconBrand : c.iconDisabled,
                   ),
-                  SizedBox(width: AppDim.xs + 2),
-                  Text(
+                ),
+                AppGap.hXS,
+                Flexible(
+                  child: Text(
                     label,
-                    style: context.text.bodyMedium?.copyWith(
+                    softWrap: true,
+                    style: AppTextStyle.xs.copyWith(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? c.textPrimary : c.textSecondary,
+                      color: foreground,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Fixed light / dark colors (independent of the current theme) so the
-/// preview always shows what that option looks like.
+/// Fixed light / dark palettes (independent of the current theme) so the
+/// preview always shows what that option looks like, using the same tokens as
+/// the real app.
 class _Preview extends StatelessWidget {
   const _Preview({required this.mode});
 
   final ThemeMode mode;
 
-  static const _light = _MiniScreen(
-    background: AppColors.lightBackground,
-    foreground: AppColors.lightPrimary,
-    border: AppColors.lightBorder,
-  );
-  static const _dark = _MiniScreen(
-    background: AppColors.darkBackground,
-    foreground: AppColors.darkPrimary,
-    border: AppColors.darkBorder,
-  );
+  static const _light = _MiniScreen(palette: AppPalette.light);
+  static const _dark = _MiniScreen(palette: AppPalette.dark);
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +147,7 @@ class _Preview extends StatelessWidget {
                 right: 0,
                 top: 0,
                 bottom: 0,
-                width: box.maxWidth / 2,
+                width: box.maxWidth * AppDim.previewSplitRatio,
                 child: ClipRect(
                   child: OverflowBox(
                     alignment: Alignment.centerRight,
@@ -168,76 +165,169 @@ class _Preview extends StatelessWidget {
 }
 
 class _MiniScreen extends StatelessWidget {
-  const _MiniScreen({
-    required this.background,
-    required this.foreground,
-    required this.border,
-  });
+  const _MiniScreen({required this.palette});
 
-  final Color background;
-  final Color foreground;
-  final Color border;
+  final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(AppDim.s),
+      padding: AppInsets.allS,
       decoration: BoxDecoration(
-        color: background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(AppDim.rM),
-        border: Border.all(color: border),
+        border: Border.all(color: palette.border, width: AppDim.borderWidth),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Container(
-                width: 8,
-                height: 8,
+                width: AppDim.s,
+                height: AppDim.s,
                 decoration: BoxDecoration(
-                  color: foreground,
+                  color: palette.primary,
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 5),
-              // Fixed width: a Row gives unbounded width, so a
-              // FractionallySizedBox here would crash the layout.
+              AppGap.hXS,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    width: AppDim.previewLineWidth,
+                    height: AppDim.xs,
+                    decoration: BoxDecoration(
+                      color: palette.textSecondary.withValues(
+                        alpha: AppPalette.alphaPreviewMuted,
+                      ),
+                      borderRadius: BorderRadius.circular(AppDim.xxs),
+                    ),
+                  ),
+                ),
+              ),
               Container(
-                width: 28,
-                height: 4,
+                width: AppDim.xs,
+                height: AppDim.xs,
                 decoration: BoxDecoration(
-                  color: foreground.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(2),
+                  color: palette.primaryContainer,
+                  shape: BoxShape.circle,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          AppGap.vXS,
           Container(
-            height: AppSize.h(22),
+            height: AppDim.previewHeaderHeight,
+            padding: AppInsets.hXS,
             decoration: BoxDecoration(
-              color: foreground,
-              borderRadius: BorderRadius.circular(6),
+              gradient: LinearGradient(
+                colors: [palette.gradientStart, palette.gradientEnd],
+              ),
+              borderRadius: BorderRadius.circular(AppDim.rS),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: AppDim.previewLineWidth,
+                  height: AppDim.xxs,
+                  decoration: BoxDecoration(
+                    color: palette.onGradient.withValues(
+                      alpha: AppPalette.alphaPreviewStrong,
+                    ),
+                    borderRadius: BorderRadius.circular(AppDim.xxs),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  width: AppDim.xs,
+                  height: AppDim.xs,
+                  decoration: BoxDecoration(
+                    color: palette.onGradient.withValues(
+                      alpha: AppPalette.alphaDisabledSubtle,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 7),
-          _line(0.9, 4),
-          const SizedBox(height: 5),
-          _line(0.6, 4),
+          AppGap.vXS,
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _MiniTile(
+                    surface: palette.surface,
+                    border: palette.border,
+                    accent: palette.primaryContainer,
+                    line: palette.textSecondary,
+                  ),
+                ),
+                AppGap.hXS,
+                Expanded(
+                  child: _MiniTile(
+                    surface: palette.surface,
+                    border: palette.border,
+                    accent: palette.primary,
+                    line: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _line(double factor, double height) => FractionallySizedBox(
-        widthFactor: factor,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: foreground.withValues(alpha: 0.28),
-            borderRadius: BorderRadius.circular(2),
+class _MiniTile extends StatelessWidget {
+  const _MiniTile({
+    required this.surface,
+    required this.border,
+    required this.accent,
+    required this.line,
+  });
+
+  final Color surface;
+  final Color border;
+  final Color accent;
+  final Color line;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(AppDim.xs),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(AppDim.rS),
+        border: Border.all(color: border, width: AppDim.borderWidth),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: AppDim.s,
+            height: AppDim.s,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
           ),
-        ),
-      );
+          AppGap.vXXS,
+          FractionallySizedBox(
+            widthFactor: AppDim.previewLineWidthFactor,
+            child: Container(
+              height: AppDim.xxs,
+              decoration: BoxDecoration(
+                color: line.withValues(alpha: AppPalette.alphaPreviewLine),
+                borderRadius: BorderRadius.circular(AppDim.xxs),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

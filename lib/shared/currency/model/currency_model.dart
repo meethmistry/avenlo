@@ -22,14 +22,42 @@ class Currency {
   /// Controls digit grouping (en_IN -> 1,23,456.00).
   final String locale;
 
-  /// 1234.5 -> ₹1,234.50. Letter symbols get a space: "CHF 1,234.50".
+  /// 999.5 -> ₹999.50; 1234.5 -> ₹1.23k; 1500000 -> ₹1.5m.
+  /// Large amounts use compact k/m/b/t suffixes to avoid overflowing the UI.
+  /// Letter symbols get a space: "CHF 1.23k".
   String format(num amount) {
     final needsSpace = RegExp(r'[A-Za-z.]$').hasMatch(symbol);
-    return NumberFormat.currency(
-      locale: locale,
-      symbol: needsSpace ? '$symbol\u00A0' : symbol,
-      decimalDigits: decimalDigits,
-    ).format(amount);
+    final normalizedSymbol = needsSpace ? '$symbol\u00A0' : symbol;
+    if (amount.abs() < 1000) {
+      return NumberFormat.currency(
+        locale: locale,
+        symbol: normalizedSymbol,
+        decimalDigits: decimalDigits,
+      ).format(amount);
+    }
+    final sign = amount < 0 ? '-' : '';
+    return '$sign$normalizedSymbol${_compactAmount(amount.abs())}';
+  }
+
+  String _compactAmount(num amount) {
+    const units = <(num, String)>[
+      (1000000000000, 't'),
+      (1000000000, 'b'),
+      (1000000, 'm'),
+      (1000, 'k'),
+    ];
+
+    var index = units.indexWhere((unit) => amount >= unit.$1);
+    final formatter = NumberFormat('0.##', locale);
+    while (true) {
+      final (divisor, suffix) = units[index];
+      final rounded = (amount / divisor * 100).round() / 100;
+      if (rounded >= 1000 && index > 0) {
+        index--;
+        continue;
+      }
+      return '${formatter.format(rounded)}$suffix';
+    }
   }
 
   static const usd = Currency('USD', 'US Dollar', r'$');

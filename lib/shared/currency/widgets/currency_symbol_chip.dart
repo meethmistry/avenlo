@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_motion.dart';
 import '../../../core/extensions/context_ext.dart';
 
 /// Circular currency symbol badge used in the picker preview and list rows.
@@ -8,21 +10,22 @@ class CurrencySymbolChip extends StatelessWidget {
     super.key,
     required this.symbol,
     required this.selected,
-    this.size = 36,
+    this.size,
   });
 
   final String symbol;
   final bool selected;
-  final double size;
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final box = size ?? AppDim.largeBadgeSize;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(size * 0.2),
+      duration: AppMotion.fast,
+      width: box,
+      height: box,
+      padding: EdgeInsets.all(box * AppDim.badgePaddingRatio),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: selected ? c.primary : c.surface,

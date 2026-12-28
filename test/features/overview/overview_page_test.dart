@@ -13,16 +13,14 @@ import '../../helpers/in_memory_storage.dart';
 Widget _wrap(CurrencyCubit cubit) {
   return BlocProvider.value(
     value: cubit,
-    child: MaterialApp(
-      theme: AppTheme.light,
-      home: const OverviewPage(),
-    ),
+    child: MaterialApp(theme: AppTheme.light, home: const OverviewPage()),
   );
 }
 
 void main() {
-  testWidgets('opens mandatory currency dialog when currency is null',
-      (tester) async {
+  testWidgets('opens mandatory currency dialog when currency is null', (
+    tester,
+  ) async {
     final storage = InMemoryStorage();
     HydratedBloc.storage = storage;
     final cubit = CurrencyCubit();
@@ -50,8 +48,9 @@ void main() {
     expect(storage.values['CurrencyCubit'], {'code': 'USD'});
   });
 
-  testWidgets('does not open dialog when currency is already stored',
-      (tester) async {
+  testWidgets('does not open dialog when currency is already stored', (
+    tester,
+  ) async {
     HydratedBloc.storage = InMemoryStorage({
       'CurrencyCubit': {'code': 'INR'},
     });

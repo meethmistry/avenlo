@@ -8,7 +8,8 @@ class InsightsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const PlaceholderPage(
-        title: AppStrings.insights,
-        icon: Icons.insights_outlined,
-      );
+    title: AppStrings.analytics,
+    icon: Icons.analytics_outlined,
+    appBarIcon: Icons.analytics_rounded,
+  );
 }
