@@ -18,6 +18,7 @@ import '../cubit/wallet_details_state.dart';
 import '../cubit/wallet_state.dart';
 import '../widgets/wallet_activity_filters.dart';
 import '../widgets/wallet_activity_list.dart';
+import 'package:avenlo/core/utils/app_date_bounds.dart';
 
 class WalletTransactionsPage extends StatelessWidget {
   const WalletTransactionsPage({super.key, required this.walletId});
@@ -59,25 +60,13 @@ class _WalletTransactionsView extends StatelessWidget {
         : null;
     final range = await showAppDateRangePicker(
       context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5, 12, 31),
+      firstDate: AppDateBounds.earliest,
+      lastDate: AppDateBounds.rollingLatest(now: now),
       initialDateRange: initialRange,
     );
     if (range == null || !context.mounted) return;
-    final from = DateTime(
-      range.start.year,
-      range.start.month,
-      range.start.day,
-    ).millisecondsSinceEpoch;
-    final to = DateTime(
-      range.end.year,
-      range.end.month,
-      range.end.day,
-      23,
-      59,
-      59,
-      999,
-    ).millisecondsSinceEpoch;
+    final from = AppDateBounds.startOfDayMillis(range.start);
+    final to = AppDateBounds.endOfDayMillis(range.end);
     await context.read<WalletDetailsCubit>().setDateRange(
       fromDate: from,
       toDate: to,

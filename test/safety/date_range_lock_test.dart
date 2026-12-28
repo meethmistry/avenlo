@@ -1,7 +1,8 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:avenlo/core/database/app_database.dart';
+import 'package:avenlo/core/utils/app_date_bounds.dart';
 import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
@@ -21,10 +22,7 @@ void main() {
 
     test('formats date, dateTime, shortDate, weekdayDate and time', () {
       expect(AppDateFormats.date(sample), 'Sep 15, 2023');
-      expect(
-        AppDateFormats.dateTime(sample),
-        'Sep 15, 2023 4:30\u202FPM',
-      );
+      expect(AppDateFormats.dateTime(sample), 'Sep 15, 2023 4:30\u202FPM');
       expect(AppDateFormats.shortDate(sample), 'Sep 15, 2023');
       expect(AppDateFormats.weekdayDate(sample), 'Friday, Sep 15, 2023');
       expect(AppDateFormats.time(sample), '4:30 PM');
@@ -53,8 +51,15 @@ void main() {
 
     final start = DateTime(2023, 9, 15).millisecondsSinceEpoch;
     final end = DateTime(2023, 9, 15, 23, 59, 59, 999).millisecondsSinceEpoch;
-    final beforeStart = DateTime(2023, 9, 14, 23, 59, 59, 999)
-        .millisecondsSinceEpoch;
+    final beforeStart = DateTime(
+      2023,
+      9,
+      14,
+      23,
+      59,
+      59,
+      999,
+    ).millisecondsSinceEpoch;
     final afterEnd = DateTime(2023, 9, 16).millisecondsSinceEpoch;
 
     setUp(() async {
@@ -115,10 +120,7 @@ void main() {
       final toEnd = await transactions.getAll(toDate: end);
       expect(toEnd.map((item) => item.title), ['end', 'start', 'before']);
 
-      final inRange = await transactions.getAll(
-        fromDate: start,
-        toDate: end,
-      );
+      final inRange = await transactions.getAll(fromDate: start, toDate: end);
       expect(inRange.map((item) => item.title), ['end', 'start']);
 
       final totals = await transactions.getTotals(
@@ -182,10 +184,7 @@ void main() {
       final all = await transfers.getAll();
       expect(all.length, 4);
 
-      final inRange = await transfers.getAll(
-        fromDate: start,
-        toDate: end,
-      );
+      final inRange = await transfers.getAll(fromDate: start, toDate: end);
       expect(inRange.map((item) => item.id), [
         '00000000-0000-4000-8000-000000000003',
         '00000000-0000-4000-8000-000000000002',
@@ -202,16 +201,16 @@ void main() {
         activities.every((item) => item.type == WalletActivityType.transferIn),
         isTrue,
       );
-      expect(
-        activities.map((item) => item.date).toSet(),
-        <int>{start, end},
-      );
+      expect(activities.map((item) => item.date).toSet(), <int>{start, end});
     });
 
     test('same-day range covers exactly one calendar day', () {
       final day = DateTime(2023, 9, 15);
-      final rangeStart = DateTime(day.year, day.month, day.day)
-          .millisecondsSinceEpoch;
+      final rangeStart = DateTime(
+        day.year,
+        day.month,
+        day.day,
+      ).millisecondsSinceEpoch;
       final rangeEnd = DateTime(
         day.year,
         day.month,
@@ -224,6 +223,34 @@ void main() {
       expect(rangeStart, start);
       expect(rangeEnd, end);
       expect(rangeEnd - rangeStart, const Duration(days: 1).inMilliseconds - 1);
+    });
+
+    test('AppDateBounds keeps bounds distinct and day edges exact', () {
+      final day = DateTime(2023, 9, 15, 12, 34, 56, 789);
+      expect(AppDateBounds.earliest, DateTime(2000));
+      expect(AppDateBounds.fixedLatest, DateTime(2100));
+      expect(
+        AppDateBounds.rollingLatest(now: DateTime(2026, 12, 28)),
+        DateTime(2031, 12, 31),
+      );
+      expect(
+        AppDateBounds.fixedLatest ==
+            AppDateBounds.rollingLatest(now: DateTime(2026, 12, 28)),
+        isFalse,
+      );
+      expect(AppDateBounds.startOfDay(day), DateTime(2023, 9, 15));
+      expect(
+        AppDateBounds.endOfDay(day),
+        DateTime(2023, 9, 15, 23, 59, 59, 999),
+      );
+      expect(
+        AppDateBounds.startOfDayMillis(day),
+        DateTime(2023, 9, 15).millisecondsSinceEpoch,
+      );
+      expect(
+        AppDateBounds.endOfDayMillis(day),
+        DateTime(2023, 9, 15, 23, 59, 59, 999).millisecondsSinceEpoch,
+      );
     });
 
     test('separate picker limits stay distinct', () {

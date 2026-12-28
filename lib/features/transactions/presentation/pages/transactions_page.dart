@@ -23,6 +23,7 @@ import 'package:avenlo/features/wallets/presentation/widgets/wallet_activity_lis
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
+import 'package:avenlo/core/utils/app_date_bounds.dart';
 
 /// Unified transaction and transfer history across all wallets.
 ///
@@ -89,26 +90,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
         : null;
     final range = await showAppDateRangePicker(
       context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5, 12, 31),
+      firstDate: AppDateBounds.earliest,
+      lastDate: AppDateBounds.rollingLatest(now: now),
       initialDateRange: initialRange,
     );
     if (range == null || !mounted) return;
     setState(() {
-      _fromDate = DateTime(
-        range.start.year,
-        range.start.month,
-        range.start.day,
-      ).millisecondsSinceEpoch;
-      _toDate = DateTime(
-        range.end.year,
-        range.end.month,
-        range.end.day,
-        23,
-        59,
-        59,
-        999,
-      ).millisecondsSinceEpoch;
+      _fromDate = AppDateBounds.startOfDayMillis(range.start);
+      _toDate = AppDateBounds.endOfDayMillis(range.end);
     });
   }
 

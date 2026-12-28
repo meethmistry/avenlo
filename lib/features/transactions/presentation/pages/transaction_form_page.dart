@@ -34,6 +34,7 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
+import 'package:avenlo/core/utils/app_date_bounds.dart';
 
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({
@@ -241,8 +242,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     final picked = await showAppDatePicker(
       context,
       initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      firstDate: AppDateBounds.earliest,
+      lastDate: AppDateBounds.fixedLatest,
     );
     if (picked == null || !mounted) return;
     setState(() {

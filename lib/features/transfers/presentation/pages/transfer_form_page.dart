@@ -29,6 +29,7 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/transfer_model.dart';
 import '../cubit/transfer_cubit.dart';
 import '../cubit/transfer_state.dart';
+import 'package:avenlo/core/utils/app_date_bounds.dart';
 
 enum _TransferField { from, to }
 
@@ -479,8 +480,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
     final picked = await showAppDatePicker(
       context,
       initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      firstDate: AppDateBounds.earliest,
+      lastDate: AppDateBounds.fixedLatest,
     );
     if (picked == null || !mounted) return;
     setState(() {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_dimensions.dart';
+import '../utils/app_date_bounds.dart';
 
 /// Opens a modal bottom sheet using the app's shared `bottomSheetTheme`.
 Future<T?> showAppBottomSheet<T>(
@@ -34,8 +35,8 @@ Future<DateTime?> showAppDatePicker(
   return showDatePicker(
     context: context,
     initialDate: initialDate,
-    firstDate: firstDate ?? DateTime(2000),
-    lastDate: lastDate ?? DateTime(2100),
+    firstDate: firstDate ?? AppDateBounds.earliest,
+    lastDate: lastDate ?? AppDateBounds.fixedLatest,
     builder: (context, child) => Theme(
       data: Theme.of(context).copyWith(
         dialogTheme: Theme.of(context).dialogTheme.copyWith(
@@ -58,8 +59,8 @@ Future<DateTimeRange?> showAppDateRangePicker(
 }) {
   return showDateRangePicker(
     context: context,
-    firstDate: firstDate ?? DateTime(2000),
-    lastDate: lastDate ?? DateTime(2100),
+    firstDate: firstDate ?? AppDateBounds.earliest,
+    lastDate: lastDate ?? AppDateBounds.fixedLatest,
     initialDateRange: initialDateRange,
     builder: (context, child) => Theme(
       data: Theme.of(context).copyWith(
