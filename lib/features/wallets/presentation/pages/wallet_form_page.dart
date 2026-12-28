@@ -26,6 +26,9 @@ import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
 import '../widgets/wallet_dialogs.dart';
 import '../widgets/wallet_visuals.dart';
+import '../widgets/selectable_color.dart';
+import '../widgets/selectable_icon.dart';
+import '../widgets/wallet_icon_preview.dart';
 
 class WalletFormPage extends StatefulWidget {
   const WalletFormPage({
@@ -224,7 +227,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   spacing: AppDim.s,
                   runSpacing: AppDim.s,
                   children: [
-                    _SelectableIcon(
+                    SelectableIcon(
                       key: const ValueKey('wallet-icon-default'),
                       icon: Icons.auto_awesome_outlined,
                       label: AppStrings.defaultOption,
@@ -232,7 +235,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                       onTap: () => Navigator.of(sheetContext).pop(''),
                     ),
                     for (final entry in walletIconOptions.entries)
-                      _SelectableIcon(
+                      SelectableIcon(
                         key: ValueKey('wallet-icon-${entry.key}'),
                         icon: entry.value,
                         selected: _icon == entry.key,
@@ -291,14 +294,14 @@ class _WalletFormPageState extends State<WalletFormPage> {
                   spacing: AppDim.s,
                   runSpacing: AppDim.s,
                   children: [
-                    _SelectableColor(
+                    SelectableColor(
                       key: const ValueKey('wallet-color-default'),
                       color: null,
                       selected: _color == null,
                       onTap: () => Navigator.of(sheetContext).pop(''),
                     ),
                     for (final hex in colorOptions)
-                      _SelectableColor(
+                      SelectableColor(
                         key: ValueKey('wallet-color-$hex'),
                         color: themedWalletColor(hex, isDark: isDark),
                         selected: sameWalletColor(_color, hex),
@@ -584,7 +587,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 AppGap.vS,
                 Row(
                   children: [
-                    _IconPreview(
+                    WalletIconPreview(
                       icon: _icon,
                       type: _type,
                       color:
@@ -676,181 +679,6 @@ class _WalletFormPageState extends State<WalletFormPage> {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _IconPreview extends StatelessWidget {
-  const _IconPreview({
-    required this.icon,
-    required this.type,
-    required this.color,
-  });
-
-  final String? icon;
-  final WalletType type;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      width: AppDim.mediumButtonHeight,
-      height: AppDim.mediumButtonHeight,
-      decoration: BoxDecoration(
-        color: c.tint(color),
-        borderRadius: BorderRadius.circular(AppDim.rL),
-      ),
-      child: Icon(
-        icon == null ? type.icon : (walletIconOptions[icon] ?? type.icon),
-        color: color,
-        size: AppDim.mediumIconSize,
-      ),
-    );
-  }
-}
-
-class _SelectableIcon extends StatelessWidget {
-  const _SelectableIcon({
-    super.key,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-    this.label,
-  });
-
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final String? label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final badgeSize = AppDim.m;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppDim.rM),
-        child: Stack(
-          children: [
-            Container(
-              width: AppDim.xxl,
-              height: AppDim.xxl,
-              decoration: BoxDecoration(
-                color: selected ? c.primary : c.surfaceVariant,
-                borderRadius: BorderRadius.circular(AppDim.rM),
-                border: Border.all(
-                  color: selected ? c.primary : c.border,
-                  width: selected
-                      ? AppDim.emphasisBorderWidth
-                      : AppDim.borderWidth,
-                ),
-              ),
-              child: Icon(
-                icon,
-                color: selected ? c.onPrimary : c.textPrimary,
-                size: AppDim.smallIconSize,
-              ),
-            ),
-            if (selected)
-              Positioned(
-                top: AppDim.xxs,
-                right: AppDim.xxs,
-                child: Container(
-                  width: badgeSize,
-                  height: badgeSize,
-                  decoration: BoxDecoration(
-                    color: c.onPrimary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_rounded,
-                    size: AppDim.miniIconSize,
-                    color: c.primary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SelectableColor extends StatelessWidget {
-  const _SelectableColor({
-    super.key,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Color? color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final badgeSize = AppDim.spacing20;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: AppDim.xxl,
-          height: AppDim.xxl,
-          padding: EdgeInsets.all(selected ? AppDim.xs : AppDim.xxs),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? c.primary : c.border,
-              width: selected ? AppDim.emphasisBorderWidth : AppDim.borderWidth,
-            ),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: color ?? c.surfaceVariant,
-              shape: BoxShape.circle,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (color == null && !selected)
-                  Icon(
-                    Icons.block_rounded,
-                    size: AppDim.smallIconSize,
-                    color: c.textSecondary,
-                  ),
-                if (selected)
-                  Container(
-                    width: badgeSize,
-                    height: badgeSize,
-                    decoration: BoxDecoration(
-                      color: c.onPrimary,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: c.primary,
-                        width: AppDim.borderWidth,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: AppDim.miniIconSize,
-                      color: c.primary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

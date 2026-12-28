@@ -13,15 +13,14 @@ import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/utils/app_size.dart';
 import 'package:avenlo/core/widgets/app_field_action_button.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
-import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
 
 import '../../data/models/wallet_model.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
-import 'wallet_visuals.dart';
-import 'package:avenlo/core/theme/app_palette.dart';
+import 'currency_section_header.dart';
+import 'wallet_option_tile.dart';
 
 const String _addWalletSentinel = '__avenlo_add_wallet__';
 
@@ -332,7 +331,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
 
                       Widget walletTile(Wallet wallet) => Padding(
                         padding: AppInsets.bottomS,
-                        child: _WalletOptionTile(
+                        child: WalletOptionTile(
                           wallet: wallet,
                           balance: loaded.balanceFor(wallet.id),
                           selected: wallet.id == widget.selectedWalletId,
@@ -387,7 +386,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                               widget.referenceCurrencyCode != null &&
                               widget.referenceFieldLabel != null;
                           children.add(
-                            _CurrencySectionHeader(
+                            CurrencySectionHeader(
                               key: ValueKey('wallet-picker-currency-$code'),
                               currencyCode: code,
                               hint: !hasReference
@@ -436,207 +435,6 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CurrencySectionHeader extends StatelessWidget {
-  const _CurrencySectionHeader({
-    super.key,
-    required this.currencyCode,
-    this.hint,
-    this.isWarning = false,
-  });
-
-  final String currencyCode;
-  final String? hint;
-  final bool isWarning;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: AppInsets.sectionHeader,
-      child: Row(
-        children: [
-          AppSectionLabel(currencyCode),
-          if (hint != null) ...[
-            AppGap.hS,
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (isWarning) ...[
-                    Icon(
-                      Icons.swap_horiz_rounded,
-                      size: AppDim.miniIconSize,
-                      color: c.warning,
-                    ),
-                    AppGap.hXXS,
-                  ],
-                  Flexible(
-                    child: Text(
-                      hint!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: context.text.labelSmall?.copyWith(
-                        color: isWarning ? c.warning : c.textSecondary,
-                        fontWeight: AppTextStyle.weightSemiBold,
-                        height: AppTextStyle.lineHeightCompact,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WalletOptionTile extends StatelessWidget {
-  const _WalletOptionTile({
-    required this.wallet,
-    required this.balance,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Wallet wallet;
-  final WalletBalance? balance;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final titleStyle = context.text.bodyLarge?.copyWith(
-      fontWeight: AppTextStyle.weightBold,
-      height: AppTextStyle.lineHeightLabel,
-    );
-    final subtitleStyle = context.text.bodySmall?.copyWith(
-      color: c.textSecondary,
-      height: AppTextStyle.lineHeightLabel,
-    );
-    final contentHeight = walletBadgeSizeForSummary(titleStyle, subtitleStyle);
-
-    return WalletCard(
-      color: selected ? c.surface : c.surfaceVariant,
-      border: Border.all(
-        color: selected ? c.primaryText : c.border,
-        width: selected ? AppDim.emphasisBorderWidth : AppDim.borderWidth,
-      ),
-      boxShadow: selected && !c.isDark
-          ? [
-              BoxShadow(
-                color: c.primary.withValues(alpha: AppPalette.alphaTintDark),
-                blurRadius: AppDim.m,
-                offset: Offset(0, AppDim.xs),
-              ),
-            ]
-          : const [],
-      onTap: onTap,
-      child: Padding(
-        // Vertical padding is 75% of the horizontal padding.
-        padding: EdgeInsets.symmetric(
-          horizontal: AppDim.m,
-          vertical: AppDim.spacing12,
-        ),
-        child: Row(
-          children: [
-            WalletIconBadge(wallet: wallet, size: contentHeight),
-            AppGap.hS,
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          wallet.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: titleStyle,
-                        ),
-                      ),
-                      if (!wallet.isActive) ...[
-                        AppGap.hXS,
-                        walletStatusChip(context, isActive: false),
-                      ],
-                    ],
-                  ),
-                  Text(
-                    AppStrings.walletMeta(
-                      wallet.type.label,
-                      wallet.currencyCode,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: subtitleStyle,
-                  ),
-                ],
-              ),
-            ),
-            AppGap.hS,
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (wallet.type.isLiability)
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        AppStrings.outstanding,
-                        style: AppTextStyle.captionLabel.copyWith(
-                          color: c.warning,
-                        ),
-                      ),
-                    ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      formatWalletAmount(wallet, balance?.balance ?? 0),
-                      style: AppTextStyle.amountSmall,
-                    ),
-                  ),
-                  if (wallet.type.isLiability)
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        AppStrings.availableCreditAmount(
-                          formatWalletAmount(
-                            wallet,
-                            balance?.availableCredit ?? 0,
-                          ),
-                        ),
-                        style: AppTextStyle.xxs.copyWith(
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (selected) ...[
-              AppGap.hS,
-              Icon(
-                Icons.check_circle_rounded,
-                color: c.primaryText,
-                size: AppDim.smallIconSize,
-              ),
-            ],
-          ],
         ),
       ),
     );
