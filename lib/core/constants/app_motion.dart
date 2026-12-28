@@ -12,9 +12,6 @@ abstract class AppMotion {
   /// Visibility and counter swaps.
   static const Duration quick = Duration(milliseconds: 200);
 
-  /// Expandable list / section transitions.
-  static const Duration expand = Duration(milliseconds: 220);
-
   /// Page and tab switching, plus the reverse page transition.
   static const Duration pageSwitch = Duration(milliseconds: 280);
 
@@ -33,21 +30,12 @@ abstract class AppMotion {
   /// Splash hold before navigating to the next route.
   static const Duration splashHold = Duration(seconds: 3);
 
-  /// Looping ambient motion such as the onboarding artwork float.
-  static const Duration ambientLoop = Duration(seconds: 3);
-
   // ---------- Curves ----------
   /// Primary ease for entering and state-changing animations.
   static const Curve standardCurve = Curves.easeOutCubic;
 
   /// Reverse ease for page transitions going back.
   static const Curve reverseCurve = Curves.easeInCubic;
-
-  /// Gentle symmetric ease for looping ambient motion.
-  static const Curve ambientCurve = Curves.easeInOut;
-
-  /// Progress / loading ease.
-  static const Curve progressCurve = Curves.easeInOutCubic;
 
   // ---------- Enter scale ranges ----------
   static const double overlayScaleStart = 0.96;

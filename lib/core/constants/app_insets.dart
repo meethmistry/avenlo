@@ -72,24 +72,6 @@ abstract class AppInsets {
     horizontal: AppSize.wp(AppDim.overlaySideInsetPercent),
     vertical: AppDim.l,
   );
-
-  /// Custom parameterized EdgeInsets.
-  static EdgeInsets custom({
-    double left = 0,
-    double top = 0,
-    double right = 0,
-    double bottom = 0,
-  }) {
-    return EdgeInsets.only(left: left, top: top, right: right, bottom: bottom);
-  }
-
-  /// Custom symmetric padding.
-  static EdgeInsets symmetric({double horizontal = 0, double vertical = 0}) {
-    return EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical);
-  }
-
-  /// Custom uniform padding.
-  static EdgeInsets all(double value) => EdgeInsets.all(value);
 }
 
 /// Spacing widgets.  Usage: AppGap.vM  (vertical 16) / AppGap.hS (horizontal 8)

@@ -41,9 +41,7 @@ abstract class AppDim {
   // Radius (fixed, no scaling needed)
   static const double rS = 8;
   static const double rM = 12;
-  static const double rAction = 14;
   static const double rL = 16;
-  static const double rTopCard = 20;
   static const double rXL = 24;
   static const double rFull = 999;
 

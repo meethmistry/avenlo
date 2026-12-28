@@ -1,7 +1,7 @@
 abstract class AppRoutes {
   static const splash = '/';
   static const onboarding = '/onboarding';
-  static const home = '/home'; // MainScreen: holds the 5 swipeable tabs
+  static const home = '/home'; // MainScreen: holds the 4 swipeable tabs
   static const settings = '/settings';
   static const notifications = '/notifications';
 

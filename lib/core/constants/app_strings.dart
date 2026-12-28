@@ -111,7 +111,6 @@ abstract class AppStrings {
   static const addWallet = 'Add wallet';
   static const walletActions = 'Wallet actions';
   static const editWallet = 'Edit wallet';
-  static const deleteWallet = 'Delete wallet';
   static const walletDetails = 'Wallet details';
   static const walletName = 'Wallet name';
   static const walletType = 'Wallet type';
@@ -164,7 +163,6 @@ abstract class AppStrings {
   static const overLimit = 'Over limit';
   static const creditCardPayment = 'Credit card payment';
   static const editCreditCardPayment = 'Edit credit card payment';
-  static const payCreditCardBill = 'Pay credit card bill';
   static const payBill = 'Pay Bill';
   static const transferIn = 'Transfer In';
   static const transferOut = 'Transfer Out';
@@ -177,7 +175,6 @@ abstract class AppStrings {
   static const insufficientSourceBalance =
       'Insufficient balance in the source wallet';
   static const currentBalance = 'Current balance';
-  static const balance = 'balance';
   static const financialSummary = 'Financial summary';
   static const moneyIn = 'Money in';
   static const moneyOut = 'Money out';
@@ -188,10 +185,6 @@ abstract class AppStrings {
   static const noActivityYet = 'No activity yet';
   static const readMore = 'Read more';
   static const showLess = 'Show less';
-  static const totalIncome = 'Total income';
-  static const totalExpenses = 'Total expenses';
-  static const incomingTransfers = 'Incoming transfers';
-  static const outgoingTransfers = 'Outgoing transfers';
   static const outstandingLiability = 'Outstanding liability';
   static const transactionHistory = 'Transaction history';
   static const viewAllTransactions = 'View all transactions';
@@ -296,10 +289,6 @@ abstract class AppStrings {
   static String limitAmount(String amount) => '${AppStrings.limit} $amount';
   static String availableCreditAmount(String amount) =>
       '${AppStrings.availableCredit}: $amount';
-  static String availableAmount(String amount) =>
-      '${AppStrings.available} $amount';
-  static String openingBalanceAmount(String amount) =>
-      '${AppStrings.openingBalance} $amount';
   static const categoryRequired = 'Please select a category';
   static const walletRequired = 'Please select a wallet';
   static const transferSameWallet = 'From and To wallets must be different';
