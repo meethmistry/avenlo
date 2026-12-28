@@ -1,7 +1,9 @@
 import 'package:avenlo/core/database/validation/iso_currency_codes.dart';
 
-/// Current SQLite schema version. Increment when adding a migration.
-const int databaseSchemaVersion = 3;
+/// Current SQLite schema version.
+///
+/// Until release, schema changes belong directly in this v1 schema.
+const int databaseSchemaVersion = 1;
 
 const String _uuidPattern = '????????-????-????-????-????????????';
 
@@ -51,6 +53,7 @@ final List<String> schemaStatementsV1 = <String>[
     icon TEXT,
     color TEXT,
     description TEXT,
+    credit_limit INTEGER NOT NULL DEFAULT 0 CHECK (credit_limit >= 0),
     include_in_total INTEGER NOT NULL DEFAULT 1
       CHECK (include_in_total IN (0, 1)),
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
@@ -70,6 +73,7 @@ final List<String> schemaStatementsV1 = <String>[
     type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
     icon TEXT,
     color TEXT,
+    description TEXT,
     parent_id TEXT REFERENCES categories(id) ON DELETE RESTRICT,
     is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
@@ -1037,6 +1041,7 @@ final List<String> schemaStatementsV1 = <String>[
     w.currency_code,
     w.include_in_total,
     w.is_active,
+    w.credit_limit,
     CASE WHEN w.type = 'credit_card' THEN 1 ELSE 0 END AS is_liability,
     CASE
       WHEN w.type <> 'credit_card' THEN
@@ -1055,7 +1060,18 @@ final List<String> schemaStatementsV1 = <String>[
         + COALESCE(tr.total_outgoing, 0)
         - COALESCE(tr.total_incoming, 0)
       ELSE NULL
-    END AS liability_balance
+    END AS liability_balance,
+    CASE
+      WHEN w.type = 'credit_card' THEN
+        w.credit_limit - (
+          w.opening_balance
+          + COALESCE(tx.total_expense, 0)
+          - COALESCE(tx.total_income, 0)
+          + COALESCE(tr.total_outgoing, 0)
+          - COALESCE(tr.total_incoming, 0)
+        )
+      ELSE NULL
+    END AS available_credit
   FROM wallets w
   LEFT JOIN (
     SELECT

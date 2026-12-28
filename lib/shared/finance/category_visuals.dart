@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:avenlo/core/theme/app_colors.dart';
+import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
@@ -34,3 +36,42 @@ const Map<String, IconData> categoryIconOptions = <String, IconData>{
 
 IconData categoryIconFor(Category category) =>
     categoryIconOptions[category.icon] ?? Icons.category_outlined;
+
+String categoryDefaultColorKey(CategoryType type) =>
+    type == CategoryType.income ? '#16A34A' : '#F59E0B';
+
+Color categoryColorFor(Category category, {bool isDark = false}) {
+  final parsed = parseWalletColor(category.color);
+  final key = parsed != null
+      ? colorToWalletHex(parsed)
+      : (category.color ?? categoryDefaultColorKey(category.type));
+  return themedWalletColor(key, isDark: isDark) ??
+      parseWalletColor(key) ??
+      AppColors.chartAt(category.type.index);
+}
+
+/// Header gradient for the category details card. Inactive categories use the
+/// shared grey inactive gradient.
+({Color start, Color end}) categoryGradientFor(
+  Category category, {
+  bool isDark = false,
+  bool inactive = false,
+}) {
+  if (inactive) {
+    return (
+      start: AppColors.inactiveWalletGradientStart,
+      end: AppColors.inactiveWalletGradientEnd,
+    );
+  }
+  final parsed = parseWalletColor(category.color);
+  final key = parsed != null
+      ? colorToWalletHex(parsed)
+      : (category.color ?? categoryDefaultColorKey(category.type));
+  final mapped = AppColors.walletGradients[key.toUpperCase()];
+  if (mapped != null) return mapped;
+  final base = categoryColorFor(category, isDark: isDark);
+  return (
+    start: base,
+    end: Color.lerp(base, AppColors.black, AppPalette.alphaGradientShade)!,
+  );
+}

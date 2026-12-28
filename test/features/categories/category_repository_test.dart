@@ -5,6 +5,7 @@ import 'package:avenlo/features/budgets/data/repositories/budget_repository.dart
 import 'package:avenlo/features/categories/data/constants/default_categories.dart';
 import 'package:avenlo/features/categories/data/models/category_exceptions.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
+import 'package:avenlo/features/categories/data/models/category_query.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
@@ -511,5 +512,203 @@ void main() {
       (cubit.state as CategoryError).message,
       CategoryStrings.cannotDeleteDefault,
     );
+  });
+
+  test('deactivating a parent hides active children without changing them', () async {
+    final parent = await categories.create(
+      Category(name: 'Pets', type: CategoryType.expense),
+    );
+    final child = await categories.create(
+      Category(
+        name: 'Grooming',
+        type: CategoryType.expense,
+        parentId: parent.id,
+      ),
+    );
+
+    await categories.setActive(parent.id, isActive: false);
+
+    final storedParent = await categories.getById(parent.id);
+    final storedChild = await categories.getById(child.id);
+    expect(storedParent?.isActive, isFalse);
+    expect(storedChild?.isActive, isTrue);
+
+    final activeExpense = await categories.getAll(type: CategoryType.expense);
+    expect(activeExpense.any((c) => c.id == parent.id), isFalse);
+    expect(activeExpense.any((c) => c.id == child.id), isFalse);
+    expect(
+      await categories.getAll(
+        type: CategoryType.expense,
+        parentId: parent.id,
+      ),
+      isEmpty,
+    );
+
+    final allExpense = await categories.getAll(
+      type: CategoryType.expense,
+      includeInactive: true,
+    );
+    expect(allExpense.any((c) => c.id == parent.id), isTrue);
+    expect(allExpense.any((c) => c.id == child.id), isTrue);
+
+    await categories.setActive(parent.id, isActive: true);
+    final restored = await categories.getAll(type: CategoryType.expense);
+    expect(restored.any((c) => c.id == parent.id), isTrue);
+    expect(restored.any((c) => c.id == child.id), isTrue);
+    expect((await categories.getById(child.id))?.isActive, isTrue);
+  });
+
+  test('getUsedCategoryIds covers transactions, recurring and budgets', () async {
+    final wallet = await createWallet();
+    final used = await categories.create(
+      Category(name: 'Used', type: CategoryType.expense),
+    );
+    await transactions.create(
+      TransactionRecord(
+        type: TransactionType.expense,
+        title: 'Item',
+        amount: 1000,
+        currencyCode: 'INR',
+        categoryId: used.id,
+        walletId: wallet.id,
+        paymentMethod: PaymentMethod.cash,
+        transactionDate: now,
+      ),
+    );
+    final recurringCategory = await categories.create(
+      Category(name: 'Streaming', type: CategoryType.expense),
+    );
+    await recurring.create(
+      RecurringTransaction(
+        type: TransactionRecurringType.expense,
+        title: 'Streaming',
+        amount: 999,
+        categoryId: recurringCategory.id,
+        walletId: wallet.id,
+        frequency: RecurringFrequency.monthly,
+        interval: 1,
+        startDate: now,
+        nextOccurrence: now,
+      ),
+    );
+    final budgetCategory = await categories.create(
+      Category(name: 'Gym', type: CategoryType.expense),
+    );
+    final budget = await budgets.create(
+      Budget(
+        name: 'Fitness',
+        amount: 5000,
+        currencyCode: 'INR',
+        periodType: BudgetPeriodType.monthly,
+        startDate: now - 1000,
+        endDate: now + 1000,
+      ),
+    );
+    await budgets.addCategory(
+      BudgetCategory(budgetId: budget.id, categoryId: budgetCategory.id),
+    );
+
+    final usedIds = await categories.getUsedCategoryIds();
+    expect(usedIds, containsAll([used.id, recurringCategory.id, budgetCategory.id]));
+    expect(usedIds, isNot(contains(DefaultCategories.salaryId)));
+  });
+
+  test('CategoryFilter applies type, search, status and source rules', () async {
+    final inactiveParent = await categories.create(
+      Category(name: 'Inactive Pets', type: CategoryType.expense),
+    );
+    final activeChild = await categories.create(
+      Category(
+        name: 'Grooming',
+        type: CategoryType.expense,
+        parentId: inactiveParent.id,
+      ),
+    );
+    await categories.setActive(inactiveParent.id, isActive: false);
+    final raw = await categories.getAll(includeInactive: true);
+
+    final expense = const CategoryFilter(
+      type: CategoryType.expense,
+    ).applyTree(raw);
+    expect(expense.every((tree) => tree.main.type == CategoryType.expense), isTrue);
+    expect(
+      expense.any((tree) => tree.main.id == inactiveParent.id),
+      isTrue,
+    );
+
+    final coffee = const CategoryFilter(
+      type: CategoryType.expense,
+      query: 'coffee',
+    ).applyTree(raw);
+    expect(coffee, hasLength(1));
+    expect(coffee.single.main.name, 'Food & Dining');
+    expect(coffee.single.children.map((c) => c.name), ['Coffee']);
+    expect(coffee.single.totalSubcategoryCount, 3);
+
+    final food = const CategoryFilter(
+      type: CategoryType.expense,
+      query: 'food',
+    ).applyTree(raw);
+    expect(food, hasLength(1));
+    expect(food.single.children, hasLength(3));
+
+    final activeOnly = const CategoryFilter(
+      type: CategoryType.expense,
+      status: CategoryStatusFilter.active,
+    ).applyTree(raw);
+    expect(
+      activeOnly.any((tree) => tree.main.id == inactiveParent.id),
+      isFalse,
+    );
+
+    final inactiveOnly = const CategoryFilter(
+      type: CategoryType.expense,
+      status: CategoryStatusFilter.inactive,
+    ).applyTree(raw);
+    final inactiveTree = inactiveOnly.firstWhere(
+      (tree) => tree.main.id == inactiveParent.id,
+    );
+    expect(
+      inactiveTree.children.map((c) => c.id),
+      contains(activeChild.id),
+    );
+
+    final customOnly = const CategoryFilter(
+      type: CategoryType.expense,
+      source: CategorySourceFilter.custom,
+    ).applyTree(raw);
+    expect(customOnly.every((tree) => !tree.main.isDefault), isTrue);
+    expect(customOnly.any((tree) => tree.main.id == inactiveParent.id), isTrue);
+
+    final defaultsOnly = const CategoryFilter(
+      source: CategorySourceFilter.defaultOnly,
+    ).applyTree(raw);
+    expect(defaultsOnly.every((tree) => tree.main.isDefault), isTrue);
+  });
+
+  test('CategoryCubit keeps filters local to its own instance', () async {
+    final listCubit = CategoryCubit(
+      categories,
+      initialFilter: const CategoryFilter(type: CategoryType.expense),
+    );
+    final formCubit = CategoryCubit(categories);
+    addTearDown(listCubit.close);
+    addTearDown(formCubit.close);
+
+    await listCubit.load(includeInactive: true);
+    await formCubit.load(includeInactive: true);
+
+    listCubit.setTypeFilter(CategoryType.income);
+    listCubit.setSearchQuery('salary');
+    listCubit.setStatusFilter(CategoryStatusFilter.inactive);
+
+    final listState = listCubit.state as CategoryLoaded;
+    expect(listState.visibleTrees, isEmpty);
+    expect(listState.filter.query, 'salary');
+
+    final formState = formCubit.state as CategoryLoaded;
+    expect(formState.filter.type, isNull);
+    expect(formState.filter.query, isEmpty);
+    expect(formState.categories, hasLength(24));
   });
 }

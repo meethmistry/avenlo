@@ -62,7 +62,7 @@ lib/
       database_migrations.dart
       schema/
         database_schema_v1.dart  # Tables, triggers, views
-        database_schema_v2.dart  # Credit limit + updated balance view
+        database_schema_v1.dart  # Complete v1 schema
       validation/iso_currency_codes.dart
     extensions/context_ext.dart
     finance/finance_math.dart # Integer-safe financial calculations

@@ -12,6 +12,12 @@ abstract class AppRoutes {
   static String walletEdit(String id) => '/wallets/$id/edit';
   static String walletTransactions(String id) => '/wallets/$id/transactions';
 
+  // Categories
+  static const categories = '/categories';
+  static const categoryNew = '/categories/new';
+  static String categoryDetails(String id) => '/categories/$id';
+  static String categoryEdit(String id) => '/categories/$id/edit';
+
   // Transactions
   static const transactionNew = '/transactions/new';
   static String transactionDetails(String id) => '/transactions/$id';

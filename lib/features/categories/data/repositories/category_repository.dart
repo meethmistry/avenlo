@@ -20,7 +20,17 @@ class CategoryRepository {
     final db = await _database.database;
     final conditions = <String>[];
     final args = <Object?>[];
-    if (!includeInactive) conditions.add('is_active = 1');
+    if (!includeInactive) {
+      conditions.add('is_active = 1');
+      // Children of an inactive parent stay active in storage but are hidden
+      // from active-only queries and pickers until the parent is reactivated.
+      conditions.add(
+        '(parent_id IS NULL OR EXISTS ('
+        'SELECT 1 FROM categories AS parent '
+        'WHERE parent.id = categories.parent_id AND parent.is_active = 1'
+        '))',
+      );
+    }
     if (type != null) {
       conditions.add('type = ?');
       args.add(type.dbValue);
@@ -144,6 +154,23 @@ class CategoryRepository {
     return _getUsageInfo(db, id);
   }
 
+  /// Category ids referenced by any transaction (including soft-deleted),
+  /// recurring transaction or budget.
+  Future<Set<String>> getUsedCategoryIds() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('''
+      SELECT category_id FROM transactions WHERE category_id IS NOT NULL
+      UNION
+      SELECT category_id FROM recurring_transactions
+        WHERE category_id IS NOT NULL
+      UNION
+      SELECT category_id FROM budget_categories WHERE category_id IS NOT NULL
+    ''');
+    return rows
+        .map((row) => row['category_id'] as String)
+        .toSet();
+  }
+
   Future<Category?> _findById(DatabaseExecutor db, String id) async {
     final rows = await db.query(
       'categories',
@@ -163,8 +190,17 @@ class CategoryRepository {
     if (name.isEmpty) {
       throw const CategoryValidationException(CategoryStrings.nameRequired);
     }
+    if (name.length > Category.maxNameLength) {
+      throw const CategoryValidationException(CategoryStrings.nameTooLong);
+    }
 
     final rawDescription = category.description?.trim();
+    if (rawDescription != null &&
+        rawDescription.length > Category.maxDescriptionLength) {
+      throw const CategoryValidationException(
+        CategoryStrings.descriptionTooLong,
+      );
+    }
     final description = (rawDescription == null || rawDescription.isEmpty)
         ? null
         : rawDescription;

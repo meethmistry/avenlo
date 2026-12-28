@@ -38,7 +38,7 @@ lib/                                  # 163 Dart files
 │   │   ├── database_migrations.dart  # Schema create/upgrade handling
 │   │   ├── schema/
 │   │   │   ├── database_schema_v1.dart  # Tables, triggers, views
-│   │   │   └── database_schema_v2.dart  # Credit limit + updated balance view
+│   │   │   └── database_schema_v1.dart  # Complete v1 schema
 │   │   └── validation/
 │   │       └── iso_currency_codes.dart
 │   ├── extensions/
@@ -225,7 +225,7 @@ features/<feature>/
     └── widgets/
 ```
 
-1. Add models and a SQLite-backed repository under `data/`. For schema changes, add a new versioned schema + migration and update `DatabaseMigrations` / `databaseSchemaVersion`, then add migration tests.
+1. Add models and a SQLite-backed repository under `data/`. Until release, put schema changes directly in `database_schema_v1.dart` (see `AGENTS.md`). After release, add a new versioned schema + migration and update `DatabaseMigrations` / `databaseSchemaVersion`, then add migration tests.
 2. Add `<Feature>Cubit` and immutable state under `presentation/cubit/`.
 3. Build pages/widgets under `presentation/`, reusing `core/widgets`, `shared/` widgets, and design tokens.
 4. Register the repository and (if global) the cubit in `app/app.dart`.

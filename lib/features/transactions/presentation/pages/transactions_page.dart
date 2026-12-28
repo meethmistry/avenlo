@@ -6,10 +6,13 @@ import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
+import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_page_app_bar.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
+import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_cubit.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_state.dart';
 import 'package:avenlo/shared/finance/wallet_activity.dart';
@@ -201,6 +204,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       appBar: const AppPageAppBar(
         title: AppStrings.transactions,
         icon: Icons.receipt_long_rounded,
+        actions: [_CategoriesTrigger()],
       ),
       body: BlocBuilder<WalletCubit, WalletState>(
         builder: (context, walletState) =>
@@ -295,6 +299,84 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     },
                   ),
             ),
+      ),
+    );
+  }
+}
+
+/// Soft app-bar button that opens the Categories management page. Mirrors the
+/// wallets tab currency selector pill.
+class _CategoriesTrigger extends StatelessWidget {
+  const _CategoriesTrigger();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      label: CategoryStrings.categories,
+      child: MediaQuery.withClampedTextScaling(
+        minScaleFactor: AppDim.textScaleCompactMin,
+        maxScaleFactor: AppDim.textScaleCompactMax,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const ValueKey('transactions-categories-button'),
+            onTap: () => context.push(AppRoutes.categories),
+            borderRadius: BorderRadius.circular(AppDim.rM),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: c.primaryContainer,
+                borderRadius: BorderRadius.circular(AppDim.rM),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: AppDim.mediumButtonHeight,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppDim.s,
+                    vertical: AppDim.xs,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: AppDim.mediumIconSize,
+                        height: AppDim.mediumIconSize,
+                        padding: AppInsets.allXS,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.primary,
+                          borderRadius: BorderRadius.circular(AppDim.rM),
+                        ),
+                        child: Icon(
+                          Icons.category_rounded,
+                          size: AppDim.smallIconSize,
+                          color: c.onPrimary,
+                        ),
+                      ),
+                      AppGap.hS,
+                      Text(
+                        CategoryStrings.categories,
+                        maxLines: 1,
+                        style: AppTextStyle.compactCaption.copyWith(
+                          color: c.onPrimaryContainer,
+                        ),
+                      ),
+                      AppGap.hXS,
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: AppDim.smallIconSize,
+                        color: c.iconBrand,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

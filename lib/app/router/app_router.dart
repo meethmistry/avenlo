@@ -1,6 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:avenlo/features/categories/data/models/category_model.dart';
+import 'package:avenlo/features/categories/presentation/pages/categories_page.dart';
+import 'package:avenlo/features/categories/presentation/pages/category_details_page.dart';
+import 'package:avenlo/features/categories/presentation/pages/category_form_page.dart';
 import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:avenlo/features/notifications/presentation/pages/notifications_page.dart';
@@ -99,6 +103,62 @@ abstract class AppRouter {
         pageBuilder: (_, s) => AppTransitions.slide(
           s,
           WalletDetailsPage(walletId: s.pathParameters['id']!),
+        ),
+      ),
+
+      // Categories. Static paths must be declared before dynamic ones.
+      GoRoute(
+        path: AppRoutes.categories,
+        pageBuilder: (_, s) {
+          final typeParam = s.uri.queryParameters['type'];
+          final initialType = typeParam == CategoryType.income.dbValue
+              ? CategoryType.income
+              : typeParam == CategoryType.expense.dbValue
+              ? CategoryType.expense
+              : null;
+          return AppTransitions.slide(
+            s,
+            CategoriesPage(initialType: initialType),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.categoryNew,
+        pageBuilder: (_, s) {
+          final params = s.uri.queryParameters;
+          final typeParam = params['type'];
+          final initialType = typeParam == CategoryType.income.dbValue
+              ? CategoryType.income
+              : CategoryType.expense;
+          final parentId = params['parentId'];
+          return AppTransitions.slide(
+            s,
+            CategoryFormPage(
+              initialType: initialType,
+              initialParentId: parentId,
+              lockType: params['lockType'] == 'true' || parentId != null,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/categories/:id/edit',
+        pageBuilder: (_, s) {
+          final extra = s.extra;
+          return AppTransitions.slide(
+            s,
+            CategoryFormPage(
+              categoryId: s.pathParameters['id'],
+              initialCategory: extra is Category ? extra : null,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/categories/:id',
+        pageBuilder: (_, s) => AppTransitions.slide(
+          s,
+          CategoryDetailsPage(categoryId: s.pathParameters['id']!),
         ),
       ),
 
