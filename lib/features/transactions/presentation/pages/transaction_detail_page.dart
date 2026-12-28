@@ -26,6 +26,7 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
+import 'package:avenlo/shared/finance/payment_method_label.dart';
 
 class TransactionDetailPage extends StatefulWidget {
   const TransactionDetailPage({super.key, required this.transactionId});
@@ -132,16 +133,6 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     setState(() => _deleting = false);
     AppSnackBar.show(context, message, isError: true);
   }
-
-  String _paymentMethodLabel(PaymentMethod method) => switch (method) {
-    PaymentMethod.cash => AppStrings.cash,
-    PaymentMethod.upi => AppStrings.upi,
-    PaymentMethod.bankTransfer => AppStrings.bankTransfer,
-    PaymentMethod.debitCard => AppStrings.debitCard,
-    PaymentMethod.creditCard => AppStrings.creditCard,
-    PaymentMethod.netBanking => AppStrings.netBanking,
-    PaymentMethod.other => AppStrings.other,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +246,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,
                         label: AppStrings.paymentMethod,
-                        value: _paymentMethodLabel(record.paymentMethod),
+                        value: paymentMethodLabel(record.paymentMethod),
                       ),
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,

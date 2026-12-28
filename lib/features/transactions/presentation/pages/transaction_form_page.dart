@@ -35,6 +35,7 @@ import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
+import 'package:avenlo/shared/finance/payment_method_label.dart';
 
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({
@@ -393,16 +394,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     }
   }
 
-  String _paymentMethodLabel(PaymentMethod method) => switch (method) {
-    PaymentMethod.cash => AppStrings.cash,
-    PaymentMethod.upi => AppStrings.upi,
-    PaymentMethod.bankTransfer => AppStrings.bankTransfer,
-    PaymentMethod.debitCard => AppStrings.debitCard,
-    PaymentMethod.creditCard => AppStrings.creditCard,
-    PaymentMethod.netBanking => AppStrings.netBanking,
-    PaymentMethod.other => AppStrings.other,
-  };
-
   Widget _creditCardSummary(
     BuildContext context,
     Wallet wallet,
@@ -745,7 +736,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                           value: _paymentMethod,
                           items: {
                             for (final method in PaymentMethod.values)
-                              method: _paymentMethodLabel(method),
+                              method: paymentMethodLabel(method),
                           },
                           onChanged: (value) {
                             if (value != null) {
