@@ -103,5 +103,7 @@ abstract class AppStrings {
 
   static const date = 'Date';
 
+  static const time = 'Time';
+
   static const notes = 'Notes';
 }

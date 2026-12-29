@@ -15,6 +15,7 @@ import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_snack_bar.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
+import 'package:avenlo/core/widgets/app_time_picker_field.dart';
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
@@ -24,6 +25,7 @@ import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
 import '../../data/models/transfer_model.dart';
+import '../../domain/transfer_date_time_validator.dart';
 import '../cubit/transfer_cubit.dart';
 import '../cubit/transfer_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
@@ -95,6 +97,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
   String? _amountError;
   String? _fromError;
   String? _toError;
+  String? _dateError;
+  String? _timeError;
   String? _noteError;
   String? _generalError;
   _CurrencyClearNotice? _currencyNotice;
@@ -324,6 +328,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
     setState(() {
       _fromWalletId = wallet.id;
       _fromError = null;
+      _dateError = null;
+      _timeError = null;
       _generalError = null;
       if (clearsTo) {
         _toWalletId = null;
@@ -391,6 +397,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
     setState(() {
       _toWalletId = wallet.id;
       _toError = null;
+      _dateError = null;
+      _timeError = null;
       _generalError = null;
       if (clearsFrom) {
         _fromWalletId = null;
@@ -421,6 +429,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
       _toWalletId = notice.previousToId;
       _fromError = null;
       _toError = null;
+      _dateError = null;
+      _timeError = null;
       _generalError = null;
       _currencyNotice = null;
     });
@@ -492,12 +502,38 @@ class _TransferFormPageState extends State<TransferFormPage> {
     _applyToSelection(id);
   }
 
+  DateTime _walletCreationDay(Wallet wallet) => AppDateBounds.startOfDay(
+    DateTime.fromMillisecondsSinceEpoch(wallet.createdAt),
+  );
+
+  DateTime? _walletCreatedAt(Wallet? wallet) => wallet == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(wallet.createdAt);
+
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final walletState = context.read<WalletCubit>().state;
+    final lastDate = AppDateBounds.startOfDay(now);
+    var firstDate = AppDateBounds.startOfDay(AppDateBounds.earliest);
+    for (final wallet in [
+      _walletById(walletState, _fromWalletId),
+      _walletById(walletState, _toWalletId),
+    ]) {
+      if (wallet == null) continue;
+      final createdDay = _walletCreationDay(wallet);
+      if (createdDay.isAfter(firstDate)) firstDate = createdDay;
+    }
+    if (firstDate.isAfter(lastDate)) firstDate = lastDate;
+
+    var initialDate = AppDateBounds.startOfDay(_date);
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+    if (initialDate.isAfter(lastDate)) initialDate = lastDate;
+
     final picked = await showAppDatePicker(
       context,
-      initialDate: _date,
-      firstDate: AppDateBounds.earliest,
-      lastDate: AppDateBounds.fixedLatest,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -508,7 +544,145 @@ class _TransferFormPageState extends State<TransferFormPage> {
         _date.hour,
         _date.minute,
       );
+      _dateError = null;
     });
+    await _pickTime(fallbackToNowOnCancel: true);
+  }
+
+  Future<void> _pickTime({bool fallbackToNowOnCancel = false}) async {
+    final picked = await showAppTimePicker(
+      context,
+      initialTime: TimeOfDay.fromDateTime(_date),
+    );
+    if (!mounted) return;
+    final walletState = context.read<WalletCubit>().state;
+    final from = _walletById(walletState, _fromWalletId);
+    final to = _walletById(walletState, _toWalletId);
+    if (picked == null) {
+      if (!fallbackToNowOnCancel) return;
+      final now = DateTime.now();
+      final issue = TransferDateTimeValidator.timeIssue(
+        date: _date,
+        hour: now.hour,
+        minute: now.minute,
+        fromWalletCreatedAt: _walletCreatedAt(from),
+        toWalletCreatedAt: _walletCreatedAt(to),
+        now: now,
+      );
+      setState(() {
+        _date = DateTime(
+          _date.year,
+          _date.month,
+          _date.day,
+          now.hour,
+          now.minute,
+        );
+        _timeError = _timeErrorMessage(
+          issue,
+          fromWalletCreatedAt: _walletCreatedAt(from),
+          toWalletCreatedAt: _walletCreatedAt(to),
+          now: now,
+        );
+      });
+      return;
+    }
+    final now = DateTime.now();
+    final issue = TransferDateTimeValidator.timeIssue(
+      date: _date,
+      hour: picked.hour,
+      minute: picked.minute,
+      fromWalletCreatedAt: _walletCreatedAt(from),
+      toWalletCreatedAt: _walletCreatedAt(to),
+      now: now,
+    );
+    setState(() {
+      _date = DateTime(
+        _date.year,
+        _date.month,
+        _date.day,
+        picked.hour,
+        picked.minute,
+      );
+      _timeError = _timeErrorMessage(
+        issue,
+        fromWalletCreatedAt: _walletCreatedAt(from),
+        toWalletCreatedAt: _walletCreatedAt(to),
+        now: now,
+      );
+    });
+  }
+
+  String? _dateErrorMessage(TransferDateIssue? issue) => switch (issue) {
+    null => null,
+    TransferDateIssue.missing => TransferStrings.dateRequired,
+    TransferDateIssue.inFuture => TransferStrings.dateInFuture,
+    TransferDateIssue.beforeFromWalletCreation =>
+      TransferStrings.dateBeforeFromWalletCreation,
+    TransferDateIssue.beforeToWalletCreation =>
+      TransferStrings.dateBeforeToWalletCreation,
+  };
+
+  String? _timeErrorMessage(
+    TransferTimeIssue? issue, {
+    DateTime? fromWalletCreatedAt,
+    DateTime? toWalletCreatedAt,
+    DateTime? now,
+  }) {
+    if (issue == null) return null;
+    switch (issue) {
+      case TransferTimeIssue.missing:
+        return TransferStrings.timeRequired;
+      case TransferTimeIssue.invalid:
+        return TransferStrings.timeInvalid;
+      case TransferTimeIssue.inFuture:
+      case TransferTimeIssue.beforeFromWalletCreation:
+      case TransferTimeIssue.beforeToWalletCreation:
+        return _timeRangeMessage(
+          fromWalletCreatedAt: fromWalletCreatedAt,
+          toWalletCreatedAt: toWalletCreatedAt,
+          now: now ?? DateTime.now(),
+        );
+    }
+  }
+
+  String _timeRangeMessage({
+    DateTime? fromWalletCreatedAt,
+    DateTime? toWalletCreatedAt,
+    required DateTime now,
+  }) {
+    final dateDay = DateTime(_date.year, _date.month, _date.day);
+    final today = DateTime(now.year, now.month, now.day);
+    int? lowerMinutes;
+    for (final createdAt in [fromWalletCreatedAt, toWalletCreatedAt]) {
+      if (createdAt == null) continue;
+      final createdDay = DateTime(
+        createdAt.year,
+        createdAt.month,
+        createdAt.day,
+      );
+      if (createdDay != dateDay) continue;
+      final minutes = createdAt.hour * 60 + createdAt.minute;
+      if (lowerMinutes == null || minutes > lowerMinutes) {
+        lowerMinutes = minutes;
+      }
+    }
+    final int? upperMinutes = dateDay == today
+        ? now.hour * 60 + now.minute
+        : null;
+    String format(int minutes) =>
+        AppDateFormats.time(DateTime(2000, 1, 1, minutes ~/ 60, minutes % 60));
+    if (lowerMinutes != null && upperMinutes != null) {
+      final start = format(lowerMinutes);
+      if (lowerMinutes == upperMinutes) return TransferStrings.timeExact(start);
+      return TransferStrings.timeRange(start, format(upperMinutes));
+    }
+    if (lowerMinutes != null) {
+      return TransferStrings.timeFrom(format(lowerMinutes));
+    }
+    if (upperMinutes != null) {
+      return TransferStrings.timeUntil(format(upperMinutes));
+    }
+    return TransferStrings.timeInvalid;
   }
 
   Future<void> _save() async {
@@ -555,6 +729,30 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (note.length > TransferRecord.maxNoteLength) {
       noteError = AppStrings.notesTooLong;
     }
+    final now = DateTime.now();
+    final fromWalletCreatedAt = _walletCreatedAt(from);
+    final toWalletCreatedAt = _walletCreatedAt(to);
+    final dateError = _dateErrorMessage(
+      TransferDateTimeValidator.dateIssue(
+        date: _date,
+        fromWalletCreatedAt: fromWalletCreatedAt,
+        toWalletCreatedAt: toWalletCreatedAt,
+        now: now,
+      ),
+    );
+    final timeError = _timeErrorMessage(
+      TransferDateTimeValidator.timeIssue(
+        date: _date,
+        hour: _date.hour,
+        minute: _date.minute,
+        fromWalletCreatedAt: fromWalletCreatedAt,
+        toWalletCreatedAt: toWalletCreatedAt,
+        now: now,
+      ),
+      fromWalletCreatedAt: fromWalletCreatedAt,
+      toWalletCreatedAt: toWalletCreatedAt,
+      now: now,
+    );
     if (fromError == null &&
         toError == null &&
         amountError == null &&
@@ -593,12 +791,16 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (fromError != null ||
         toError != null ||
         amountError != null ||
-        noteError != null) {
+        noteError != null ||
+        dateError != null ||
+        timeError != null) {
       setState(() {
         _fromError = fromError;
         _toError = toError;
         _amountError = amountError;
         _noteError = noteError;
+        _dateError = dateError;
+        _timeError = timeError;
         _generalError = null;
       });
       return;
@@ -625,6 +827,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
       _fromError = null;
       _toError = null;
       _noteError = null;
+      _dateError = null;
+      _timeError = null;
       _generalError = null;
     });
 
@@ -789,18 +993,39 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       },
                     ),
                     AppGap.vM,
-                    AppSelectField(
-                      label: AppStrings.date,
-                      onTap: _pickDate,
-                      trailing: Icon(
-                        Icons.calendar_today_outlined,
-                        size: AppDim.smallIconSize,
-                        color: c.textSecondary,
-                      ),
-                      child: Text(
-                        AppDateFormats.dateTime(_date),
-                        style: context.text.bodyMedium,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: AppSelectField(
+                            key: const ValueKey('transfer-date-selector'),
+                            label: AppStrings.date,
+                            onTap: _pickDate,
+                            errorText: _dateError,
+                            trailing: Icon(
+                              Icons.calendar_today_outlined,
+                              size: AppDim.smallIconSize,
+                              color: c.textSecondary,
+                            ),
+                            child: Text(
+                              AppDateFormats.date(_date),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.bodyMedium,
+                            ),
+                          ),
+                        ),
+                        AppGap.hS,
+                        Expanded(
+                          child: AppTimePickerField(
+                            key: const ValueKey('transfer-time-selector'),
+                            label: AppStrings.time,
+                            value: _date,
+                            onTap: _pickTime,
+                            errorText: _timeError,
+                          ),
+                        ),
+                      ],
                     ),
                     AppGap.vM,
                     AppTextField(

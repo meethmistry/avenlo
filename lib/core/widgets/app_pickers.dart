@@ -50,6 +50,35 @@ Future<DateTime?> showAppDatePicker(
   );
 }
 
+/// Centralized Material time picker with the app's dialog styling.
+Future<TimeOfDay?> showAppTimePicker(
+  BuildContext context, {
+  required TimeOfDay initialTime,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  TimePickerEntryMode initialEntryMode = TimePickerEntryMode.dial,
+}) {
+  return showTimePicker(
+    context: context,
+    initialTime: initialTime,
+    helpText: helpText,
+    cancelText: cancelText,
+    confirmText: confirmText,
+    initialEntryMode: initialEntryMode,
+    builder: (context, child) => Theme(
+      data: Theme.of(context).copyWith(
+        dialogTheme: Theme.of(context).dialogTheme.copyWith(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDim.rM),
+          ),
+        ),
+      ),
+      child: child!,
+    ),
+  );
+}
+
 /// Centralized Material date-range picker with the app's dialog styling.
 Future<DateTimeRange?> showAppDateRangePicker(
   BuildContext context, {

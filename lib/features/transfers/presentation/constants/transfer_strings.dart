@@ -17,6 +17,28 @@ abstract class TransferStrings {
   static const deleteTransferBody =
       'This transfer will be removed and both wallet balances will be recalculated.';
 
+  static const dateRequired = 'Please select a date';
+
+  static const dateInFuture = 'Transfer date cannot be in the future';
+
+  static const dateBeforeFromWalletCreation =
+      'Date cannot be before the From wallet creation date';
+
+  static const dateBeforeToWalletCreation =
+      'Date cannot be before the To wallet creation date';
+
+  static const timeRequired = 'Please select a time';
+
+  static const timeInvalid = 'Select a valid time';
+
+  static String timeRange(String start, String end) => 'Use $start–$end';
+
+  static String timeFrom(String start) => 'Use $start or later';
+
+  static String timeUntil(String end) => 'Use by $end';
+
+  static String timeExact(String time) => 'Use $time';
+
   static const transferSameWallet = 'From and To wallets must be different';
 
   static const transferCurrencyMismatch =
