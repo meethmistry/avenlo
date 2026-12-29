@@ -4,8 +4,11 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_colors.dart';
+import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
@@ -17,6 +20,7 @@ class WalletQuickActions extends StatelessWidget {
     super.key,
     required this.wallet,
     required this.walletColor,
+    required this.balance,
     required this.canPayBill,
     required this.onActivate,
     required this.onAction,
@@ -24,6 +28,7 @@ class WalletQuickActions extends StatelessWidget {
 
   final Wallet wallet;
   final Color walletColor;
+  final int balance;
   final bool canPayBill;
   final VoidCallback onActivate;
   final ValueChanged<WalletQuickAction> onAction;
@@ -68,45 +73,111 @@ class WalletQuickActions extends StatelessWidget {
       ),
     ];
 
-    return Row(
+    final hasBalance = balance > 0;
+    final actions = Row(
       key: const ValueKey('wallet-quick-actions'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final item in items)
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppButton.iconOnly(
-                  key: _actionKey(item.action),
-                  icon: item.icon,
-                  tooltip: item.label,
-                  height: AppDim.walletActionCircleSize,
-                  iconSize: AppDim.compactIconSize,
-                  radius: AppDim.rFull,
-                  backgroundColor: c.gradientActionBackground,
-                  foregroundColor: walletColor,
-                  disabledBackgroundColor: c.gradientActionMutedBackground,
-                  disabledForegroundColor: c.gradientActionDisabledForeground,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onPressed: () => onAction(item.action),
-                ),
-                AppGap.vXS15,
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
+            child: _buildAction(
+              context: context,
+              action: item.action,
+              label: item.label,
+              icon: item.icon,
+              enabled:
+                  hasBalance ||
+                  (item.action != WalletQuickAction.expense &&
+                      item.action != WalletQuickAction.transferOut),
+            ),
+          ),
+      ],
+    );
+    if (hasBalance) return actions;
+
+    final balanceText = formatWalletDetailAmount(wallet, balance);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        actions,
+        SizedBox(height: AppDim.spacing12),
+        Container(
+          key: const ValueKey('wallet-zero-balance-hint'),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDim.spacing12,
+            vertical: AppDim.spacing10,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.black.withValues(
+              alpha: AppPalette.alphaGradientInfoBackground,
+            ),
+            borderRadius: BorderRadius.circular(AppDim.rS),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: AppDim.smallIconSize,
+                color: c.onGradient,
+              ),
+              AppGap.hS,
+              Expanded(
+                child: Text(
+                  WalletStrings.zeroBalanceHint(balanceText),
                   style: AppTextStyle.xxs.copyWith(
-                    fontSize: AppTextStyle.fontSizeMicro,
-                    color: c.gradientActionForeground,
-                    fontWeight: AppTextStyle.weightSemiBold,
+                    color: c.onGradient,
+                    fontWeight: AppTextStyle.weightMedium,
                     height: AppTextStyle.lineHeightCompact,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAction({
+    required BuildContext context,
+    required WalletQuickAction action,
+    required String label,
+    required IconData icon,
+    required bool enabled,
+  }) {
+    final c = context.colors;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppButton.iconOnly(
+          key: _actionKey(action),
+          icon: icon,
+          tooltip: label,
+          height: AppDim.walletActionCircleSize,
+          iconSize: AppDim.compactIconSize,
+          radius: AppDim.rFull,
+          backgroundColor: c.gradientActionBackground,
+          foregroundColor: walletColor,
+          disabledBackgroundColor: c.gradientActionMutedBackground,
+          disabledForegroundColor: c.gradientActionDisabledForeground,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          onPressed: enabled ? () => onAction(action) : null,
+        ),
+        AppGap.vXS15,
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppTextStyle.xxs.copyWith(
+            fontSize: AppTextStyle.fontSizeMicro,
+            color: enabled
+                ? c.gradientActionForeground
+                : c.gradientActionDisabledForeground,
+            fontWeight: AppTextStyle.weightSemiBold,
+            height: AppTextStyle.lineHeightCompact,
+          ),
+        ),
       ],
     );
   }

@@ -442,6 +442,13 @@ class _TransferFormPageState extends State<TransferFormPage> {
     final from = _walletById(state, _fromWalletId);
     final to = _walletById(state, _toWalletId);
     final lockedTo = _isToLocked ? to : null;
+    final existing = _existing;
+    final existingAmount = existing != null && !existing.isDeleted
+        ? existing.amount
+        : 0;
+    final existingFromWalletId = existing != null && !existing.isDeleted
+        ? existing.fromWalletId
+        : null;
     final id = await pickWallet(
       context,
       title: FinanceStrings.fromWallet,
@@ -457,6 +464,12 @@ class _TransferFormPageState extends State<TransferFormPage> {
       requireAlternative: true,
       // V1 blocks credit-card-source transfers entirely.
       walletFilter: (wallet) => !wallet.type.isLiability,
+      walletUnavailable: (wallet, balance) {
+        var available = balance?.balance ?? 0;
+        if (wallet.id == existingFromWalletId) available += existingAmount;
+        return available <= 0;
+      },
+      unavailableSectionLabel: FinanceStrings.noBalance,
     );
     if (id == null || !mounted) return;
     _applyFromSelection(id);

@@ -67,6 +67,9 @@ abstract class WalletStrings {
 
   static const balanceLabel = 'Balance';
 
+  static String zeroBalanceHint(String amount) =>
+      'Balance is $amount. Add money to spend or transfer.';
+
   static const available = 'Available';
 
   static const payBill = 'Pay Bill';

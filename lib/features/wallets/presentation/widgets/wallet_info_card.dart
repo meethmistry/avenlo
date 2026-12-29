@@ -110,6 +110,7 @@ class WalletInfoCardState extends State<WalletInfoCard> {
                       WalletQuickActions(
                         wallet: wallet,
                         walletColor: gradient.start,
+                        balance: balance.balance,
                         canPayBill: widget.canPayBill,
                         onActivate: widget.onActivate,
                         onAction: widget.onAction,

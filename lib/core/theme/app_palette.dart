@@ -222,6 +222,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const double alphaWalletHeaderCircle = 0.08;
   static const double alphaGradientActionMuted = 0.20;
   static const double alphaGradientActionDisabledContent = 0.50;
+  static const double alphaGradientInfoBackground = 0.18;
 
   /// Muted foreground text over gradient surfaces.
   static const double alphaOnGradientMuted = 0.82;

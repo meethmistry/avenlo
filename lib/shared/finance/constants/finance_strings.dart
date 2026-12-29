@@ -60,6 +60,8 @@ abstract class FinanceStrings {
 
   static const noOutstanding = 'No outstanding';
 
+  static const noBalance = 'No balance';
+
   static const noWalletsTitle = 'No wallets yet';
 
   static const noWalletsMessage =

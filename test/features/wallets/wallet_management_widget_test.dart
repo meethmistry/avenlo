@@ -167,10 +167,7 @@ void main() {
   }
 
   Future<Category> createCategory(String name, CategoryType type) async {
-    final existing = await categories.getAll(
-      type: type,
-      includeInactive: true,
-    );
+    final existing = await categories.getAll(type: type, includeInactive: true);
     for (final category in existing) {
       if (category.parentId == null &&
           category.name.toLowerCase() == name.toLowerCase()) {
@@ -2245,6 +2242,90 @@ void main() {
   );
 
   testWidgets(
+    'wallet details zero balance disables outflow actions and shows hint',
+    (tester) async {
+      final wallet = await createWallet(
+        name: 'Empty Bank',
+        type: WalletType.bank,
+        openingBalance: 0,
+      );
+      await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
+
+      final header = find.byKey(const ValueKey('wallet-details-header'));
+      Finder action(String name) => find.descendant(
+        of: header,
+        matching: find.byKey(ValueKey('wallet-quick-action-$name')),
+      );
+      final income = tester.widget<AppButton>(action('income'));
+      final expense = tester.widget<AppButton>(action('expense'));
+      final transferIn = tester.widget<AppButton>(action('transferIn'));
+      final transferOut = tester.widget<AppButton>(action('transferOut'));
+
+      expect(income.onPressed, isNotNull);
+      expect(transferIn.onPressed, isNotNull);
+      expect(expense.onPressed, isNull);
+      expect(transferOut.onPressed, isNull);
+      expect(
+        expense.disabledBackgroundColor,
+        AppPalette.light.gradientActionMutedBackground,
+      );
+      expect(
+        expense.disabledForegroundColor,
+        AppPalette.light.gradientActionDisabledForeground,
+      );
+      expect(
+        transferOut.disabledBackgroundColor,
+        AppPalette.light.gradientActionMutedBackground,
+      );
+      expect(
+        transferOut.disabledForegroundColor,
+        AppPalette.light.gradientActionDisabledForeground,
+      );
+
+      final expenseLabel = tester.widget<Text>(
+        find.descendant(of: header, matching: find.text(AppStrings.expense)),
+      );
+      final transferInLabel = tester.widget<Text>(
+        find.descendant(
+          of: header,
+          matching: find.text(WalletStrings.transferIn),
+        ),
+      );
+      expect(
+        expenseLabel.style?.color,
+        AppPalette.light.gradientActionDisabledForeground,
+      );
+      expect(transferInLabel.style?.color, AppPalette.light.onGradient);
+
+      final hint = find.byKey(const ValueKey('wallet-zero-balance-hint'));
+      expect(hint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.text(WalletStrings.zeroBalanceHint('₹0')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.byIcon(Icons.info_outline_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: hint, matching: find.byIcon(Icons.lock_rounded)),
+        findsNothing,
+      );
+
+      await tester.tap(action('expense'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionFormPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'wallet details inactive quick actions show full-width activate button',
     (tester) async {
       final wallet = await createWallet(
@@ -3080,6 +3161,50 @@ void main() {
     expect((await wallets.getBalance(cash.id))?.balance, 99000);
     expect((await wallets.getBalance(bank.id))?.balance, 51000);
   });
+
+  testWidgets(
+    'transfer From picker shows zero balance wallets as unselectable',
+    (tester) async {
+      await createWallet(name: 'Empty', openingBalance: 0);
+      await createWallet(name: 'Funded', openingBalance: 10000);
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, AppRoutes.transferNew);
+
+      final fromSelector = find.byKey(const ValueKey('transfer-from-selector'));
+      await tapVisible(tester, fromSelector);
+      final sheet = find.byType(BottomSheet);
+      Finder inSheet(String text) =>
+          find.descendant(of: sheet, matching: find.text(text));
+
+      expect(inSheet('Empty'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('wallet-picker-unavailable-section')),
+        findsOneWidget,
+      );
+      expect(inSheet(FinanceStrings.noBalance.toUpperCase()), findsOneWidget);
+      final emptyTile = find.ancestor(
+        of: inSheet('Empty'),
+        matching: find.byType(WalletOptionTile),
+      );
+      expect(tester.widget<WalletOptionTile>(emptyTile).enabled, isFalse);
+
+      await tester.tap(inSheet('Empty'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        find.descendant(of: fromSelector, matching: find.text('Empty')),
+        findsNothing,
+      );
+
+      await tapVisible(tester, inSheet('Funded'));
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        find.descendant(of: fromSelector, matching: find.text('Funded')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets(
     'transfer picker searches and To-first flow filters compatible wallets',
