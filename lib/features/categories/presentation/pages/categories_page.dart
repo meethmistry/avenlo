@@ -9,6 +9,7 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
+import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_overlay.dart';
 import 'package:avenlo/core/widgets/app_search_filter_bar.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
@@ -172,15 +173,19 @@ class _CategoriesPageState extends State<CategoriesPage>
     return BlocProvider<CategoryCubit>.value(
       value: _cubit,
       child: Scaffold(
-        appBar: AppBar(title: const Text(CategoryStrings.categories)),
-        bottomNavigationBar: SafeArea(
-          minimum: EdgeInsets.fromLTRB(AppDim.m, AppDim.xs, AppDim.m, AppDim.m),
-          child: AppButton.filled(
-            key: const ValueKey('category-add-button'),
-            label: CategoryStrings.addCategory,
-            icon: Icons.add_rounded,
-            onPressed: _openAddCategory,
-          ),
+        appBar: AppBar(
+          title: const Text(CategoryStrings.categories),
+          actions: [
+            Padding(
+              padding: EdgeInsets.only(right: AppDim.m),
+              child: Center(
+                child: _AddCategoryButton(
+                  key: const ValueKey('category-add-button'),
+                  onPressed: _openAddCategory,
+                ),
+              ),
+            ),
+          ],
         ),
         body: BlocBuilder<CategoryCubit, CategoryState>(
           builder: (context, state) {
@@ -209,14 +214,28 @@ class _CategoriesPageState extends State<CategoriesPage>
 
   Widget _buildLoaded(BuildContext context, CategoryLoaded state) {
     final filter = state.filter;
+    final tabCounts = <CategoryType, int>{
+      for (final type in _tabs)
+        type: state.categories
+            .where((category) => category.type == type)
+            .length,
+    };
     return Column(
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(AppDim.m, AppDim.s, AppDim.m, 0),
-          child: _CategoryTypeTabBar(controller: _tabController),
+          child: _CategoryTypeTabBar(
+            controller: _tabController,
+            counts: tabCounts,
+          ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(AppDim.m, AppDim.m, AppDim.m, 0),
+          padding: EdgeInsets.fromLTRB(
+            AppDim.m,
+            AppDim.cardGap,
+            AppDim.m,
+            AppDim.cardGap,
+          ),
           child: AppSearchFilterBar(
             controller: _searchController,
             hintText: CategoryStrings.searchCategoriesHint,
@@ -268,10 +287,14 @@ class _CategoriesPageState extends State<CategoriesPage>
 
     return ListView(
       key: ValueKey('category-list-$keySuffix'),
-      clipBehavior: Clip.none,
       physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: AppInsets.allM,
+      padding: EdgeInsets.fromLTRB(
+        AppDim.m,
+        0,
+        AppDim.m,
+        AppInsets.bottomSafe(context),
+      ),
       children: [
         if (trees.isEmpty)
           Padding(
@@ -334,49 +357,129 @@ class _CategoriesPageState extends State<CategoriesPage>
 }
 
 class _CategoryTypeTabBar extends StatelessWidget {
-  const _CategoryTypeTabBar({required this.controller});
+  const _CategoryTypeTabBar({required this.controller, required this.counts});
 
   final TabController controller;
+  final Map<CategoryType, int> counts;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final labelStyle = AppTextStyle.buttonLabel;
-    return Container(
-      height: AppDim.mediumButtonHeight + AppDim.xs * 2,
-      padding: EdgeInsets.all(AppDim.xs),
-      decoration: BoxDecoration(
+    final selectedLabelStyle = AppTextStyle.fieldLabel;
+    final unselectedLabelStyle = AppTextStyle.fieldLabel.copyWith(
+      fontWeight: AppTextStyle.weightMedium,
+    );
+    return SizedBox(
+      width: double.infinity,
+      height: AppDim.smallButtonHeight + AppDim.xs * 2,
+      child: AppCard(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppDim.rM),
-        border: Border.all(color: c.border, width: AppDim.borderWidth),
-      ),
-      child: TabBar(
-        key: const ValueKey('category-type-tab-bar'),
-        controller: controller,
-        dividerColor: c.transparent,
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          color: c.primary,
-          borderRadius: BorderRadius.circular(AppDim.rS),
+        boxShadow: c.walletCardShadow,
+        padding: EdgeInsets.all(AppDim.xs),
+        child: TabBar(
+          key: const ValueKey('category-type-tab-bar'),
+          controller: controller,
+          dividerColor: c.transparent,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [c.gradientStart, c.gradientEnd],
+            ),
+            borderRadius: BorderRadius.circular(AppDim.rS),
+          ),
+          labelColor: c.onPrimary,
+          unselectedLabelColor: c.textSecondary,
+          labelStyle: selectedLabelStyle,
+          unselectedLabelStyle: unselectedLabelStyle,
+          labelPadding: EdgeInsets.zero,
+          splashBorderRadius: BorderRadius.circular(AppDim.rS),
+          tabs: [
+            for (final type in const [
+              CategoryType.expense,
+              CategoryType.income,
+            ])
+              Tab(
+                key: ValueKey('category-type-tab-${type.dbValue}'),
+                height: AppDim.smallButtonHeight,
+                child: _CategoryTabContent(
+                  icon: type == CategoryType.expense
+                      ? Icons.north_east_rounded
+                      : Icons.south_west_rounded,
+                  label: CategoryStrings.typeTabLabel(
+                    type == CategoryType.expense
+                        ? AppStrings.expense
+                        : AppStrings.income,
+                    counts[type] ?? 0,
+                  ),
+                ),
+              ),
+          ],
         ),
-        labelColor: c.onPrimary,
-        unselectedLabelColor: c.textSecondary,
-        labelStyle: labelStyle,
-        unselectedLabelStyle: labelStyle,
-        labelPadding: EdgeInsets.zero,
-        splashBorderRadius: BorderRadius.circular(AppDim.rS),
-        tabs: [
-          Tab(
-            key: ValueKey('category-type-tab-expense'),
-            height: AppDim.mediumButtonHeight,
-            text: AppStrings.expense,
-          ),
-          Tab(
-            key: ValueKey('category-type-tab-income'),
-            height: AppDim.mediumButtonHeight,
-            text: AppStrings.income,
-          ),
+      ),
+    );
+  }
+}
+
+class _CategoryTabContent extends StatelessWidget {
+  const _CategoryTabContent({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: AppDim.smallIconSize),
+          AppGap.hXS15,
+          Text(label, maxLines: 1, softWrap: false),
         ],
+      ),
+    );
+  }
+}
+
+class _AddCategoryButton extends StatelessWidget {
+  const _AddCategoryButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(AppDim.rM);
+    return Tooltip(
+      message: CategoryStrings.addCategory,
+      child: SizedBox(
+        width: AppDim.mediumButtonHeight,
+        height: AppDim.mediumButtonHeight,
+        child: Material(
+          color: c.transparent,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c.gradientStart, c.gradientEnd],
+              ),
+            ),
+            child: InkWell(
+              onTap: onPressed,
+              child: Icon(
+                Icons.add_rounded,
+                color: c.iconOnPrimary,
+                size: AppDim.mediumIconSize,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

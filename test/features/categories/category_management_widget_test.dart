@@ -179,8 +179,35 @@ void main() {
     expect(find.text(CategoryStrings.categories), findsOneWidget);
     expect(find.byKey(const ValueKey('category-type-tab-bar')), findsOneWidget);
     expect(find.byKey(const ValueKey('category-type-tab-view')), findsOneWidget);
-    expect(find.text(AppStrings.expense), findsOneWidget);
-    expect(find.text(AppStrings.income), findsOneWidget);
+    final expenseCount = DefaultCategories.all
+        .where((category) => category.type == CategoryType.expense)
+        .length;
+    final incomeCount = DefaultCategories.all
+        .where((category) => category.type == CategoryType.income)
+        .length;
+    expect(
+      find.text(CategoryStrings.typeTabLabel(AppStrings.expense, expenseCount)),
+      findsOneWidget,
+    );
+    expect(
+      find.text(CategoryStrings.typeTabLabel(AppStrings.income, incomeCount)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('category-add-button')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(CategoryStrings.addCategory), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('category-filter-button')),
+        matching: find.byIcon(Icons.filter_list_rounded),
+      ),
+      findsOneWidget,
+    );
     final tabBar = tester.widget<TabBar>(
       find.byKey(const ValueKey('category-type-tab-bar')),
     );

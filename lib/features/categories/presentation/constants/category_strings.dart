@@ -96,6 +96,9 @@ abstract class CategoryStrings {
   static String sourceLabel(bool isDefault) =>
       isDefault ? filterDefault : filterCustom;
 
+  static String typeTabLabel(String label, int count) =>
+      '$label${AppStrings.metaSeparator}$count';
+
   static String categoryMeta(int subcategoryCount, {required bool isDefault}) {
     final source = sourceLabel(isDefault);
     if (subcategoryCount == 0) {

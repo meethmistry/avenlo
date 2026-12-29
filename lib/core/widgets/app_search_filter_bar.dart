@@ -16,7 +16,7 @@ class AppSearchFilterBar extends StatelessWidget {
     required this.filterTooltip,
     this.filterButtonKey,
     this.filterBadgeCount = 0,
-    this.filterIcon = Icons.tune_rounded,
+    this.filterIcon = Icons.filter_list_rounded,
   });
 
   final TextEditingController controller;
