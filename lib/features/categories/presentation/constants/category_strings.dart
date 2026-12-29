@@ -19,6 +19,14 @@ abstract class CategoryStrings {
 
   static const editCategory = 'Edit category';
 
+  static const addExpenseCategory = 'Add expense category';
+
+  static const addIncomeCategory = 'Add income category';
+
+  static const editExpenseCategory = 'Edit expense category';
+
+  static const editIncomeCategory = 'Edit income category';
+
   static const categoryActions = 'Category actions';
 
   static const searchCategoriesHint = 'Search categories';
@@ -50,10 +58,6 @@ abstract class CategoryStrings {
   static const categoryName = 'Category name';
 
   static const categoryNameHint = 'e.g. Pet care';
-
-  static const categoryType = 'Category type';
-
-  static const typeLocked = 'Type is locked for this category.';
 
   static const parentCategory = 'Parent category';
 

@@ -163,7 +163,7 @@ class CategoryDetailsCard extends StatelessWidget {
                       label: CategoryStrings.activateCategory,
                       onPressed: onActivate,
                     ),
-                  ] else if (isMain) ...[
+                  ] else if (isMain && !parentInactive) ...[
                     SizedBox(height: AppDim.walletActionsTopGap),
                     _CardActionButton(
                       key: const ValueKey('category-add-subcategory-button'),

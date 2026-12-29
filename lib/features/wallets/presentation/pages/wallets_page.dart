@@ -9,10 +9,9 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
-import 'package:avenlo/core/widgets/app_field_action_button.dart';
 import 'package:avenlo/core/widgets/app_overlay.dart';
+import 'package:avenlo/core/widgets/app_search_filter_bar.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
-import 'package:avenlo/core/widgets/app_text_field.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
@@ -243,39 +242,17 @@ class _WalletListPageState extends State<WalletListPage> {
           ],
         ),
         AppGap.vM,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: AppTextField(
-                controller: _searchController,
-                hintText: FinanceStrings.searchWalletsHint,
-                prefixIcon: Icons.search_rounded,
-                border: AppTextField.borderless,
-                focusedBorder: AppTextField.focusBorder(context),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : Icons.close_rounded,
-                onSuffixTap: () {
-                  _searchController.clear();
-                  cubit.setSearchQuery('');
-                  setState(() {});
-                },
-                onChanged: (value) {
-                  cubit.setSearchQuery(value);
-                  setState(() {});
-                },
-              ),
-            ),
-            AppGap.hS,
-            AppFieldActionButton(
-              key: const ValueKey('wallet-filter-button'),
-              icon: Icons.tune_rounded,
-              tooltip: WalletStrings.filters,
-              badgeCount: _refinedFilterCount(filter),
-              onPressed: _openFilters,
-            ),
-          ],
+        AppSearchFilterBar(
+          controller: _searchController,
+          hintText: FinanceStrings.searchWalletsHint,
+          onChanged: (value) {
+            cubit.setSearchQuery(value);
+            setState(() {});
+          },
+          filterButtonKey: const ValueKey('wallet-filter-button'),
+          filterTooltip: WalletStrings.filters,
+          filterBadgeCount: _refinedFilterCount(filter),
+          onFilterPressed: _openFilters,
         ),
         AppGap.vM,
         if (state.wallets.isEmpty)

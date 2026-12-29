@@ -743,6 +743,26 @@ void main() {
     expect(tiles, ['Zeta Bank', 'Alpha Cash', 'Archived']);
   });
 
+  testWidgets('system back closes wallet filters overlay before popping', (
+    tester,
+  ) async {
+    await createWallet(name: 'Cash', openingBalance: 10000);
+    await pumpApp(tester);
+    await openFromLauncher(tester, AppRoutes.wallets);
+    await openWalletFilters(tester);
+    expect(find.byKey(const ValueKey('wallet-filter-apply')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('wallet-filter-apply')), findsNothing);
+    expect(find.byType(WalletListPage), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WalletListPage), findsNothing);
+    expect(find.text('Test home'), findsOneWidget);
+  });
+
   testWidgets('delete removes unused wallet and blocks wallet with history', (
     tester,
   ) async {

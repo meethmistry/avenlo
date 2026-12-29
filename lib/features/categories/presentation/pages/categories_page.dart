@@ -5,12 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
+import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
-import 'package:avenlo/core/widgets/app_field_action_button.dart';
 import 'package:avenlo/core/widgets/app_overlay.dart';
+import 'package:avenlo/core/widgets/app_search_filter_bar.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
-import 'package:avenlo/core/widgets/app_text_field.dart';
 
 import '../../data/models/category_model.dart';
 import '../../data/models/category_query.dart';
@@ -22,7 +23,6 @@ import '../widgets/category_actions_menu.dart';
 import '../widgets/category_dialogs.dart';
 import '../widgets/category_filters_sheet.dart';
 import '../widgets/category_list_tile.dart';
-import '../widgets/category_type_chips.dart';
 
 /// Category management list. Opens full screen with its own [CategoryCubit]
 /// so list filters never touch the transaction form's category list.
@@ -35,37 +35,61 @@ class CategoriesPage extends StatefulWidget {
   State<CategoriesPage> createState() => _CategoriesPageState();
 }
 
-class _CategoriesPageState extends State<CategoriesPage> {
+class _CategoriesPageState extends State<CategoriesPage>
+    with SingleTickerProviderStateMixin {
+  static const _tabs = <CategoryType>[
+    CategoryType.expense,
+    CategoryType.income,
+  ];
+
+  late final TabController _tabController;
   late final CategoryCubit _cubit;
   final _searchController = TextEditingController();
+  late int _tabIndex;
 
   @override
   void initState() {
     super.initState();
-    _cubit = CategoryCubit(
-      context.read<CategoryRepository>(),
-      initialFilter: CategoryFilter(
-        type: widget.initialType ?? CategoryType.expense,
-      ),
+    _tabIndex = widget.initialType == CategoryType.income ? 1 : 0;
+    _tabController = TabController(
+      length: _tabs.length,
+      vsync: this,
+      initialIndex: _tabIndex,
     );
+    _tabController.addListener(_handleTabChanged);
+    _cubit = CategoryCubit(context.read<CategoryRepository>());
     _cubit.load(includeInactive: true);
   }
 
   @override
   void dispose() {
+    _tabController
+      ..removeListener(_handleTabChanged)
+      ..dispose();
     _searchController.dispose();
     _cubit.close();
     super.dispose();
   }
 
-  CategoryType get _selectedType =>
-      _cubit.filter.type ?? widget.initialType ?? CategoryType.expense;
+  void _handleTabChanged() {
+    if (_tabIndex == _tabController.index || !mounted) return;
+    setState(() => _tabIndex = _tabController.index);
+  }
+
+  CategoryType get _selectedType => _tabs[_tabIndex];
 
   Future<void> _openAddCategory({Category? parent}) async {
     final query = parent != null
-        ? 'type=${parent.type.dbValue}&parentId=${parent.id}&lockType=true'
-        : 'type=${_selectedType.dbValue}';
-    await context.push<String>('${AppRoutes.categoryNew}?$query');
+        ? <String, String>{
+            'type': parent.type.dbValue,
+            'parentId': parent.id,
+          }
+        : <String, String>{'type': _selectedType.dbValue};
+    final location = Uri(
+      path: AppRoutes.categoryNew,
+      queryParameters: query,
+    ).toString();
+    await context.push<String>(location);
     if (!mounted) return;
     await _cubit.refresh();
   }
@@ -132,7 +156,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   void _clearFilters() {
     _searchController.clear();
-    _cubit.applyFilter(CategoryFilter(type: _selectedType));
+    _cubit.applyFilter(const CategoryFilter());
     setState(() {});
   }
 
@@ -150,12 +174,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       child: Scaffold(
         appBar: AppBar(title: const Text(CategoryStrings.categories)),
         bottomNavigationBar: SafeArea(
-          minimum: EdgeInsets.fromLTRB(
-            AppDim.m,
-            AppDim.xs,
-            AppDim.m,
-            AppDim.m,
-          ),
+          minimum: EdgeInsets.fromLTRB(AppDim.m, AppDim.xs, AppDim.m, AppDim.m),
           child: AppButton.filled(
             key: const ValueKey('category-add-button'),
             label: CategoryStrings.addCategory,
@@ -181,11 +200,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 ),
               );
             }
-            final loaded = state as CategoryLoaded;
-            return RefreshIndicator(
-              onRefresh: _cubit.refresh,
-              child: _buildLoaded(context, loaded),
-            );
+            return _buildLoaded(context, state as CategoryLoaded);
           },
         ),
       ),
@@ -194,59 +209,70 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Widget _buildLoaded(BuildContext context, CategoryLoaded state) {
     final filter = state.filter;
-    final trees = state.visibleTrees;
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(AppDim.m, AppDim.s, AppDim.m, 0),
+          child: _CategoryTypeTabBar(controller: _tabController),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(AppDim.m, AppDim.m, AppDim.m, 0),
+          child: AppSearchFilterBar(
+            controller: _searchController,
+            hintText: CategoryStrings.searchCategoriesHint,
+            onChanged: (value) {
+              _cubit.setSearchQuery(value);
+              setState(() {});
+            },
+            filterButtonKey: const ValueKey('category-filter-button'),
+            filterTooltip: CategoryStrings.filters,
+            filterBadgeCount: _refinedFilterCount(filter),
+            onFilterPressed: _openFilters,
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            key: const ValueKey('category-type-tab-view'),
+            controller: _tabController,
+            children: [
+              for (final type in _tabs)
+                RefreshIndicator(
+                  onRefresh: _cubit.refresh,
+                  child: _buildTypeList(context, state, type),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTypeList(
+    BuildContext context,
+    CategoryLoaded state,
+    CategoryType type,
+  ) {
+    final filter = state.filter;
+    final tabFilter = CategoryFilter(
+      query: filter.query,
+      status: filter.status,
+      source: filter.source,
+      type: type,
+    );
+    final trees = tabFilter.applyTree(state.categories);
     final query = filter.query.trim();
     final hasCustom = state.categories.any(
-      (category) =>
-          category.type == _selectedType && !category.isDefault,
+      (category) => category.type == type && !category.isDefault,
     );
+    final keySuffix = type.dbValue;
 
     return ListView(
+      key: ValueKey('category-list-$keySuffix'),
       clipBehavior: Clip.none,
       physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: AppInsets.allM,
       children: [
-        CategoryTypeChips(
-          keyPrefix: 'category-list-type',
-          selected: _selectedType,
-          onChanged: (type) {
-            _cubit.setTypeFilter(type);
-            setState(() {});
-          },
-        ),
-        AppGap.vM,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: AppTextField(
-                controller: _searchController,
-                hintText: CategoryStrings.searchCategoriesHint,
-                prefixIcon: Icons.search_rounded,
-                border: AppTextField.borderless,
-                focusedBorder: AppTextField.focusBorder(context),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : Icons.close_rounded,
-                onSuffixTap: _clearSearch,
-                onChanged: (value) {
-                  _cubit.setSearchQuery(value);
-                  setState(() {});
-                },
-              ),
-            ),
-            AppGap.hS,
-            AppFieldActionButton(
-              key: const ValueKey('category-filter-button'),
-              icon: Icons.tune_rounded,
-              tooltip: CategoryStrings.filters,
-              badgeCount: _refinedFilterCount(filter),
-              onPressed: _openFilters,
-            ),
-          ],
-        ),
-        AppGap.vM,
         if (trees.isEmpty)
           Padding(
             padding: AppInsets.vXL,
@@ -261,14 +287,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
               actions: [
                 if (query.isNotEmpty)
                   AppButton.outlined(
-                    key: const ValueKey('category-clear-search'),
+                    key: ValueKey('category-clear-search-$keySuffix'),
                     label: CategoryStrings.clearSearch,
                     fullWidth: false,
                     onPressed: _clearSearch,
                   )
                 else if (filter.hasRefinedFilters)
                   AppButton.outlined(
-                    key: const ValueKey('category-clear-filters'),
+                    key: ValueKey('category-clear-filters-$keySuffix'),
                     label: CategoryStrings.clearFilters,
                     fullWidth: false,
                     onPressed: _clearFilters,
@@ -295,7 +321,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             child: Center(
               child: Text(
                 CategoryStrings.noCustomCategories,
-                key: const ValueKey('category-no-custom'),
+                key: ValueKey('category-no-custom-$keySuffix'),
                 style: context.text.bodySmall?.copyWith(
                   color: context.colors.textSecondary,
                 ),
@@ -303,6 +329,55 @@ class _CategoriesPageState extends State<CategoriesPage> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _CategoryTypeTabBar extends StatelessWidget {
+  const _CategoryTypeTabBar({required this.controller});
+
+  final TabController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final labelStyle = AppTextStyle.buttonLabel;
+    return Container(
+      height: AppDim.mediumButtonHeight + AppDim.xs * 2,
+      padding: EdgeInsets.all(AppDim.xs),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(AppDim.rM),
+        border: Border.all(color: c.border, width: AppDim.borderWidth),
+      ),
+      child: TabBar(
+        key: const ValueKey('category-type-tab-bar'),
+        controller: controller,
+        dividerColor: c.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: c.primary,
+          borderRadius: BorderRadius.circular(AppDim.rS),
+        ),
+        labelColor: c.onPrimary,
+        unselectedLabelColor: c.textSecondary,
+        labelStyle: labelStyle,
+        unselectedLabelStyle: labelStyle,
+        labelPadding: EdgeInsets.zero,
+        splashBorderRadius: BorderRadius.circular(AppDim.rS),
+        tabs: [
+          Tab(
+            key: ValueKey('category-type-tab-expense'),
+            height: AppDim.mediumButtonHeight,
+            text: AppStrings.expense,
+          ),
+          Tab(
+            key: ValueKey('category-type-tab-income'),
+            height: AppDim.mediumButtonHeight,
+            text: AppStrings.income,
+          ),
+        ],
+      ),
     );
   }
 }

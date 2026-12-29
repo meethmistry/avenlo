@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/app_insets.dart';
@@ -31,11 +32,25 @@ Future<T?> showAppOverlay<T>(
   }
 
   entry = OverlayEntry(
-    builder: (overlayContext) => _AppOverlayHost(
-      barrierDismissible: barrierDismissible,
-      onBarrierTap: dismiss,
-      child: Builder(builder: (childContext) => builder(childContext, dismiss)),
-    ),
+    builder: (overlayContext) {
+      final host = _AppOverlayHost(
+        barrierDismissible: barrierDismissible,
+        onBarrierTap: dismiss,
+        child: Builder(
+          builder: (childContext) => builder(childContext, dismiss),
+        ),
+      );
+      if (Router.maybeOf(overlayContext)?.backButtonDispatcher == null) {
+        return host;
+      }
+      return BackButtonListener(
+        onBackButtonPressed: () {
+          dismiss();
+          return SynchronousFuture<bool>(true);
+        },
+        child: host,
+      );
+    },
   );
 
   overlay.insert(entry);

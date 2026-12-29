@@ -136,7 +136,6 @@ abstract class AppRouter {
             CategoryFormPage(
               initialType: initialType,
               initialParentId: parentId,
-              lockType: params['lockType'] == 'true' || parentId != null,
             ),
           );
         },

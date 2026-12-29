@@ -105,7 +105,7 @@ class CategoryListTile extends StatelessWidget {
     required bool isMain,
   }) => [
     CategoryTileAction.edit,
-    if (isMain && category.parentId == null)
+    if (isMain && category.parentId == null && category.isActive)
       CategoryTileAction.addSubcategory,
     CategoryTileAction.toggleActive,
     if (canDelete(category)) CategoryTileAction.delete,

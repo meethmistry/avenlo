@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/core/utils/app_size.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
@@ -27,7 +30,6 @@ import '../constants/category_strings.dart';
 import '../cubit/category_cubit.dart';
 import '../cubit/category_state.dart';
 import '../widgets/category_dialogs.dart';
-import '../widgets/category_type_chips.dart';
 
 /// Add/edit category form. Each page owns its own [CategoryCubit].
 class CategoryFormPage extends StatefulWidget {
@@ -37,14 +39,12 @@ class CategoryFormPage extends StatefulWidget {
     this.initialCategory,
     this.initialType = CategoryType.expense,
     this.initialParentId,
-    this.lockType = false,
   });
 
   final String? categoryId;
   final Category? initialCategory;
   final CategoryType initialType;
   final String? initialParentId;
-  final bool lockType;
 
   @override
   State<CategoryFormPage> createState() => _CategoryFormPageState();
@@ -70,6 +70,9 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
   String? _generalError;
 
   bool get _isEditing => widget.categoryId != null;
+
+  bool get _isAddingSubcategory =>
+      !_isEditing && widget.initialParentId != null;
 
   @override
   void initState() {
@@ -101,6 +104,16 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
     final loadFuture = _cubit.load(includeInactive: true);
     if (!_isEditing) {
       await loadFuture;
+      if (!mounted) return;
+      if (_isAddingSubcategory) {
+        final state = _cubit.state;
+        final parent = state is CategoryLoaded
+            ? state.categoryById(widget.initialParentId!)
+            : null;
+        if (parent != null && parent.type != _type) {
+          setState(() => _type = parent.type);
+        }
+      }
       return;
     }
 
@@ -143,20 +156,21 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
   bool get _hasChildren => (_usage?.childCount ?? 0) > 0;
 
-  bool get _typeLocked {
-    if (widget.lockType) return true;
-    if (_existing == null) return false;
-    if (_usage == null) return true;
-    return _usage!.isUsed || _usage!.childCount > 0;
-  }
+  bool get _parentLocked =>
+      _isAddingSubcategory || (_isEditing && (_hasChildren || _usage == null));
 
-  bool get _showTypeLockedHelper {
-    if (widget.lockType) return true;
-    if (_existing == null) return false;
-    return (_usage?.isUsed ?? false) || (_usage?.childCount ?? 0) > 0;
+  String get _title {
+    if (_isAddingSubcategory) return CategoryStrings.addSubcategory;
+    final isIncome = _type == CategoryType.income;
+    if (_isEditing) {
+      return isIncome
+          ? CategoryStrings.editIncomeCategory
+          : CategoryStrings.editExpenseCategory;
+    }
+    return isIncome
+        ? CategoryStrings.addIncomeCategory
+        : CategoryStrings.addExpenseCategory;
   }
-
-  bool get _parentLocked => _isEditing && (_hasChildren || _usage == null);
 
   Color _effectiveColor(BuildContext context) {
     final c = context.colors;
@@ -308,51 +322,14 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
     final selected = await showAppBottomSheet<String>(
       context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppDim.rM)),
       ),
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: AppInsets.sheetContent,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  CategoryStrings.parentCategory,
-                  style: sheetContext.text.titleLarge?.copyWith(
-                    fontWeight: AppTextStyle.weightBold,
-                  ),
-                ),
-                AppGap.vM,
-                _ParentOption(
-                  key: const ValueKey('category-parent-option-none'),
-                  label: CategoryStrings.parentNone,
-                  icon: Icons.folder_outlined,
-                  selected: _parentId == null,
-                  onTap: () => Navigator.of(sheetContext).pop(''),
-                ),
-                for (final option in options) ...[
-                  AppGap.vXS,
-                  _ParentOption(
-                    key: ValueKey('category-parent-option-${option.id}'),
-                    label: option.name,
-                    icon: categoryIconFor(option),
-                    iconColor: categoryColorFor(
-                      option,
-                      isDark: sheetContext.isDark,
-                    ),
-                    selected: _parentId == option.id,
-                    onTap: () => Navigator.of(sheetContext).pop(option.id),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (_) => _ParentCategorySheet(
+        options: options,
+        selectedParentId: _parentId,
+      ),
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -446,9 +423,7 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _isEditing
-        ? CategoryStrings.editCategory
-        : CategoryStrings.addCategory;
+    final title = _title;
 
     return BlocProvider<CategoryCubit>.value(
       value: _cubit,
@@ -479,30 +454,6 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                     },
                   ),
                   AppGap.vM,
-                  CategoryTypeChips(
-                    keyPrefix: 'category-form-type',
-                    selected: _type,
-                    onChanged: _typeLocked
-                        ? null
-                        : (type) {
-                            setState(() {
-                              _type = type;
-                              _parentId = null;
-                              _parentError = null;
-                              _generalError = null;
-                            });
-                          },
-                  ),
-                  if (_showTypeLockedHelper) ...[
-                    AppGap.vXS,
-                    Text(
-                      CategoryStrings.typeLocked,
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                  AppGap.vM,
                   BlocBuilder<CategoryCubit, CategoryState>(
                     builder: (context, state) {
                       final all = state is CategoryLoaded
@@ -527,6 +478,9 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                         enabled: !_parentLocked,
                         onTap: _parentLocked ? null : _pickParent,
                         errorText: _parentError,
+                        fillColor: _parentLocked
+                            ? c.mutedFieldBackground
+                            : null,
                         helperText: _isEditing && _hasChildren
                             ? CategoryStrings.parentLockedWithChildren
                             : null,
@@ -534,7 +488,9 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                           _parentLocked
                               ? Icons.lock_outline_rounded
                               : Icons.chevron_right_rounded,
-                          color: c.textSecondary,
+                          color: _parentLocked
+                              ? c.textDisabled
+                              : c.textSecondary,
                           size: AppDim.smallIconSize,
                         ),
                         child: Text(
@@ -647,6 +603,150 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _ParentCategorySheet extends StatefulWidget {
+  const _ParentCategorySheet({
+    required this.options,
+    required this.selectedParentId,
+  });
+
+  final List<Category> options;
+  final String? selectedParentId;
+
+  @override
+  State<_ParentCategorySheet> createState() => _ParentCategorySheetState();
+}
+
+class _ParentCategorySheetState extends State<_ParentCategorySheet> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final keyboardInset = media.viewInsets.bottom;
+    final availableHeight =
+        media.size.height - keyboardInset - media.viewPadding.top;
+    final maxHeight = math.max(
+      0.0,
+      math.min(AppSize.hp(AppDim.pickerHeightPercent), availableHeight),
+    );
+    final query = _query.trim().toLowerCase();
+    final options = query.isEmpty
+        ? widget.options
+        : widget.options
+              .where((option) => option.name.toLowerCase().contains(query))
+              .toList(growable: false);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: AppDim.m),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppDim.m,
+                    AppDim.m,
+                    AppDim.m,
+                    AppDim.s,
+                  ),
+                  child: Text(
+                    CategoryStrings.parentCategory,
+                    style: context.text.titleLarge?.copyWith(
+                      fontWeight: AppTextStyle.weightBold,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppDim.m),
+                  child: AppTextField(
+                    key: const ValueKey('category-parent-search'),
+                    controller: _searchController,
+                    hintText: CategoryStrings.searchCategoriesHint,
+                    prefixIcon: Icons.search_rounded,
+                    border: AppTextField.borderless,
+                    focusedBorder: AppTextField.focusBorder(context),
+                    suffixIcon: _query.isEmpty ? null : Icons.close_rounded,
+                    onSuffixTap: _clearSearch,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
+                AppGap.vS,
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    clipBehavior: Clip.hardEdge,
+                    padding: EdgeInsets.fromLTRB(
+                      AppDim.m,
+                      0,
+                      AppDim.m,
+                      AppDim.s,
+                    ),
+                    children: [
+                      _ParentOption(
+                        key: const ValueKey('category-parent-option-none'),
+                        label: CategoryStrings.parentNone,
+                        icon: Icons.folder_outlined,
+                        selected: widget.selectedParentId == null,
+                        onTap: () => Navigator.of(context).pop(''),
+                      ),
+                      if (options.isEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppDim.l),
+                          child: const AppStateView(
+                            type: AppStateViewType.empty,
+                            compact: true,
+                            description: CategoryStrings.noCategoriesFound,
+                          ),
+                        )
+                      else
+                        for (final option in options) ...[
+                          AppGap.vXS,
+                          _ParentOption(
+                            key: ValueKey(
+                              'category-parent-option-${option.id}',
+                            ),
+                            label: option.name,
+                            icon: categoryIconFor(option),
+                            iconColor: categoryColorFor(
+                              option,
+                              isDark: context.isDark,
+                            ),
+                            selected: widget.selectedParentId == option.id,
+                            onTap: () =>
+                                Navigator.of(context).pop(option.id),
+                          ),
+                        ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

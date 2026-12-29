@@ -87,7 +87,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   Future<void> _openAddSubcategory(Category parent) async {
     await context.push<String>(
       '${AppRoutes.categoryNew}?type=${parent.type.dbValue}'
-      '&parentId=${parent.id}&lockType=true',
+      '&parentId=${parent.id}',
     );
     if (!mounted) return;
     await _refreshAll();
@@ -177,17 +177,10 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _openEdit(category),
                   ),
-                  CategoryActionsMenu(
-                    key: const ValueKey('category-actions-menu'),
-                    category: category,
-                    actions: [
-                      CategoryTileAction.toggleActive,
-                      if (canDelete) CategoryTileAction.delete,
-                    ],
-                    onSelected: (action) {
-                      if (loaded == null) return;
-                      _onAction(category, loaded, action);
-                    },
+                  ..._appBarActions(
+                    category,
+                    loaded,
+                    canDelete: canDelete,
                   ),
                 ],
               ],
@@ -197,6 +190,48 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
         },
       ),
     );
+  }
+
+  List<Widget> _appBarActions(
+    Category category,
+    CategoryLoaded? loaded, {
+    required bool canDelete,
+  }) {
+    if (loaded == null) return const [];
+    final actions = <CategoryTileAction>[
+      if (category.isActive) CategoryTileAction.toggleActive,
+      if (canDelete) CategoryTileAction.delete,
+    ];
+    if (actions.length == 1) {
+      final action = actions.single;
+      return [
+        if (action == CategoryTileAction.toggleActive)
+          IconButton(
+            key: const ValueKey('category-deactivate-button'),
+            tooltip: CategoryStrings.deactivate,
+            icon: const Icon(Icons.power_settings_new_rounded),
+            onPressed: () => _onAction(category, loaded, action),
+          )
+        else
+          IconButton(
+            key: const ValueKey('category-delete-button'),
+            tooltip: AppStrings.delete,
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => _onAction(category, loaded, action),
+          ),
+      ];
+    }
+    if (actions.length > 1) {
+      return [
+        CategoryActionsMenu(
+          key: const ValueKey('category-actions-menu'),
+          category: category,
+          actions: actions,
+          onSelected: (action) => _onAction(category, loaded, action),
+        ),
+      ];
+    }
+    return const [];
   }
 
   Widget _buildBody(
