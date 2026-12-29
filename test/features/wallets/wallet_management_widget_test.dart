@@ -51,6 +51,7 @@ import 'package:avenlo/features/wallets/presentation/pages/wallet_transactions_p
 import 'package:avenlo/features/wallets/presentation/pages/wallets_page.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_list_tile.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
+import 'package:avenlo/shared/finance/wallet_option_tile.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/appearance/cubit/theme_cubit.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
@@ -3148,6 +3149,22 @@ void main() {
       expect(inSheet('Dollar Cash'), findsOneWidget);
       expect(inSheet('Dollar Card'), findsOneWidget);
       expect(inSheet('Archived Dollar'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('wallet-picker-unavailable-section')),
+        findsOneWidget,
+      );
+      expect(
+        inSheet(FinanceStrings.noOutstanding.toUpperCase()),
+        findsOneWidget,
+      );
+      final dollarCardTile = find.ancestor(
+        of: inSheet('Dollar Card'),
+        matching: find.byType(WalletOptionTile),
+      );
+      expect(tester.widget<WalletOptionTile>(dollarCardTile).enabled, isFalse);
+      await tester.tap(inSheet('Dollar Card'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('wallet-picker-search')),

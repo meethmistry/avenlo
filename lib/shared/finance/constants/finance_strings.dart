@@ -56,6 +56,10 @@ abstract class FinanceStrings {
 
   static const noWalletsFound = 'No wallets found';
 
+  static const unavailable = 'Unavailable';
+
+  static const noOutstanding = 'No outstanding';
+
   static const noWalletsTitle = 'No wallets yet';
 
   static const noWalletsMessage =

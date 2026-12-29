@@ -12,6 +12,7 @@ import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/utils/app_size.dart';
 import 'package:avenlo/core/widgets/app_field_action_button.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
+import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
 
@@ -69,6 +70,10 @@ Future<String?> openNewWalletPage(
 /// [requireAlternative] never hides the currently selected wallet or filters
 /// the eligible list. It only adds an explanatory empty state when that wallet
 /// is visible but no other compatible wallet can be selected.
+///
+/// When [walletUnavailable] returns true the wallet is still shown, grouped in
+/// a separate disabled section labelled [unavailableSectionLabel], but cannot
+/// be selected.
 Future<String?> pickWallet(
   BuildContext context, {
   required String title,
@@ -78,6 +83,8 @@ Future<String?> pickWallet(
   bool allowAdd = true,
   String? addButtonLabel,
   bool Function(Wallet wallet)? walletFilter,
+  bool Function(Wallet wallet, WalletBalance? balance)? walletUnavailable,
+  String unavailableSectionLabel = FinanceStrings.unavailable,
   String? currencyCode,
   String? newWalletInitialCurrencyCode,
   bool lockNewWalletCurrency = false,
@@ -107,6 +114,8 @@ Future<String?> pickWallet(
       allowAdd: allowAdd,
       addButtonLabel: addButtonLabel,
       walletFilter: walletFilter,
+      walletUnavailable: walletUnavailable,
+      unavailableSectionLabel: unavailableSectionLabel,
       currencyCode: normalizedCurrency,
       groupByCurrency: groupByCurrency,
       referenceCurrencyCode: normalizedReferenceCurrency,
@@ -133,6 +142,8 @@ class _WalletPickerSheet extends StatefulWidget {
     required this.allowAdd,
     this.addButtonLabel,
     this.walletFilter,
+    this.walletUnavailable,
+    this.unavailableSectionLabel = FinanceStrings.unavailable,
     this.currencyCode,
     this.groupByCurrency = false,
     this.referenceCurrencyCode,
@@ -147,6 +158,8 @@ class _WalletPickerSheet extends StatefulWidget {
   final bool allowAdd;
   final String? addButtonLabel;
   final bool Function(Wallet wallet)? walletFilter;
+  final bool Function(Wallet wallet, WalletBalance? balance)? walletUnavailable;
+  final String unavailableSectionLabel;
   final String? currencyCode;
   final bool groupByCurrency;
   final String? referenceCurrencyCode;
@@ -271,7 +284,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       }
                       final loaded = state as WalletLoaded;
                       final query = _query.trim().toLowerCase();
-                      final wallets =
+                      final filtered =
                           loaded.wallets.where((wallet) {
                             if (wallet.isDeleted) return false;
                             if (wallet.id == widget.excludeWalletId) {
@@ -298,10 +311,29 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                               b.name.toLowerCase(),
                             ),
                           );
+                      final wallets = <Wallet>[];
+                      final unavailableWallets = <Wallet>[];
+                      for (final wallet in filtered) {
+                        final unavailable =
+                            widget.walletUnavailable?.call(
+                              wallet,
+                              loaded.balanceFor(wallet.id),
+                            ) ??
+                            false;
+                        (unavailable ? unavailableWallets : wallets).add(
+                          wallet,
+                        );
+                      }
 
-                      final hasSelectedWallet = wallets.any(
-                        (wallet) => wallet.id == widget.selectedWalletId,
-                      );
+                      final hasSelectedWallet =
+                          wallets.any(
+                            (wallet) =>
+                                wallet.id == widget.selectedWalletId,
+                          ) ||
+                          unavailableWallets.any(
+                            (wallet) =>
+                                wallet.id == widget.selectedWalletId,
+                          );
                       final hasAlternative =
                           !widget.requireAlternative ||
                           wallets.any(
@@ -311,7 +343,7 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                           widget.requireAlternative &&
                           hasSelectedWallet &&
                           !hasAlternative;
-                      if (wallets.isEmpty) {
+                      if (wallets.isEmpty && unavailableWallets.isEmpty) {
                         return ListView(
                           shrinkWrap: true,
                           clipBehavior: Clip.hardEdge,
@@ -330,15 +362,20 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                         );
                       }
 
-                      Widget walletTile(Wallet wallet) => Padding(
-                        padding: AppInsets.bottomS,
-                        child: WalletOptionTile(
-                          wallet: wallet,
-                          balance: loaded.balanceFor(wallet.id),
-                          selected: wallet.id == widget.selectedWalletId,
-                          onTap: () => Navigator.of(context).pop(wallet.id),
-                        ),
-                      );
+                      Widget walletTile(Wallet wallet, {bool enabled = true}) =>
+                          Padding(
+                            padding: AppInsets.bottomS,
+                            child: WalletOptionTile(
+                              wallet: wallet,
+                              balance: loaded.balanceFor(wallet.id),
+                              selected:
+                                  enabled &&
+                                  wallet.id == widget.selectedWalletId,
+                              enabled: enabled,
+                              onTap: () =>
+                                  Navigator.of(context).pop(wallet.id),
+                            ),
+                          );
 
                       final children = <Widget>[];
                       if (widget.groupByCurrency) {
@@ -409,6 +446,22 @@ class _WalletPickerSheetState extends State<_WalletPickerSheet> {
                       } else {
                         for (final wallet in wallets) {
                           children.add(walletTile(wallet));
+                        }
+                      }
+                      if (unavailableWallets.isNotEmpty) {
+                        children.add(
+                          Padding(
+                            key: const ValueKey(
+                              'wallet-picker-unavailable-section',
+                            ),
+                            padding: AppInsets.sectionHeader,
+                            child: AppSectionLabel(
+                              widget.unavailableSectionLabel,
+                            ),
+                          ),
+                        );
+                        for (final wallet in unavailableWallets) {
+                          children.add(walletTile(wallet, enabled: false));
                         }
                       }
                       if (noAlternatives) {
