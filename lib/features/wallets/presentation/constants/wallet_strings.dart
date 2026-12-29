@@ -110,12 +110,6 @@ abstract class WalletStrings {
 
   static const statusFilter = 'Status';
 
-  static const sortByBalance = 'Sort by balance';
-
-  static const sortBalanceHigh = 'High to low';
-
-  static const sortBalanceLow = 'Low to high';
-
   static const addFirstWallet = 'Add first wallet';
 
   static const cannotDeleteWallet = "Can't delete this wallet";

@@ -6,13 +6,7 @@ enum WalletStatusFilter { all, active, inactive }
 
 enum WalletInclusionFilter { all, included, excluded }
 
-enum WalletSortOrder {
-  nameAsc,
-  nameDesc,
-  balanceHigh,
-  balanceLow,
-  recentlyCreated,
-}
+enum WalletSortOrder { nameAsc, nameDesc, recentlyCreated }
 
 /// Pure wallet search/filter/sort rules shared by the repository and cubit.
 @immutable
@@ -60,7 +54,6 @@ class WalletFilter {
   ) {
     final result = wallets.where(matches).toList(growable: false);
     final sorted = List<Wallet>.of(result);
-    int balanceOf(Wallet wallet) => balances[wallet.id]?.balance ?? 0;
 
     sorted.sort((a, b) {
       switch (sort) {
@@ -68,12 +61,6 @@ class WalletFilter {
           return _compareName(a, b);
         case WalletSortOrder.nameDesc:
           return _compareName(b, a);
-        case WalletSortOrder.balanceHigh:
-          final byBalance = balanceOf(b).compareTo(balanceOf(a));
-          return byBalance != 0 ? byBalance : _compareName(a, b);
-        case WalletSortOrder.balanceLow:
-          final byBalance = balanceOf(a).compareTo(balanceOf(b));
-          return byBalance != 0 ? byBalance : _compareName(a, b);
         case WalletSortOrder.recentlyCreated:
           final byCreated = b.createdAt.compareTo(a.createdAt);
           return byCreated != 0 ? byCreated : _compareName(a, b);

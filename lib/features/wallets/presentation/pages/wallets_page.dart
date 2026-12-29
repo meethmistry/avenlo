@@ -155,7 +155,6 @@ class _WalletListPageState extends State<WalletListPage> {
     if (filter.type != null) count++;
     if (filter.status != WalletStatusFilter.all) count++;
     if (filter.inclusion != WalletInclusionFilter.all) count++;
-    if (filter.sort != WalletSortOrder.nameAsc) count++;
     return count;
   }
 

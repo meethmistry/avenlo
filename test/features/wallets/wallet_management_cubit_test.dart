@@ -192,11 +192,11 @@ void main() {
         expect(loaded.visibleWallets.single.name, 'Alpha Cash');
 
         cubit.clearFilters();
-        cubit.setSortOrder(WalletSortOrder.balanceHigh);
+        cubit.setSortOrder(WalletSortOrder.nameDesc);
         loaded = cubit.state as WalletLoaded;
         expect(loaded.visibleWallets.map((w) => w.name).toList(), [
-          'Alpha Cash',
           'Zeta Bank',
+          'Alpha Cash',
         ]);
 
         cubit.rememberWalletSelection('wallet-123');

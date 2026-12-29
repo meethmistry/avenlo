@@ -35,7 +35,6 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
   WalletType? _type;
   late WalletStatusFilter _status;
   late WalletInclusionFilter _inclusion;
-  late WalletSortOrder _sort;
 
   @override
   void initState() {
@@ -43,7 +42,6 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
     _type = widget.initial.type;
     _status = widget.initial.status;
     _inclusion = widget.initial.inclusion;
-    _sort = widget.initial.sort;
   }
 
   void _reset() {
@@ -51,7 +49,6 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
       _type = null;
       _status = WalletStatusFilter.all;
       _inclusion = WalletInclusionFilter.all;
-      _sort = WalletSortOrder.nameAsc;
     });
     widget.onReset(WalletFilter(query: widget.initial.query));
   }
@@ -63,7 +60,6 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
         type: _type,
         status: _status,
         inclusion: _inclusion,
-        sort: _sort,
       ),
     );
   }
@@ -152,27 +148,6 @@ class _WalletFiltersSheetState extends State<WalletFiltersSheet> {
               label: FinanceStrings.filterExcluded,
               icon: Icons.remove_circle_outline_rounded,
               pillKey: ValueKey('wallet-inclusion-filter-excluded'),
-            ),
-          ],
-        ),
-
-        // ── Sort order ───────────────────────────────
-        AppFilterChipGroup<WalletSortOrder>(
-          title: WalletStrings.sortByBalance,
-          selected: _sort,
-          onSelected: (sort) => setState(() => _sort = sort),
-          options: const [
-            AppFilterOption<WalletSortOrder>(
-              value: WalletSortOrder.balanceHigh,
-              label: WalletStrings.sortBalanceHigh,
-              icon: Icons.trending_up_rounded,
-              pillKey: ValueKey('wallet-sort-filter-balanceHigh'),
-            ),
-            AppFilterOption<WalletSortOrder>(
-              value: WalletSortOrder.balanceLow,
-              label: WalletStrings.sortBalanceLow,
-              icon: Icons.trending_down_rounded,
-              pillKey: ValueKey('wallet-sort-filter-balanceLow'),
             ),
           ],
         ),

@@ -672,7 +672,7 @@ void main() {
     expect(find.text('Alpha Cash'), findsOneWidget);
   });
 
-  testWidgets('wallet list filter by inactive and sort order', (tester) async {
+  testWidgets('wallet list filter by inactive status', (tester) async {
     await createWallet(
       name: 'Zeta Bank',
       type: WalletType.bank,
@@ -725,20 +725,6 @@ void main() {
     expect(find.byKey(const ValueKey('wallet-filter-apply')), findsNothing);
     expect(find.text('Archived'), findsOneWidget);
     expect(find.text('Zeta Bank'), findsOneWidget);
-
-    // Sort by balance high to low.
-    await openWalletFilters(tester);
-    await tapVisible(
-      tester,
-      find.byKey(const ValueKey('wallet-sort-filter-balanceHigh')),
-    );
-    await applyWalletFilters(tester);
-
-    final tiles = tester
-        .widgetList<WalletListTile>(find.byType(WalletListTile))
-        .map((tile) => tile.wallet.name)
-        .toList();
-    expect(tiles, ['Zeta Bank', 'Alpha Cash', 'Archived']);
   });
 
   testWidgets('system back closes wallet filters overlay before popping', (

@@ -658,19 +658,6 @@ void main() {
         )).map((w) => w.name).toList(),
         ['Gamma UPI', 'Alpha Cash', 'Zeta Bank'],
       );
-      expect(
-        (await wallets.getAll(
-          sort: WalletSortOrder.balanceHigh,
-        )).map((w) => w.name).toList(),
-        ['Alpha Cash', 'Zeta Bank', 'Gamma UPI'],
-      );
-      expect(
-        (await wallets.getAll(
-          sort: WalletSortOrder.balanceLow,
-        )).map((w) => w.name).toList(),
-        ['Gamma UPI', 'Zeta Bank', 'Alpha Cash'],
-      );
-
       final activeIncluded = await wallets.query(
         filter: const WalletFilter(
           status: WalletStatusFilter.active,
@@ -693,14 +680,14 @@ void main() {
       final searchAndSort = await wallets.query(
         filter: const WalletFilter(
           query: 'a',
-          sort: WalletSortOrder.balanceHigh,
+          sort: WalletSortOrder.nameDesc,
         ),
       );
       expect(searchAndSort.map((w) => w.name).toList(), [
-        'Alpha Cash',
         'Zeta Bank',
-        'beta card',
         'Gamma UPI',
+        'beta card',
+        'Alpha Cash',
       ]);
     });
 
@@ -717,7 +704,6 @@ void main() {
       const filter = WalletFilter(
         query: ' bank ',
         type: WalletType.bank,
-        sort: WalletSortOrder.balanceLow,
       );
       expect(filter.hasActiveFilters, isTrue);
       expect(filter.apply(all, balances).single.id, zeta.id);

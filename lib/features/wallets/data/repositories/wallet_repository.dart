@@ -59,24 +59,7 @@ class WalletRepository {
       whereArgs: args.isEmpty ? null : args,
       orderBy: orderBy,
     );
-    final wallets = rows.map(Wallet.fromMap).toList();
-
-    if (sort == WalletSortOrder.balanceHigh ||
-        sort == WalletSortOrder.balanceLow) {
-      final balances = await getBalances(includeInactive: true);
-      final byId = {for (final b in balances) b.walletId: b.balance};
-      wallets.sort((a, b) {
-        final aValue = byId[a.id] ?? 0;
-        final bValue = byId[b.id] ?? 0;
-        final cmp = sort == WalletSortOrder.balanceHigh
-            ? bValue.compareTo(aValue)
-            : aValue.compareTo(bValue);
-        return cmp != 0
-            ? cmp
-            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
-    }
-    return wallets;
+    return rows.map(Wallet.fromMap).toList();
   }
 
   Future<List<Wallet>> query({
