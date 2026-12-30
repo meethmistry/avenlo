@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'color_options.dart';
+
 /// RAW color values only. In UI use `context.colors.xxx` (AppPalette).
 /// Premium indigo-violet brand with light and dark surfaces, plus status/chart
 /// colors kept in one place.
@@ -112,19 +114,9 @@ abstract class AppColors {
   // resolved by the active theme. Amber keeps its own constant so warning
   // token changes never affect the wallet color.
   static const amberWallet = Color(0xFFD97706);
-  static const Map<String, ({Color light, Color dark})> walletDisplayColors = {
-    '#6254E8': (light: Color(0xFF6254E8), dark: Color(0xFF9B8CFF)), // Indigo
-    '#16A34A': (light: Color(0xFF16A34A), dark: Color(0xFF4ADE80)), // Green
-    '#F59E0B': (light: amberWallet, dark: Color(0xFFFBBF24)), // Amber
-    '#EF4444': (light: Color(0xFFEF4444), dark: Color(0xFFF87171)), // Red
-    '#0EA5E9': (light: Color(0xFF0284C7), dark: Color(0xFF38BDF8)), // Sky
-    '#14B8A6': (light: Color(0xFF0D9488), dark: Color(0xFF2DD4BF)), // Teal
-    '#EC4899': (light: Color(0xFFEC4899), dark: Color(0xFFF472B6)), // Pink
-    '#64748B': (light: Color(0xFF64748B), dark: Color(0xFF94A3B8)), // Slate
-    '#3B82F6': (light: Color(0xFF2563EB), dark: Color(0xFF60A5FA)), // Blue
-    '#A855F7': (light: Color(0xFF9333EA), dark: Color(0xFFC084FC)), // Purple
-    '#84CC16': (light: Color(0xFF4D7C0F), dark: Color(0xFFA3E635)), // Olive
-    '#A1714F': (light: Color(0xFF8D5A3B), dark: Color(0xFFD6A37E)), // Brown
+  static final Map<String, ({Color light, Color dark})> walletDisplayColors = {
+    for (final option in colorOptions)
+      option.key: (light: option.light, dark: option.dark),
   };
 
   // ---------- Wallet details (light / dark) ----------

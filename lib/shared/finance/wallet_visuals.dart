@@ -15,6 +15,9 @@ import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
+export 'package:avenlo/core/theme/color_options.dart'
+    show ColorOption, colorHexOptions, colorOptions, pickUnused;
+
 extension WalletTypePresentation on WalletType {
   String get label => switch (this) {
     WalletType.cash => FinanceStrings.cash,
@@ -66,15 +69,12 @@ const Map<String, IconData> walletIconOptions = <String, IconData>{
   'health': Icons.medical_services_outlined,
   'education': Icons.school_outlined,
   'gift': Icons.card_giftcard_outlined,
+  'emergency': Icons.shield_outlined,
 };
 
 /// Saved wallet color keys -> display colors for light and dark themes.
-const Map<String, ({Color light, Color dark})> walletThemeColors =
+final Map<String, ({Color light, Color dark})> walletThemeColors =
     AppColors.walletDisplayColors;
-
-final List<String> walletColorHexOptions = List<String>.unmodifiable(
-  AppColors.chart.map(colorToWalletHex),
-);
 
 Color? parseWalletColor(String? hex) {
   if (hex == null) return null;

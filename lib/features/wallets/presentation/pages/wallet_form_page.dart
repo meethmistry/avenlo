@@ -264,11 +264,11 @@ class _WalletFormPageState extends State<WalletFormPage> {
   }
 
   Future<void> _pickColor() async {
-    final colorOptions = <String>[...walletColorHexOptions];
+    final hexOptions = <String>[...colorHexOptions];
     final savedColor = parseWalletColor(_color);
     if (savedColor != null &&
-        !colorOptions.any((hex) => sameWalletColor(hex, _color))) {
-      colorOptions.insert(0, colorToWalletHex(savedColor));
+        !hexOptions.any((hex) => sameWalletColor(hex, _color))) {
+      hexOptions.insert(0, colorToWalletHex(savedColor));
     }
 
     final selected = await showAppBottomSheet<String>(
@@ -303,7 +303,7 @@ class _WalletFormPageState extends State<WalletFormPage> {
                       selected: _color == null,
                       onTap: () => Navigator.of(sheetContext).pop(''),
                     ),
-                    for (final hex in colorOptions)
+                    for (final hex in hexOptions)
                       SelectableColor(
                         key: ValueKey('wallet-color-$hex'),
                         color: themedWalletColor(hex, isDark: isDark),

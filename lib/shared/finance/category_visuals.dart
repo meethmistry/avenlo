@@ -5,37 +5,55 @@ import 'package:avenlo/core/theme/app_palette.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 
-/// Extra category icons that are not part of the wallet icon set.
-///
-/// Wallet icon keys stay untouched; the category picker shows the combined
-/// [categoryIconOptions] map.
-const Map<String, IconData> categoryExtraIconOptions = <String, IconData>{
-  'restaurants': Icons.restaurant_outlined,
+export 'package:avenlo/core/theme/color_options.dart'
+    show ColorOption, colorHexOptions, colorOptions, pickUnused;
+
+/// Stored category icon keys -> Material icons.
+const Map<String, IconData> categoryIconOptions = <String, IconData>{
+  'salary': Icons.work_outline_rounded,
+  'business': Icons.storefront_outlined,
+  'freelance': Icons.laptop_mac_outlined,
+  'investment': Icons.trending_up_rounded,
+  'rental': Icons.apartment_outlined,
+  'gift': Icons.card_giftcard_outlined,
+  'food': Icons.restaurant_outlined,
   'groceries': Icons.local_grocery_store_outlined,
   'coffee': Icons.local_cafe_outlined,
+  'shopping': Icons.shopping_bag_outlined,
+  'clothing': Icons.checkroom_outlined,
   'fuel': Icons.local_gas_station_outlined,
+  'car': Icons.directions_car_outlined,
   'public_transport': Icons.directions_transit_outlined,
-  'taxi': Icons.local_taxi_outlined,
+  'travel': Icons.flight_takeoff_rounded,
+  'home': Icons.home_outlined,
+  'rent': Icons.key_outlined,
   'bills': Icons.receipt_long_outlined,
+  'mobile': Icons.smartphone_outlined,
+  'health': Icons.medical_services_outlined,
+  'education': Icons.school_outlined,
   'entertainment': Icons.movie_outlined,
   'personal_care': Icons.spa_outlined,
   'other': Icons.category_outlined,
-  'salary': Icons.work_outline_rounded,
-  'freelance': Icons.laptop_mac_outlined,
-  'rental': Icons.apartment_outlined,
 };
 
-/// Stored category icon keys -> Material icons.
-///
-/// Reuses the wallet icons and adds the category-specific icons above without
-/// modifying the wallet picker's option list.
-const Map<String, IconData> categoryIconOptions = <String, IconData>{
-  ...walletIconOptions,
-  ...categoryExtraIconOptions,
+/// Not in the picker any more, but saved categories must still show them.
+const Map<String, IconData> legacyCategoryIcons = <String, IconData>{
+  'restaurants': Icons.restaurant_outlined,
+  'wallet': Icons.account_balance_wallet_outlined,
+  'cash': Icons.payments_outlined,
+  'bank': Icons.account_balance_outlined,
+  'upi': Icons.qr_code_2_rounded,
+  'card': Icons.credit_card_outlined,
+  'savings': Icons.savings_outlined,
+  'star': Icons.star_outline_rounded,
+  'taxi': Icons.local_taxi_outlined,
 };
+
+IconData? categoryIconForKey(String? key) =>
+    categoryIconOptions[key] ?? legacyCategoryIcons[key];
 
 IconData categoryIconFor(Category category) =>
-    categoryIconOptions[category.icon] ?? Icons.category_outlined;
+    categoryIconForKey(category.icon) ?? Icons.category_outlined;
 
 String categoryDefaultColorKey(CategoryType type) =>
     type == CategoryType.income ? '#16A34A' : '#F59E0B';

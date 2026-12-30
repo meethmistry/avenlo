@@ -406,7 +406,7 @@ void main() {
     );
     await tapVisible(tester, find.byKey(const ValueKey('category-icon-food')));
 
-    final colorHex = walletColorHexOptions.first;
+    final colorHex = colorHexOptions.first;
     await tapVisible(
       tester,
       find.byKey(const ValueKey('category-color-field')),

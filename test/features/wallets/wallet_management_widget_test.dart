@@ -6127,7 +6127,7 @@ void main() {
     await tapVisible(tester, find.byKey(const ValueKey('wallet-color-field')));
 
     expect(find.byKey(const ValueKey('wallet-color-default')), findsOneWidget);
-    for (final hex in walletColorHexOptions) {
+    for (final hex in colorHexOptions) {
       expect(find.byKey(ValueKey('wallet-color-$hex')), findsOneWidget);
     }
     for (final legacyColor in const ['#2563EB', '#8B5CF6']) {

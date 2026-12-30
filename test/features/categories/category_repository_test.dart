@@ -17,7 +17,6 @@ import 'package:avenlo/features/transactions/data/repositories/transaction_repos
 import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/data/repositories/wallet_repository.dart';
 import 'package:avenlo/shared/finance/category_visuals.dart';
-import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -71,9 +70,9 @@ void main() {
       expect(category.isDefault, isTrue);
       expect(category.isActive, isTrue);
       expect(category.description, isNull);
-      expect(categoryIconOptions.containsKey(category.icon), isTrue);
+      expect(categoryIconForKey(category.icon), isNotNull);
       expect(
-        walletColorHexOptions,
+        colorHexOptions,
         contains(category.color),
         reason: category.name,
       );
