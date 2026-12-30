@@ -81,10 +81,7 @@ class _CategoriesPageState extends State<CategoriesPage>
 
   Future<void> _openAddCategory({Category? parent}) async {
     final query = parent != null
-        ? <String, String>{
-            'type': parent.type.dbValue,
-            'parentId': parent.id,
-          }
+        ? <String, String>{'type': parent.type.dbValue, 'parentId': parent.id}
         : <String, String>{'type': _selectedType.dbValue};
     final location = Uri(
       path: AppRoutes.categoryNew,
@@ -173,20 +170,7 @@ class _CategoriesPageState extends State<CategoriesPage>
     return BlocProvider<CategoryCubit>.value(
       value: _cubit,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text(CategoryStrings.categories),
-          actions: [
-            Padding(
-              padding: EdgeInsets.only(right: AppDim.m),
-              child: Center(
-                child: _AddCategoryButton(
-                  key: const ValueKey('category-add-button'),
-                  onPressed: _openAddCategory,
-                ),
-              ),
-            ),
-          ],
-        ),
+        appBar: AppBar(title: const Text(CategoryStrings.categories)),
         body: BlocBuilder<CategoryCubit, CategoryState>(
           builder: (context, state) {
             if (state is CategoryInitial || state is CategoryLoading) {
@@ -247,6 +231,15 @@ class _CategoriesPageState extends State<CategoriesPage>
             filterTooltip: CategoryStrings.filters,
             filterBadgeCount: _refinedFilterCount(filter),
             onFilterPressed: _openFilters,
+            action: AppButton.filled(
+              key: const ValueKey('category-add-button'),
+              label: CategoryStrings.category,
+              icon: Icons.add_rounded,
+              fullWidth: false,
+              size: AppButtonSize.small,
+              height: AppDim.inputHeight,
+              onPressed: _openAddCategory,
+            ),
           ),
         ),
         Expanded(
@@ -439,47 +432,6 @@ class _CategoryTabContent extends StatelessWidget {
           AppGap.hXS15,
           Text(label, maxLines: 1, softWrap: false),
         ],
-      ),
-    );
-  }
-}
-
-class _AddCategoryButton extends StatelessWidget {
-  const _AddCategoryButton({super.key, required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final radius = BorderRadius.circular(AppDim.rM);
-    return Tooltip(
-      message: CategoryStrings.addCategory,
-      child: SizedBox(
-        width: AppDim.mediumButtonHeight,
-        height: AppDim.mediumButtonHeight,
-        child: Material(
-          color: c.transparent,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [c.gradientStart, c.gradientEnd],
-              ),
-            ),
-            child: InkWell(
-              onTap: onPressed,
-              child: Icon(
-                Icons.add_rounded,
-                color: c.iconOnPrimary,
-                size: AppDim.mediumIconSize,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

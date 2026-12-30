@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/widgets/app_tooltip.dart';
 
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
@@ -46,30 +47,35 @@ class WalletActionsMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return PopupMenuButton<WalletTileAction>(
-      tooltip: WalletStrings.walletActions,
-      padding: EdgeInsets.zero,
-      icon: Icon(
-        Icons.more_vert_rounded,
-        size: dense ? AppDim.smallIconSize : AppDim.mediumIconSize,
-        color: c.iconPrimary,
+    return AppTooltip(
+      message: WalletStrings.walletActions,
+      child: PopupMenuButton<WalletTileAction>(
+        // PopupMenuButton's own Material tooltip is disabled so the shared
+        // AppTooltip controls the styling and placement.
+        tooltip: '',
+        padding: EdgeInsets.zero,
+        icon: Icon(
+          Icons.more_vert_rounded,
+          size: dense ? AppDim.smallIconSize : AppDim.mediumIconSize,
+          color: c.iconPrimary,
+        ),
+        style: dense
+            ? IconButton.styleFrom(
+                minimumSize: Size.square(AppDim.mediumIconButtonSize),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
+        onSelected: onSelected,
+        itemBuilder: (context) => [
+          for (final action in actions)
+            PopupMenuItem<WalletTileAction>(
+              key: ValueKey('wallet-action-${action.name}'),
+              value: action,
+              child: Text(_labelFor(action)),
+            ),
+        ],
       ),
-      style: dense
-          ? IconButton.styleFrom(
-              minimumSize: Size.square(AppDim.mediumIconButtonSize),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            )
-          : null,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final action in actions)
-          PopupMenuItem<WalletTileAction>(
-            key: ValueKey('wallet-action-${action.name}'),
-            value: action,
-            child: Text(_labelFor(action)),
-          ),
-      ],
     );
   }
 

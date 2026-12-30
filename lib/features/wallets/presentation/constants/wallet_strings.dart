@@ -171,6 +171,12 @@ abstract class WalletStrings {
   static String walletCurrencySemantics(String name, String formatted) =>
       '$name, $formatted';
 
+  static const yourCurrencies = 'Your currencies';
+
+  static const tapToSetDefaultCurrency = 'Tap to set your default currency';
+
+  static const noCurrenciesWithBalance = 'No currencies with balance yet';
+
   static String walletTransactionsTitle(String name) =>
       '$name · ${AppStrings.transactions}';
 

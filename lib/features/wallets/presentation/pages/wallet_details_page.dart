@@ -12,6 +12,7 @@ import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
+import 'package:avenlo/core/widgets/app_tooltip.dart';
 import 'package:avenlo/features/transactions/data/models/transaction_model.dart';
 
 import 'package:avenlo/shared/finance/wallet_activity.dart';
@@ -215,11 +216,13 @@ class _WalletDetailsView extends StatelessWidget {
             title: const Text(WalletStrings.walletDetails),
             actions: [
               if (wallet != null) ...[
-                IconButton(
-                  key: const ValueKey('wallet-edit-button'),
-                  tooltip: WalletStrings.editWallet,
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => _editWallet(context, wallet),
+                AppTooltip(
+                  message: WalletStrings.editWallet,
+                  child: IconButton(
+                    key: const ValueKey('wallet-edit-button'),
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _editWallet(context, wallet),
+                  ),
                 ),
                 WalletActionsMenu(
                   key: const ValueKey('wallet-actions-menu'),

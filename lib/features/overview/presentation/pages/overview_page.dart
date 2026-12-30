@@ -14,6 +14,8 @@ import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
+import 'package:avenlo/features/wallets/presentation/widgets/wallet_currencies_dialog.dart';
+import 'package:avenlo/features/wallets/presentation/widgets/wallet_currency_sync.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
@@ -117,166 +119,161 @@ class _OverviewPageState extends State<OverviewPage> {
           _ensureCurrencySelected();
         });
       },
-      child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: AppDim.expandedAppBarHeight,
-              toolbarHeight: AppDim.appBarHeight,
-              automaticallyImplyLeading: false,
-              flexibleSpace: LayoutBuilder(
-                builder: (context, constraints) {
-                  final topInset = MediaQuery.paddingOf(context).top;
-                  final collapsedHeight = AppDim.appBarHeight;
-                  final expandedHeight = AppDim.expandedAppBarHeight;
-                  final collapse =
-                      ((constraints.maxHeight - topInset - collapsedHeight) /
-                              (expandedHeight - collapsedHeight))
-                          .clamp(0.0, 1.0);
+      child: WalletCurrencySync(
+        child: Scaffold(
+          body: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              SliverAppBar(
+                pinned: true,
+                expandedHeight: AppDim.expandedAppBarHeight,
+                toolbarHeight: AppDim.appBarHeight,
+                automaticallyImplyLeading: false,
+                flexibleSpace: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final topInset = MediaQuery.paddingOf(context).top;
+                    final collapsedHeight = AppDim.appBarHeight;
+                    final expandedHeight = AppDim.expandedAppBarHeight;
+                    final collapse =
+                        ((constraints.maxHeight - topInset - collapsedHeight) /
+                                (expandedHeight - collapsedHeight))
+                            .clamp(0.0, 1.0);
 
-                  return Padding(
-                    padding: EdgeInsets.only(top: topInset),
-                    child: Padding(
-                      padding: AppInsets.hM,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: AppDim.smallLogoSize,
-                            height: AppDim.smallLogoSize,
-                            padding: AppInsets.allXS,
-                            decoration: BoxDecoration(
-                              color: c.primaryContainer,
-                              borderRadius: BorderRadius.circular(AppDim.rM),
+                    return Padding(
+                      padding: EdgeInsets.only(top: topInset),
+                      child: Padding(
+                        padding: AppInsets.hM,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: AppDim.smallLogoSize,
+                              height: AppDim.smallLogoSize,
+                              padding: AppInsets.allXS,
+                              decoration: BoxDecoration(
+                                color: c.primaryContainer,
+                                borderRadius: BorderRadius.circular(AppDim.rM),
+                              ),
+                              child: Image.asset(
+                                AppAssets.logo,
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
+                              ),
                             ),
-                            child: Image.asset(
-                              AppAssets.logo,
-                              fit: BoxFit.contain,
-                              excludeFromSemantics: true,
-                            ),
-                          ),
-                          AppGap.hS,
-                          Expanded(
-                            child: MediaQuery.withClampedTextScaling(
-                              minScaleFactor: AppDim.textScaleMin,
-                              maxScaleFactor: AppDim.textScaleMax,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppStrings.appName.toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyle.headerStrong.copyWith(
-                                      color: c.textPrimary,
+                            AppGap.hS,
+                            Expanded(
+                              child: MediaQuery.withClampedTextScaling(
+                                minScaleFactor: AppDim.textScaleMin,
+                                maxScaleFactor: AppDim.textScaleMax,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppStrings.appName.toUpperCase(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyle.headerStrong.copyWith(
+                                        color: c.textPrimary,
+                                      ),
                                     ),
-                                  ),
-                                  if (collapse > 0)
-                                    ClipRect(
-                                      child: Align(
-                                        alignment: Alignment.topLeft,
-                                        heightFactor: collapse,
-                                        child: Opacity(
-                                          opacity: collapse,
-                                          child: Text(
-                                            AppStrings.allWalletsOnePlace,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTextStyle.xxs.copyWith(
-                                              color: c.textSecondary,
+                                    if (collapse > 0)
+                                      ClipRect(
+                                        child: Align(
+                                          alignment: Alignment.topLeft,
+                                          heightFactor: collapse,
+                                          child: Opacity(
+                                            opacity: collapse,
+                                            child: Text(
+                                              AppStrings.allWalletsOnePlace,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyle.xxs.copyWith(
+                                                color: c.textSecondary,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          AppGap.hXS,
-                          AppButton.iconOnly(
-                            tooltip: AppStrings.notifications,
-                            icon: Icons.notifications_none_rounded,
-                            type: AppButtonType.text,
-                            size: AppButtonSize.small,
-                            foregroundColor: c.iconPrimary,
-                            onPressed: () =>
-                                context.push(AppRoutes.notifications),
-                          ),
-                          AppButton.iconOnly(
-                            tooltip: AppStrings.settings,
-                            icon: Icons.settings_outlined,
-                            type: AppButtonType.text,
-                            size: AppButtonSize.small,
-                            foregroundColor: c.iconPrimary,
-                            onPressed: () => context.push(AppRoutes.settings),
-                          ),
-                        ],
+                            AppGap.hXS,
+                            AppButton.iconOnly(
+                              tooltip: AppStrings.notifications,
+                              icon: Icons.notifications_none_rounded,
+                              type: AppButtonType.text,
+                              size: AppButtonSize.small,
+                              foregroundColor: c.iconPrimary,
+                              onPressed: () =>
+                                  context.push(AppRoutes.notifications),
+                            ),
+                            AppButton.iconOnly(
+                              tooltip: AppStrings.settings,
+                              icon: Icons.settings_outlined,
+                              type: AppButtonType.text,
+                              size: AppButtonSize.small,
+                              foregroundColor: c.iconPrimary,
+                              onPressed: () => context.push(AppRoutes.settings),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            body: ListView(
+              clipBehavior: Clip.none,
+              padding: AppInsets.page(
+                context,
+                bottom: AppInsets.bottomNavSafe(context),
+              ),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton.filled(
+                        label: AppStrings.addExpense,
+                        icon: Icons.north_east_rounded,
+                        size: AppButtonSize.small,
+                        onPressed: () =>
+                            _openTransaction(TransactionLaunchType.expense),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-          ],
-          body: ListView(
-            clipBehavior: Clip.none,
-            padding: AppInsets.page(
-              context,
-              bottom: AppInsets.bottomNavSafe(context),
-            ),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton.filled(
-                      label: AppStrings.addExpense,
-                      icon: Icons.north_east_rounded,
-                      size: AppButtonSize.small,
-                      onPressed: () =>
-                          _openTransaction(TransactionLaunchType.expense),
+                    AppGap.hS,
+                    Expanded(
+                      child: AppButton.filled(
+                        label: AppStrings.addIncome,
+                        icon: Icons.south_west_rounded,
+                        size: AppButtonSize.small,
+                        variant: AppButtonVariant.secondary,
+                        onPressed: () =>
+                            _openTransaction(TransactionLaunchType.income),
+                      ),
                     ),
-                  ),
-                  AppGap.hS,
-                  Expanded(
-                    child: AppButton.filled(
-                      label: AppStrings.addIncome,
-                      icon: Icons.south_west_rounded,
-                      size: AppButtonSize.small,
-                      variant: AppButtonVariant.secondary,
-                      onPressed: () =>
-                          _openTransaction(TransactionLaunchType.income),
+                  ],
+                ),
+                AppGap.vL,
+                _OverviewWalletSection(
+                  cubit: _walletCubit,
+                  onAddWallet: _openAddWallet,
+                  onOpenWalletTab: widget.onOpenWalletTab,
+                  onTransfer: _openTransfer,
+                ),
+                if (_walletCubit == null) ...[
+                  AppGap.vL,
+                  Center(
+                    child: Text(
+                      AppStrings.comingSoon(AppStrings.overview),
+                      style: context.text.bodySmall?.copyWith(
+                        color: c.textDisabled,
+                      ),
                     ),
                   ),
                 ],
-              ),
-              AppGap.vL,
-              _OverviewWalletSection(
-                cubit: _walletCubit,
-                onAddWallet: _openAddWallet,
-                onOpenWalletTab: widget.onOpenWalletTab,
-              ),
-              AppGap.vM,
-              AppButton.filled(
-                label: AppStrings.transfer,
-                icon: Icons.swap_horiz_rounded,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.small,
-                onPressed: _openTransfer,
-              ),
-              if (_walletCubit == null) ...[
-                AppGap.vL,
-                Center(
-                  child: Text(
-                    AppStrings.comingSoon(AppStrings.overview),
-                    style: context.text.bodySmall?.copyWith(
-                      color: c.textDisabled,
-                    ),
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -291,11 +288,13 @@ class _OverviewWalletSection extends StatelessWidget {
     required this.cubit,
     required this.onAddWallet,
     required this.onOpenWalletTab,
+    required this.onTransfer,
   });
 
   final WalletCubit? cubit;
   final VoidCallback onAddWallet;
   final VoidCallback? onOpenWalletTab;
+  final VoidCallback onTransfer;
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +339,16 @@ class _OverviewWalletSection extends StatelessWidget {
               WalletSummaryCard(
                 summary: state.summary,
                 selectedCurrency: selectedCurrency,
+                wallets: state.wallets,
+                balances: state.balances,
                 onTap: onOpenWalletTab,
+                onCurrencyTap: () => showWalletCurrenciesDialog(
+                  context,
+                  summary: state.summary,
+                  wallets: state.wallets,
+                  balances: state.balances,
+                ),
+                onTransfer: onTransfer,
               ),
               if (state.activeWallets.isEmpty) ...[
                 AppGap.vM,

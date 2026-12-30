@@ -5,6 +5,7 @@ import '../extensions/context_ext.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_text_style.dart';
 import '../constants/app_insets.dart';
+import 'app_tooltip.dart';
 
 /// Square action button that matches the text field height and radius.
 /// Uses a flat surface-variant fill without a border. Used beside inputs
@@ -85,6 +86,6 @@ class AppFieldActionButton extends StatelessWidget {
     );
 
     if (tooltip == null) return button;
-    return Tooltip(message: tooltip!, child: button);
+    return AppTooltip(message: tooltip!, child: button);
   }
 }

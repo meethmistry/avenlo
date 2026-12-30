@@ -49,6 +49,7 @@ import 'package:avenlo/features/wallets/presentation/pages/wallet_details_page.d
 import 'package:avenlo/features/wallets/presentation/pages/wallet_form_page.dart';
 import 'package:avenlo/features/wallets/presentation/pages/wallet_transactions_page.dart';
 import 'package:avenlo/features/wallets/presentation/pages/wallets_page.dart';
+import 'package:avenlo/features/wallets/presentation/widgets/wallet_currencies_dialog.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_list_tile.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
 import 'package:avenlo/shared/finance/wallet_option_tile.dart';
@@ -1116,8 +1117,11 @@ void main() {
       );
       expect(editButton, findsOneWidget);
       expect(
-        tester.widget<IconButton>(editButton).tooltip,
-        WalletStrings.editWallet,
+        find.descendant(
+          of: appBar,
+          matching: find.byTooltip(WalletStrings.editWallet),
+        ),
+        findsOneWidget,
       );
       expect(
         find.descendant(of: appBar, matching: find.byIcon(Icons.edit_outlined)),
@@ -5530,7 +5534,7 @@ void main() {
         findsNothing,
       );
       expect(find.text(FinanceStrings.myWallet), findsOneWidget);
-      expect(find.text('₹10k'), findsOneWidget);
+      expect(find.text('₹10k'), findsWidgets);
       expect(find.text('INR Cash'), findsNothing);
       expect(find.text('USD Cash'), findsNothing);
       expect(find.text('USD'), findsNothing);
@@ -5538,18 +5542,28 @@ void main() {
     },
   );
 
-  testWidgets('overview places transfer below the My Wallet card', (
+  testWidgets('overview places transfer and currency selector in the card', (
     tester,
   ) async {
     await createWallet(name: 'Cash', openingBalance: 100000);
 
     await pumpApp(tester, initialLocation: '/overview');
 
-    final cardRect = tester.getRect(find.byType(WalletSummaryCard));
-    final transfer = find.widgetWithText(AppButton, AppStrings.transfer);
-    expect(transfer, findsOneWidget);
+    final card = find.byType(WalletSummaryCard);
+    final cardRect = tester.getRect(card);
+    final currency = find.byKey(const ValueKey('wallet-currencies-button'));
+    final transfer = find.byKey(const ValueKey('wallet-transfer-button'));
+    expect(find.descendant(of: card, matching: currency), findsOneWidget);
+    expect(find.descendant(of: card, matching: transfer), findsOneWidget);
+
+    final currencyRect = tester.getRect(currency);
     final transferRect = tester.getRect(transfer);
-    expect(transferRect.top, greaterThan(cardRect.bottom));
+    expect(currencyRect.top, greaterThanOrEqualTo(cardRect.top));
+    expect(currencyRect.bottom, lessThanOrEqualTo(cardRect.bottom));
+    expect(transferRect.top, greaterThanOrEqualTo(cardRect.top));
+    expect(transferRect.bottom, lessThanOrEqualTo(cardRect.bottom));
+    expect(transferRect.left, greaterThan(currencyRect.right));
+    expect(transferRect.top, closeTo(currencyRect.top, 1));
   });
 
   testWidgets('tapping overview wallet card opens the wallet tab', (
@@ -5612,7 +5626,7 @@ void main() {
         openingBalance: 500000,
         currencyCode: 'AUD',
       );
-      // Zero balance currencies are not offered in the available list.
+      // Zero balance currencies are still available while a wallet uses them.
       await createWallet(name: 'CHF Empty', currencyCode: 'CHF');
 
       await pumpApp(tester, initialLocation: AppRoutes.wallets);
@@ -5625,13 +5639,16 @@ void main() {
       expect(trigger, findsOneWidget);
       expect(
         find.descendant(of: find.byType(AppBar), matching: trigger),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.descendant(of: summaryCard, matching: trigger), findsNothing);
+      expect(
+        find.descendant(of: summaryCard, matching: trigger),
+        findsOneWidget,
+      );
       expect(
         find.descendant(of: summaryCard, matching: find.text('INR')),
-        findsNothing,
+        findsOneWidget,
       );
       expect(
         find.descendant(of: summaryCard, matching: find.text('USD')),
@@ -5646,10 +5663,10 @@ void main() {
       );
       expect(
         find.descendant(of: summaryCard, matching: find.text(inrAmount)),
-        findsOneWidget,
+        findsNWidgets(2),
       );
 
-      // The app bar trigger shows the default currency and its balance.
+      // The footer selector shows the default currency and its balance.
       expect(
         find.descendant(of: trigger, matching: find.text('INR')),
         findsOneWidget,
@@ -5682,11 +5699,48 @@ void main() {
       await tester.tap(trigger);
       await tester.pumpAndSettle();
 
-      final dialog = find.byType(CurrencyPickerDialog);
+      final dialog = find.byType(WalletCurrenciesDialog);
       expect(dialog, findsOneWidget);
+      expect(find.byType(CurrencyPickerDialog), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text(CurrencyStrings.selectCurrency), findsOneWidget);
-      expect(find.text(CurrencyStrings.currencyCount(6)), findsOneWidget);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(WalletStrings.yourCurrencies),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(WalletStrings.tapToSetDefaultCurrency),
+        ),
+        findsOneWidget,
+      );
+      // The dialog close button matches the filter overlay close button.
+      final closeTooltip = find.descendant(
+        of: dialog,
+        matching: find.byTooltip(AppStrings.close),
+      );
+      expect(closeTooltip, findsOneWidget);
+      final closeBadge = tester.widget<AppIconBadge>(
+        find.ancestor(of: closeTooltip, matching: find.byType(AppIconBadge)),
+      );
+      expect(closeBadge.size, AppDim.smallIconButtonSize);
+      expect(closeBadge.iconSize, AppDim.mediumIconSize);
+      expect(closeBadge.circle, isTrue);
+      expect(
+        tester.getSize(closeTooltip),
+        Size.square(AppDim.smallIconButtonSize),
+      );
+      expect(
+        find.byKey(const ValueKey('currency-picker-search')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: dialog, matching: find.byType(AppButton)),
+        findsNothing,
+      );
       expect(find.text(CurrencyStrings.currencyPopular), findsNothing);
       expect(find.text(CurrencyStrings.currencyAll), findsNothing);
 
@@ -5697,12 +5751,13 @@ void main() {
         'GBP': 300000,
         'JPY': 400000,
         'AUD': 500000,
+        'CHF': 0,
       };
       for (final entry in balances.entries) {
         final currency = Currency.fromCode(entry.key);
         expect(
           find.descendant(of: dialog, matching: find.text(entry.key)),
-          findsOneWidget,
+          findsWidgets,
         );
         expect(
           find.descendant(
@@ -5713,43 +5768,76 @@ void main() {
         );
       }
       expect(
-        find.descendant(of: dialog, matching: find.text('CHF')),
-        findsNothing,
-      );
-      expect(
         find.descendant(of: dialog, matching: find.text('AED')),
         findsNothing,
       );
 
-      // Search filters the available currencies.
-      await tester.enterText(
-        find.byKey(const ValueKey('currency-picker-search')),
-        'usd',
+      // The selected tile uses the app primary tint and a primary dot mark,
+      // not a check icon.
+      final selectedTile = find.byKey(
+        const ValueKey('wallet-currency-option-INR'),
       );
-      await tester.pump();
+      final usdTile = find.byKey(const ValueKey('wallet-currency-option-USD'));
       expect(
-        find.descendant(of: dialog, matching: find.text('USD')),
-        findsOneWidget,
+        tester.widget<Material>(selectedTile).color,
+        AppPalette.light.primaryContainer,
+      );
+      expect(tester.widget<Material>(usdTile).color, Colors.transparent);
+      final selectedMark = find.descendant(
+        of: selectedTile,
+        matching: find.byKey(const ValueKey('wallet-currency-selected-mark')),
+      );
+      expect(selectedMark, findsOneWidget);
+      expect(
+        (tester.widget<Container>(selectedMark).decoration! as BoxDecoration)
+            .color,
+        AppPalette.light.primary,
       );
       expect(
-        find.descendant(of: dialog, matching: find.text('INR')),
+        tester.widget<Material>(selectedTile).borderRadius,
+        BorderRadius.circular(AppDim.rL),
+      );
+      expect(
+        find.descendant(
+          of: usdTile,
+          matching: find.byKey(const ValueKey('wallet-currency-selected-mark')),
+        ),
         findsNothing,
       );
-      await tester.enterText(
-        find.byKey(const ValueKey('currency-picker-search')),
-        '',
+      // Name sits above the currency code, with the amount on the trailing
+      // side and the selected dot at the far right.
+      final dialogNameRect = tester.getRect(
+        find.descendant(of: selectedTile, matching: find.text('Indian Rupee')),
       );
-      await tester.pump();
+      final dialogAmountRect = tester.getRect(
+        find.descendant(of: selectedTile, matching: find.text(inrAmount)),
+      );
+      final dialogCodeRect = tester.getRect(
+        find.descendant(of: selectedTile, matching: find.text('INR')),
+      );
+      final dialogMarkRect = tester.getRect(selectedMark);
+      expect(dialogCodeRect.left, closeTo(dialogNameRect.left, 0.01));
+      expect(dialogCodeRect.top, greaterThan(dialogNameRect.bottom));
+      expect(dialogAmountRect.left, greaterThan(dialogNameRect.right));
+      expect(dialogAmountRect.right, lessThan(dialogMarkRect.left));
+      expect(
+        find.descendant(of: dialog, matching: find.byIcon(Icons.check_rounded)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.byIcon(Icons.check_circle_rounded),
+        ),
+        findsNothing,
+      );
 
-      expect(find.text(CurrencyStrings.applyCurrency('INR')), findsOneWidget);
-      await tester.tap(find.descendant(of: dialog, matching: find.text('USD')));
-      await tester.pump();
-      expect(find.text(CurrencyStrings.applyCurrency('USD')), findsOneWidget);
-      await tester.tap(find.text(CurrencyStrings.applyCurrency('USD')));
+      // Tapping a currency changes the default immediately without a button.
+      await tester.tap(usdTile);
       await tester.pumpAndSettle();
 
       final usdAmount = formatMinorUnits(100000, Currency.fromCode('USD'));
-      expect(find.byType(CurrencyPickerDialog), findsNothing);
+      expect(find.byType(WalletCurrenciesDialog), findsNothing);
       expect(currencyCubit.state?.code, 'USD');
       expect(summaryCard, findsOneWidget);
       expect(trigger, findsOneWidget);
@@ -5763,7 +5851,7 @@ void main() {
       );
       expect(
         find.descendant(of: summaryCard, matching: find.text(usdAmount)),
-        findsOneWidget,
+        findsNWidgets(2),
       );
     },
   );
@@ -5805,16 +5893,224 @@ void main() {
       final summaryCard = find.byType(WalletSummaryCard);
       expect(
         find.descendant(of: summaryCard, matching: find.text(totalAssets)),
-        findsOneWidget,
+        findsNWidgets(2),
       );
 
       await tester.tap(trigger);
       await tester.pumpAndSettle();
-      final dialog = find.byType(CurrencyPickerDialog);
+      final dialog = find.byType(WalletCurrenciesDialog);
       expect(dialog, findsOneWidget);
       expect(
         find.descendant(of: dialog, matching: find.text(totalAssets)),
         findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'deleting the last wallet of the default currency switches to a remaining currency',
+    (tester) async {
+      await createWallet(
+        name: 'Rupee Cash',
+        openingBalance: 100000,
+        currencyCode: 'INR',
+      );
+      await createWallet(
+        name: 'Dollar Cash',
+        openingBalance: 500000,
+        currencyCode: 'USD',
+      );
+
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+      expect(currencyCubit.state?.code, 'INR');
+
+      await openWalletMenu(tester, 'Rupee Cash');
+      await tapVisible(tester, find.text(AppStrings.delete));
+      await tapVisible(
+        tester,
+        find.widgetWithText(AppButton, AppStrings.delete),
+      );
+      await tester.pumpAndSettle();
+
+      // The default moves to the remaining USD wallet immediately.
+      expect(currencyCubit.state?.code, 'USD');
+      final usd = Currency.fromCode('USD');
+      final usdAmount = formatMinorUnits(500000, usd);
+      final summaryCard = find.byType(WalletSummaryCard);
+      expect(
+        find.descendant(of: summaryCard, matching: find.text('INR')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: summaryCard, matching: find.text('USD')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: summaryCard, matching: find.text(usdAmount)),
+        findsNWidgets(2),
+      );
+
+      // The removed currency is gone from the dialog and its amount is gone.
+      await tester.tap(find.byKey(const ValueKey('wallet-currencies-button')));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(WalletCurrenciesDialog);
+      expect(dialog, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('wallet-currency-option-USD')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('wallet-currency-option-INR')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: dialog, matching: find.text('INR')),
+        findsNothing,
+      );
+      final inr = Currency.fromCode('INR');
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(formatMinorUnits(0, inr)),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'deleting one wallet keeps a currency that another wallet still uses',
+    (tester) async {
+      await createWallet(
+        name: 'Rupee Cash',
+        openingBalance: 100000,
+        currencyCode: 'INR',
+      );
+      await createWallet(
+        name: 'Rupee Bank',
+        openingBalance: 200000,
+        currencyCode: 'INR',
+      );
+      await createWallet(
+        name: 'Dollar Cash',
+        openingBalance: 500000,
+        currencyCode: 'USD',
+      );
+
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+      await openWalletMenu(tester, 'Rupee Cash');
+      await tapVisible(tester, find.text(AppStrings.delete));
+      await tapVisible(
+        tester,
+        find.widgetWithText(AppButton, AppStrings.delete),
+      );
+      await tester.pumpAndSettle();
+
+      expect(currencyCubit.state?.code, 'INR');
+      final summaryCard = find.byType(WalletSummaryCard);
+      final inr = Currency.fromCode('INR');
+      expect(
+        find.descendant(
+          of: summaryCard,
+          matching: find.text(formatMinorUnits(200000, inr)),
+        ),
+        findsNWidgets(2),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('wallet-currencies-button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('wallet-currency-option-INR')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'zero balance wallet currency appears in the card coins and currencies dialog',
+    (tester) async {
+      await createWallet(
+        name: 'Rupee Cash',
+        openingBalance: 100000,
+        currencyCode: 'INR',
+      );
+      await createWallet(name: 'Yen Cash', currencyCode: 'JPY');
+
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+
+      final coin = find.byKey(const ValueKey('wallet-currency-coin-JPY'));
+      expect(coin, findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('wallet-currencies-button')));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(WalletCurrenciesDialog);
+      expect(dialog, findsOneWidget);
+      final jpyTile = find.byKey(const ValueKey('wallet-currency-option-JPY'));
+      expect(jpyTile, findsOneWidget);
+      final jpy = Currency.fromCode('JPY');
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(formatMinorUnits(0, jpy)),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(jpyTile);
+      await tester.pumpAndSettle();
+      expect(find.byType(WalletCurrenciesDialog), findsNothing);
+      expect(currencyCubit.state?.code, 'JPY');
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('wallet-currencies-button')),
+          matching: find.text('JPY'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'summary footer coin colors follow each currency wallet with the largest balance',
+    (tester) async {
+      await createWallet(
+        name: 'Small Green',
+        openingBalance: 100000,
+        currencyCode: 'INR',
+        color: '#16A34A',
+      );
+      await createWallet(
+        name: 'Large Red',
+        type: WalletType.bank,
+        openingBalance: 500000,
+        currencyCode: 'INR',
+        color: '#EF4444',
+      );
+      await createWallet(
+        name: 'Dollar Blue',
+        type: WalletType.bank,
+        openingBalance: 100000,
+        currencyCode: 'USD',
+        color: '#0EA5E9',
+      );
+
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+
+      Container coinContainer(String code) => tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(ValueKey('wallet-currency-coin-$code')),
+          matching: find.byType(Container),
+        ),
+      );
+
+      expect(
+        (coinContainer('INR').decoration! as BoxDecoration).color,
+        AppColors.walletDisplayColors['#EF4444']!.light,
+      );
+      expect(
+        (coinContainer('USD').decoration! as BoxDecoration).color,
+        AppColors.walletDisplayColors['#0EA5E9']!.light,
       );
     },
   );
@@ -5847,21 +6143,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      final dialog = find.byType(CurrencyPickerDialog);
+      final dialog = find.byType(WalletCurrenciesDialog);
       expect(dialog, findsOneWidget);
+      expect(
+        find.descendant(of: dialog, matching: find.byType(AppButton)),
+        findsNothing,
+      );
       final dialogRect = tester.getRect(dialog);
       expect(dialogRect.left, greaterThanOrEqualTo(0));
       expect(dialogRect.right, lessThanOrEqualTo(320));
       expect(dialogRect.top, greaterThanOrEqualTo(0));
       expect(dialogRect.bottom, lessThanOrEqualTo(568));
 
-      final apply = find.text(CurrencyStrings.applyCurrency('INR'));
-      expect(apply, findsOneWidget);
-      final applyRect = tester.getRect(apply);
-      expect(applyRect.left, greaterThanOrEqualTo(0));
-      expect(applyRect.right, lessThanOrEqualTo(320));
-      expect(applyRect.bottom, lessThanOrEqualTo(568));
+      final selectedTile = find.byKey(
+        const ValueKey('wallet-currency-option-INR'),
+      );
+      expect(selectedTile, findsOneWidget);
+      final selectedRect = tester.getRect(selectedTile);
+      expect(selectedRect.left, greaterThanOrEqualTo(0));
+      expect(selectedRect.right, lessThanOrEqualTo(320));
+      expect(selectedRect.bottom, lessThanOrEqualTo(568));
       expect(tester.takeException(), isNull);
+
+      final usdTile = find.byKey(const ValueKey('wallet-currency-option-USD'));
+      await tester.ensureVisible(usdTile);
+      await tester.pumpAndSettle();
+      await tester.tap(usdTile);
+      await tester.pumpAndSettle();
+      expect(find.byType(WalletCurrenciesDialog), findsNothing);
+      expect(currencyCubit.state?.code, 'USD');
     },
   );
 
@@ -5883,13 +6193,13 @@ void main() {
     expect(find.text('Savings'), findsNothing);
     expect(
       find.byKey(const ValueKey('wallet-currencies-button')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(find.text('View All'), findsNothing);
   });
 
   testWidgets(
-    'wallet actions sit below the summary card and open their forms',
+    'wallet transfer sits in the summary card footer and add opens its form',
     (tester) async {
       await createWallet(name: 'Cash', openingBalance: 100000);
       await createWallet(
@@ -5908,23 +6218,40 @@ void main() {
         findsOneWidget,
       );
 
-      final summaryRect = tester.getRect(find.byType(WalletSummaryCard));
+      final card = find.byType(WalletSummaryCard);
+      final summaryRect = tester.getRect(card);
       final searchRect = tester.getRect(
         appFieldByHint(FinanceStrings.searchWalletsHint),
       );
+      final currency = find.byKey(const ValueKey('wallet-currencies-button'));
       final transfer = find.byKey(const ValueKey('wallet-transfer-button'));
       final add = find.byKey(const ValueKey('wallet-add-button'));
+      expect(currency, findsOneWidget);
       expect(transfer, findsOneWidget);
       expect(add, findsOneWidget);
+      final transferButton = tester.widget<AppButton>(transfer);
+      expect(transferButton.type, AppButtonType.filled);
+      expect(transferButton.variant, AppButtonVariant.primary);
+      expect(transferButton.backgroundColor, isNull);
+      expect(transferButton.foregroundColor, isNull);
+      expect(find.descendant(of: card, matching: currency), findsOneWidget);
+      expect(find.descendant(of: card, matching: transfer), findsOneWidget);
+      expect(find.descendant(of: card, matching: add), findsNothing);
 
+      final currencyRect = tester.getRect(currency);
       final transferRect = tester.getRect(transfer);
       final addRect = tester.getRect(add);
-      // Actions share a row directly between the card and search controls.
-      expect(transferRect.top, greaterThan(summaryRect.bottom));
-      expect(transferRect.bottom, lessThan(searchRect.top));
-      expect(transferRect.top, closeTo(addRect.top, 1));
-      expect(transferRect.right, lessThan(addRect.left));
-      expect(transferRect.width, closeTo(addRect.width, 1));
+      // Selector and transfer share the card footer; add sits beside search.
+      expect(currencyRect.top, greaterThanOrEqualTo(summaryRect.top));
+      expect(currencyRect.bottom, lessThanOrEqualTo(summaryRect.bottom));
+      expect(transferRect.top, greaterThanOrEqualTo(summaryRect.top));
+      expect(transferRect.bottom, lessThanOrEqualTo(summaryRect.bottom));
+      expect(transferRect.top, closeTo(currencyRect.top, 1));
+      expect(transferRect.left, greaterThan(currencyRect.right));
+      expect(addRect.top, greaterThan(summaryRect.bottom));
+      expect(addRect.left, greaterThan(searchRect.right));
+      expect(addRect.top, closeTo(searchRect.top, 1));
+      expect(addRect.bottom, closeTo(searchRect.bottom, 1));
 
       await tester.tap(add);
       await tester.pumpAndSettle();
@@ -5964,6 +6291,13 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('wallet-currencies-button')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(WalletSummaryCard),
         matching: find.byKey(const ValueKey('wallet-currencies-button')),
       ),
       findsOneWidget,

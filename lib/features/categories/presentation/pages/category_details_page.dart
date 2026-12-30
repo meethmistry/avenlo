@@ -13,6 +13,7 @@ import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
+import 'package:avenlo/core/widgets/app_tooltip.dart';
 import 'package:avenlo/shared/finance/category_visuals.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
@@ -171,17 +172,15 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
               title: const Text(CategoryStrings.categoryDetails),
               actions: [
                 if (category != null) ...[
-                  IconButton(
-                    key: const ValueKey('category-edit-button'),
-                    tooltip: CategoryStrings.editCategory,
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _openEdit(category),
+                  AppTooltip(
+                    message: CategoryStrings.editCategory,
+                    child: IconButton(
+                      key: const ValueKey('category-edit-button'),
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _openEdit(category),
+                    ),
                   ),
-                  ..._appBarActions(
-                    category,
-                    loaded,
-                    canDelete: canDelete,
-                  ),
+                  ..._appBarActions(category, loaded, canDelete: canDelete),
                 ],
               ],
             ),
@@ -206,18 +205,22 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
       final action = actions.single;
       return [
         if (action == CategoryTileAction.toggleActive)
-          IconButton(
-            key: const ValueKey('category-deactivate-button'),
-            tooltip: CategoryStrings.deactivate,
-            icon: const Icon(Icons.power_settings_new_rounded),
-            onPressed: () => _onAction(category, loaded, action),
+          AppTooltip(
+            message: CategoryStrings.deactivate,
+            child: IconButton(
+              key: const ValueKey('category-deactivate-button'),
+              icon: const Icon(Icons.power_settings_new_rounded),
+              onPressed: () => _onAction(category, loaded, action),
+            ),
           )
         else
-          IconButton(
-            key: const ValueKey('category-delete-button'),
-            tooltip: AppStrings.delete,
-            icon: const Icon(Icons.delete_outline_rounded),
-            onPressed: () => _onAction(category, loaded, action),
+          AppTooltip(
+            message: AppStrings.delete,
+            child: IconButton(
+              key: const ValueKey('category-delete-button'),
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => _onAction(category, loaded, action),
+            ),
           ),
       ];
     }
@@ -302,10 +305,8 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
           CategoryDetailsCard(
             category: category,
             parentInactive: parentInactive,
-            onActivate: () => _toggleActive(
-              category,
-              hasChildren: children.isNotEmpty,
-            ),
+            onActivate: () =>
+                _toggleActive(category, hasChildren: children.isNotEmpty),
             onAddSubcategory: () => _openAddSubcategory(category),
           ),
           if (description.isNotEmpty) ...[
@@ -352,9 +353,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
             if (children.isEmpty)
               Text(
                 CategoryStrings.noSubcategories,
-                style: context.text.bodySmall?.copyWith(
-                  color: c.textSecondary,
-                ),
+                style: context.text.bodySmall?.copyWith(color: c.textSecondary),
               )
             else
               AppCard(
@@ -412,9 +411,7 @@ class _SubcategoryRow extends StatelessWidget {
     final background = isInactive
         ? c.walletInactiveTile
         : c.walletIconTint(color);
-    final nameColor = isInactive
-        ? c.walletInactiveTextPrimary
-        : c.textPrimary;
+    final nameColor = isInactive ? c.walletInactiveTextPrimary : c.textPrimary;
 
     return InkWell(
       key: ValueKey('category-subcategory-row-${category.id}'),

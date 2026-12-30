@@ -125,6 +125,14 @@ abstract class AppDim {
   static const double snackBarElevation = 6;
   static const double overlayElevation = 3;
 
+  /// Currency badge in the wallet currencies dialog (44 px).
+  static double get currencyOptionBadgeSize => AppSize.w(44);
+
+  /// Wallet summary footer currency coin overlap ratio.
+  static const double currencyCoinOverlapRatio = 0.68;
+  static const double currencyCoinBorderWidth = 2;
+  static const double currencyCoinLightLuminance = 0.55;
+
   // Layout caps and responsive ratios
   static const double maxContentWidth = 420;
   static const double dialogMinHeight = 400;

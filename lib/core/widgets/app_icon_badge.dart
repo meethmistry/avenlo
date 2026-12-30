@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_dimensions.dart';
 import '../extensions/context_ext.dart';
+import 'app_tooltip.dart';
 
 /// Icon inside a tinted rounded square (or circle).
 ///
@@ -82,6 +83,6 @@ class AppIconBadge extends StatelessWidget {
     }
 
     if (tooltip == null) return result;
-    return Tooltip(message: tooltip!, child: result);
+    return AppTooltip(message: tooltip!, child: result);
   }
 }

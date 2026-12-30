@@ -7,14 +7,17 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/finance/finance_math.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
+import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 
+import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_summary.dart';
 import 'package:avenlo/shared/finance/credit_utilization.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
+import 'wallet_currency_selector.dart';
 
 /// Summary card shared by Overview and Wallet List. Shows only the selected
 /// settings currency and its credit-card details.
@@ -24,11 +27,27 @@ class WalletSummaryCard extends StatelessWidget {
     required this.summary,
     this.selectedCurrency,
     this.onTap,
+    this.wallets = const <Wallet>[],
+    this.balances = const <String, WalletBalance>{},
+    this.onCurrencyTap,
+    this.onTransfer,
   });
 
   final WalletSummary summary;
   final Currency? selectedCurrency;
   final VoidCallback? onTap;
+
+  /// Wallets used to resolve each currency's footer coin color.
+  final List<Wallet> wallets;
+
+  /// Current wallet balances keyed by wallet id; picks the largest holder.
+  final Map<String, WalletBalance> balances;
+
+  /// Opens the wallet currency picker. Shows the currency footer when set.
+  final VoidCallback? onCurrencyTap;
+
+  /// Opens the transfer flow from the footer button next to the currency pill.
+  final VoidCallback? onTransfer;
 
   @override
   Widget build(BuildContext context) {
@@ -141,6 +160,8 @@ class WalletSummaryCard extends StatelessWidget {
       ],
     ];
 
+    final hasFooter = onCurrencyTap != null || onTransfer != null;
+
     return WalletCard(
       borderless: true,
       clipBehavior: Clip.antiAlias,
@@ -164,6 +185,40 @@ class WalletSummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: bodyChildren,
+              ),
+            ),
+          if (hasFooter)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppDim.m,
+                bodyChildren.isEmpty ? AppDim.m : 0,
+                AppDim.m,
+                AppDim.m,
+              ),
+              child: Row(
+                children: [
+                  if (onCurrencyTap != null)
+                    Expanded(
+                      child: WalletCurrencySelector(
+                        summary: summary,
+                        currency: selectedCurrency ?? Currency.usd,
+                        wallets: wallets,
+                        balances: balances,
+                        onTap: onCurrencyTap,
+                      ),
+                    ),
+                  if (onCurrencyTap != null && onTransfer != null) AppGap.hS,
+                  if (onTransfer != null)
+                    AppButton.iconOnly(
+                      key: const ValueKey('wallet-transfer-button'),
+                      icon: Icons.swap_horiz_rounded,
+                      tooltip: AppStrings.transfer,
+                      height: AppDim.largeButtonHeight,
+                      iconSize: AppDim.mediumIconSize,
+                      radius: AppDim.rM,
+                      onPressed: onTransfer,
+                    ),
+                ],
               ),
             ),
         ],

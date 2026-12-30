@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
-import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
@@ -13,13 +12,12 @@ import 'package:avenlo/core/widgets/app_overlay.dart';
 import 'package:avenlo/core/widgets/app_search_filter_bar.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/shared/currency/cubit/currency_cubit.dart';
-import 'package:avenlo/shared/currency/model/currency_model.dart';
-import 'package:avenlo/shared/currency/utils/currency_amount.dart';
-import 'package:avenlo/shared/currency/widgets/currency_picker_dialog.dart';
 import '../../data/models/wallet_model.dart';
 import '../../data/models/wallet_query.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_state.dart';
+import '../widgets/wallet_currencies_dialog.dart';
+import '../widgets/wallet_currency_sync.dart';
 import '../widgets/wallet_dialogs.dart';
 import '../widgets/wallet_filters_sheet.dart';
 import '../widgets/wallet_list_tile.dart';
@@ -160,37 +158,38 @@ class _WalletListPageState extends State<WalletListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppPageAppBar(
-        title: FinanceStrings.myWallet,
-        icon: Icons.account_balance_wallet_rounded,
-        actions: [const _WalletCurrencyTrigger()],
-      ),
-      body: BlocBuilder<WalletCubit, WalletState>(
-        builder: (context, state) {
-          if (state is WalletInitial || state is WalletLoading) {
-            return const AppStateView(type: AppStateViewType.loading);
-          }
-          if (state is WalletError) {
-            return Center(
-              child: Padding(
-                padding: AppInsets.allL,
-                child: AppStateView(
-                  type: AppStateViewType.error,
-                  icon: Icons.error_outline_rounded,
-                  description: state.message,
-                  onRetry: () =>
-                      context.read<WalletCubit>().load(includeInactive: true),
+    return WalletCurrencySync(
+      child: Scaffold(
+        appBar: AppPageAppBar(
+          title: FinanceStrings.myWallet,
+          icon: Icons.account_balance_wallet_rounded,
+        ),
+        body: BlocBuilder<WalletCubit, WalletState>(
+          builder: (context, state) {
+            if (state is WalletInitial || state is WalletLoading) {
+              return const AppStateView(type: AppStateViewType.loading);
+            }
+            if (state is WalletError) {
+              return Center(
+                child: Padding(
+                  padding: AppInsets.allL,
+                  child: AppStateView(
+                    type: AppStateViewType.error,
+                    icon: Icons.error_outline_rounded,
+                    description: state.message,
+                    onRetry: () =>
+                        context.read<WalletCubit>().load(includeInactive: true),
+                  ),
                 ),
-              ),
+              );
+            }
+            final loaded = state as WalletLoaded;
+            return RefreshIndicator(
+              onRefresh: () => context.read<WalletCubit>().refresh(),
+              child: _buildLoaded(context, loaded),
             );
-          }
-          final loaded = state as WalletLoaded;
-          return RefreshIndicator(
-            onRefresh: () => context.read<WalletCubit>().refresh(),
-            child: _buildLoaded(context, loaded),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -216,29 +215,15 @@ class _WalletListPageState extends State<WalletListPage> {
         WalletSummaryCard(
           summary: state.summary,
           selectedCurrency: selectedCurrency,
-        ),
-        AppGap.vM,
-        Row(
-          children: [
-            Expanded(
-              child: AppButton.filled(
-                key: const ValueKey('wallet-transfer-button'),
-                label: AppStrings.transfer,
-                icon: Icons.swap_horiz_rounded,
-                onPressed: _openTransfer,
-              ),
-            ),
-            AppGap.hS,
-            Expanded(
-              child: AppButton.filled(
-                key: const ValueKey('wallet-add-button'),
-                label: FinanceStrings.addWallet,
-                icon: Icons.add_rounded,
-                variant: AppButtonVariant.secondary,
-                onPressed: _openAddWallet,
-              ),
-            ),
-          ],
+          wallets: state.wallets,
+          balances: state.balances,
+          onCurrencyTap: () => showWalletCurrenciesDialog(
+            context,
+            summary: state.summary,
+            wallets: state.wallets,
+            balances: state.balances,
+          ),
+          onTransfer: _openTransfer,
         ),
         AppGap.vM,
         AppSearchFilterBar(
@@ -252,6 +237,15 @@ class _WalletListPageState extends State<WalletListPage> {
           filterTooltip: WalletStrings.filters,
           filterBadgeCount: _refinedFilterCount(filter),
           onFilterPressed: _openFilters,
+          action: AppButton.filled(
+            key: const ValueKey('wallet-add-button'),
+            label: FinanceStrings.wallet,
+            icon: Icons.add_rounded,
+            fullWidth: false,
+            size: AppButtonSize.small,
+            height: AppDim.inputHeight,
+            onPressed: _openAddWallet,
+          ),
         ),
         AppGap.vM,
         if (state.wallets.isEmpty)
@@ -307,142 +301,6 @@ class _WalletListPageState extends State<WalletListPage> {
             ),
           ],
       ],
-    );
-  }
-}
-
-/// App bar trigger showing the default currency and its available balance.
-///
-/// Tapping opens the shared currency picker restricted to currencies held in
-/// wallets, with each currency's available amount, and lets the user apply a
-/// different default currency.
-class _WalletCurrencyTrigger extends StatelessWidget {
-  const _WalletCurrencyTrigger();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final selected = context.watch<CurrencyCubit>().state;
-    return BlocBuilder<WalletCubit, WalletState>(
-      builder: (context, state) {
-        final loaded = state is WalletLoaded ? state : null;
-        final currency = selected ?? Currency.usd;
-        final amount = loaded?.summary.currencyBalanceFor(currency.code) ?? 0;
-        final formatted = formatMinorUnits(amount, currency);
-
-        return Semantics(
-          button: true,
-          label: WalletStrings.walletCurrencySemantics(
-            currency.name,
-            formatted,
-          ),
-          child: MediaQuery.withClampedTextScaling(
-            minScaleFactor: AppDim.textScaleCompactMin,
-            maxScaleFactor: AppDim.textScaleCompactMax,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: const ValueKey('wallet-currencies-button'),
-                onTap: loaded == null
-                    ? null
-                    : () {
-                        final summary = loaded.summary;
-                        final balances = <String, int>{
-                          for (final code in summary.currenciesWithAmounts)
-                            code: summary.currencyBalanceFor(code),
-                        };
-                        showCurrencyDialog(
-                          context,
-                          availableBalances: balances,
-                        );
-                      },
-                borderRadius: BorderRadius.circular(AppDim.rM),
-                child: Ink(
-                  decoration: BoxDecoration(
-                    color: c.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppDim.rM),
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: AppDim.mediumButtonHeight,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppDim.s,
-                        vertical: AppDim.xs,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: AppDim.mediumIconSize,
-                            height: AppDim.mediumIconSize,
-                            padding: AppInsets.allXS,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.primary,
-                              borderRadius: BorderRadius.circular(AppDim.rM),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                currency.symbol,
-                                maxLines: 1,
-                                style: AppTextStyle.captionStrong.copyWith(
-                                  color: c.onPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          AppGap.hS,
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: AppDim.compactLabelMaxWidth,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  currency.code,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyle.compactCaption.copyWith(
-                                    color: c.onPrimaryContainer,
-                                  ),
-                                ),
-                                AppGap.vXXS,
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    formatted,
-                                    maxLines: 1,
-                                    style: AppTextStyle.compactAmount.copyWith(
-                                      color: c.onPrimaryContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          AppGap.hXS,
-                          Icon(
-                            Icons.expand_more_rounded,
-                            size: AppDim.smallIconSize,
-                            color: c.iconBrand,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

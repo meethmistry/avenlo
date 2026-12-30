@@ -38,6 +38,8 @@ abstract class FinanceStrings {
 
   static const transfers = 'Transfers';
 
+  static const wallet = 'Wallet';
+
   static const addWallet = 'Add wallet';
 
   static const addNewWallet = 'Add new wallet';

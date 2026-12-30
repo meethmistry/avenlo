@@ -8,6 +8,7 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
+import 'package:avenlo/core/widgets/app_tooltip.dart';
 
 class AppBottomNavItem {
   const AppBottomNavItem({
@@ -188,7 +189,7 @@ class _NavItem extends StatelessWidget {
       selected: selected,
       label: item.label,
       excludeSemantics: true,
-      child: Tooltip(
+      child: AppTooltip(
         message: item.label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,

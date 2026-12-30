@@ -5,6 +5,7 @@ import '../extensions/context_ext.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_text_style.dart';
 import '../constants/app_insets.dart';
+import 'app_tooltip.dart';
 
 /// Visual style.
 enum AppButtonType { filled, outlined, text }
@@ -543,7 +544,7 @@ class AppButton extends StatelessWidget {
         : button;
 
     if (_isIconOnly && tooltip != null) {
-      result = Tooltip(message: tooltip!, child: result);
+      result = AppTooltip(message: tooltip!, child: result);
     }
     return result;
   }

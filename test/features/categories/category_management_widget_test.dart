@@ -193,13 +193,21 @@ void main() {
       find.text(CategoryStrings.typeTabLabel(AppStrings.income, incomeCount)),
       findsOneWidget,
     );
+    final categoryAdd = find.byKey(const ValueKey('category-add-button'));
     expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.byKey(const ValueKey('category-add-button')),
-      ),
-      findsOneWidget,
+      find.descendant(of: find.byType(AppBar), matching: categoryAdd),
+      findsNothing,
     );
+    expect(categoryAdd, findsOneWidget);
+    final categorySearch = find.byWidgetPredicate(
+      (widget) =>
+          widget is AppTextField &&
+          widget.hintText == CategoryStrings.searchCategoriesHint,
+    );
+    final categorySearchRect = tester.getRect(categorySearch);
+    final categoryAddRect = tester.getRect(categoryAdd);
+    expect(categoryAddRect.left, greaterThan(categorySearchRect.right));
+    expect(categoryAddRect.top, closeTo(categorySearchRect.top, 1));
     expect(find.text(CategoryStrings.addCategory), findsNothing);
     expect(
       find.descendant(

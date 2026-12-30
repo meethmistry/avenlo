@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/widgets/app_tooltip.dart';
 
 import '../../data/models/category_model.dart';
 import '../constants/category_strings.dart';
@@ -32,39 +33,43 @@ class CategoryActionsMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return PopupMenuButton<CategoryTileAction>(
-      tooltip: CategoryStrings.categoryActions,
-      padding: EdgeInsets.zero,
-      icon: Icon(
-        Icons.more_vert_rounded,
-        size: dense ? AppDim.smallIconSize : AppDim.mediumIconSize,
-        color: c.iconPrimary,
+    return AppTooltip(
+      message: CategoryStrings.categoryActions,
+      child: PopupMenuButton<CategoryTileAction>(
+        // PopupMenuButton's own Material tooltip is disabled so the shared
+        // AppTooltip controls the styling and placement.
+        tooltip: '',
+        padding: EdgeInsets.zero,
+        icon: Icon(
+          Icons.more_vert_rounded,
+          size: dense ? AppDim.smallIconSize : AppDim.mediumIconSize,
+          color: c.iconPrimary,
+        ),
+        style: dense
+            ? IconButton.styleFrom(
+                minimumSize: Size.square(AppDim.mediumIconButtonSize),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
+        onSelected: onSelected,
+        itemBuilder: (context) => [
+          for (final action in actions)
+            PopupMenuItem<CategoryTileAction>(
+              key: ValueKey('category-action-${action.name}'),
+              value: action,
+              child: Text(_labelFor(action)),
+            ),
+        ],
       ),
-      style: dense
-          ? IconButton.styleFrom(
-              minimumSize: Size.square(AppDim.mediumIconButtonSize),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            )
-          : null,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final action in actions)
-          PopupMenuItem<CategoryTileAction>(
-            key: ValueKey('category-action-${action.name}'),
-            value: action,
-            child: Text(_labelFor(action)),
-          ),
-      ],
     );
   }
 
   String _labelFor(CategoryTileAction action) => switch (action) {
     CategoryTileAction.edit => AppStrings.edit,
     CategoryTileAction.addSubcategory => CategoryStrings.addSubcategory,
-    CategoryTileAction.toggleActive => category.isActive
-        ? CategoryStrings.deactivate
-        : CategoryStrings.activate,
+    CategoryTileAction.toggleActive =>
+      category.isActive ? CategoryStrings.deactivate : CategoryStrings.activate,
     CategoryTileAction.delete => AppStrings.delete,
   };
 }
