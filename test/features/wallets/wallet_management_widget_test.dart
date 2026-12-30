@@ -813,7 +813,7 @@ void main() {
   });
 
   testWidgets(
-    'wallet details shows summary, filters activities and opens details',
+    'wallet details shows summary, recent activities and opens details',
     (tester) async {
       final cash = await createWallet(name: 'Cash', openingBalance: 100000);
       final bank = await createWallet(name: 'Bank', openingBalance: 50000);
@@ -908,28 +908,23 @@ void main() {
             'EEEE, MMM d, y',
           ).format(DateTime.fromMillisecondsSinceEpoch(now)),
         ),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text(WalletStrings.transactionHistory), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text(WalletStrings.viewAll), findsOneWidget);
+      expect(find.text(WalletStrings.viewAllTransactions), findsNothing);
 
-      await tapVisible(
-        tester,
-        find.widgetWithText(ChoiceChip, AppStrings.income),
+      final activityCard = tester.widget<WalletCard>(
+        find.ancestor(
+          of: find.text('Team Lunch'),
+          matching: find.byType(WalletCard),
+        ),
       );
-      expect(find.text('Monthly Salary'), findsOneWidget);
-      expect(find.text('Team Lunch'), findsNothing);
-      expect(find.text('Transfer to Bank'), findsNothing);
+      expect(activityCard.borderless, isTrue);
+      expect(activityCard.color, AppPalette.light.walletCard);
+      expect(activityCard.boxShadow, AppPalette.light.walletCardShadow);
 
-      await tapVisible(
-        tester,
-        find.widgetWithText(ChoiceChip, FinanceStrings.transfers),
-      );
-      expect(find.text('Transfer to Bank'), findsOneWidget);
-      expect(find.text('Monthly Salary'), findsNothing);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(ChoiceChip, FinanceStrings.all),
-      );
       await tapVisible(tester, find.text('Team Lunch'));
 
       expect(find.text(TransactionStrings.transactionDetails), findsOneWidget);
@@ -945,6 +940,67 @@ void main() {
       expect(find.textContaining('Cash ·'), findsOneWidget);
       expect(find.textContaining('Bank ·'), findsOneWidget);
       expect(lunch.id, isNotEmpty);
+    },
+  );
+
+  testWidgets(
+    'wallet details shows only the latest three activities and view all opens history',
+    (tester) async {
+      final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+      final salary = await createCategory('Salary', CategoryType.income);
+      final food = await createCategory('Food', CategoryType.expense);
+
+      await addTransaction(
+        wallet: cash,
+        category: salary,
+        type: TransactionType.income,
+        amount: 10000,
+        title: 'Oldest Activity',
+        date: now - 4000,
+      );
+      await addTransaction(
+        wallet: cash,
+        category: food,
+        type: TransactionType.expense,
+        amount: 2000,
+        title: 'Second Activity',
+        date: now - 3000,
+      );
+      await addTransaction(
+        wallet: cash,
+        category: food,
+        type: TransactionType.expense,
+        amount: 3000,
+        title: 'Third Activity',
+        date: now - 2000,
+      );
+      await addTransaction(
+        wallet: cash,
+        category: food,
+        type: TransactionType.expense,
+        amount: 4000,
+        title: 'Latest Activity',
+        date: now - 1000,
+      );
+
+      await pumpApp(tester, initialLocation: '/wallets/${cash.id}');
+
+      expect(find.text('Latest Activity'), findsOneWidget);
+      expect(find.text('Third Activity'), findsOneWidget);
+      expect(find.text('Second Activity'), findsOneWidget);
+      expect(find.text('Oldest Activity'), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      final latestDay = DateFormat(
+        'EEEE, MMM d, y',
+      ).format(DateTime.fromMillisecondsSinceEpoch(now - 1000));
+      expect(find.text(latestDay), findsNothing);
+
+      await tapVisible(tester, find.text(WalletStrings.viewAll));
+
+      expect(find.byType(WalletTransactionsPage), findsOneWidget);
+      expect(find.text(latestDay), findsOneWidget);
+      expect(find.text('Latest Activity'), findsOneWidget);
+      expect(find.text('Oldest Activity'), findsOneWidget);
     },
   );
 

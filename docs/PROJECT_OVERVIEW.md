@@ -280,22 +280,13 @@ d89bb63 refactor(structure): move shared finance code and onboarding cubit into 
 |---|---|
 | `flutter analyze` | `No issues found!` |
 | `flutter test` | **364 tests passed** |
-| `flutter test test/golden/screens_golden_test.dart` | **150 golden tests passed**, without `--update-goldens` |
 
 ### Test additions
 
 - `test/safety/finance_math_lock_test.dart` (12): wallet asset/liability balance rules, dispatch, credit-card math/over-limit, basis-point rounding, wallet balance derived metrics, summary aggregation/currency behavior, financial summary netting, formatting boundaries.
 - `test/safety/amount_format_lock_test.dart` (9): decimal parsing without float rounding, invalid/negative inputs, zero/three-decimal currencies, editable/display formatting, symbol grouping, code fallback, compact wallet-detail formatting and spacing.
 - `test/safety/date_range_lock_test.dart` (6): date/time formatting, inclusive transaction/transfer query boundaries, same-day range, distinct `AppDateBounds` limits and day edges.
-- `test/golden/`: in-memory `sqflite_common_ffi` database, deterministic seeded wallets/categories/transactions/transfer/timestamps, `CurrencyCubit` INR, `ThemeCubit`, `GoRouter`, real fonts from `test/golden/fonts/`, and 25 screens/states × 2 brightness values × 3 sizes (`360x690`, `375x812`, `430x932`) = **150 comparisons**.
-
-Golden coverage includes: splash, onboarding, all four main-shell tabs, wallet details (cash and credit card), wallet form new/edit, wallet transactions, transaction detail, transaction edit form, transfer detail, transfer edit form, settings, currency picker dialog, wallet filters sheet, wallet picker sheet, wallet icon sheet, wallet color sheet, exit confirmation dialog, transaction delete dialog, wallet history delete dialog, and wallet actions popup menu.
-
-### Baseline integrity notes
-
-- Goldens were generated once before the refactor and then compared against after every change; they were not updated to make refactors pass.
-- The `360x690` settings golden intentionally captures a pre-existing `RenderFlex overflowed by 1.2 pixels on the bottom` error from `theme_selector.dart` `_MiniTile`; the test asserts that exact known message and restores `FlutterError.onError` before image comparison.
-- The two pre-existing working-tree deletions `CODE_AUDIT_REPORT.md` and `screenshot.png` were left untouched and unstaged.
+- Golden screenshot tests (`test/golden/`) were removed from the repository along with their 150 PNG snapshots and bundled fonts.
 
 ---
 

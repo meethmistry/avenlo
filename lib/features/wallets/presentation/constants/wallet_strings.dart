@@ -104,6 +104,8 @@ abstract class WalletStrings {
 
   static const transactionHistory = 'Transaction history';
 
+  static const viewAll = 'View all';
+
   static const viewAllTransactions = 'View all transactions';
 
   static const walletTypeFilter = 'Type';

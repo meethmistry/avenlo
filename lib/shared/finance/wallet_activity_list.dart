@@ -19,11 +19,13 @@ class WalletActivityList extends StatelessWidget {
     required this.activities,
     required this.onTap,
     this.emptyMessage = FinanceStrings.noWalletTransactions,
+    this.showDateHeaders = true,
   });
 
   final List<WalletActivity> activities;
   final ValueChanged<WalletActivity> onTap;
   final String emptyMessage;
+  final bool showDateHeaders;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +40,24 @@ class WalletActivityList extends StatelessWidget {
             descriptionTextAlign: TextAlign.start,
           ),
         ),
+      );
+    }
+
+    if (!showDateHeaders) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < activities.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == activities.length - 1 ? 0 : AppDim.cardGap,
+              ),
+              child: _ActivityTile(
+                activity: activities[i],
+                onTap: () => onTap(activities[i]),
+              ),
+            ),
+        ],
       );
     }
 
@@ -148,6 +168,9 @@ class _ActivityTile extends StatelessWidget {
 
     return WalletCard(
       onTap: onTap,
+      borderless: true,
+      color: c.walletCard,
+      boxShadow: c.walletCardShadow,
       padding: AppInsets.allM,
       child: LayoutBuilder(
         builder: (context, constraints) {

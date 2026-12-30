@@ -9,8 +9,6 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
-import 'package:avenlo/core/widgets/app_pickers.dart';
-import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_tooltip.dart';
 import 'package:avenlo/features/transactions/data/models/transaction_model.dart';
@@ -23,10 +21,8 @@ import '../cubit/wallet_details_cubit.dart';
 import '../cubit/wallet_details_state.dart';
 import '../cubit/wallet_state.dart';
 import '../widgets/wallet_actions_menu.dart';
-import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
 import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 import '../widgets/wallet_dialogs.dart';
-import 'package:avenlo/core/utils/app_date_bounds.dart';
 import '../widgets/wallet_info_card.dart';
 import '../widgets/wallet_quick_actions.dart';
 import '../widgets/financial_summary_card.dart';
@@ -168,32 +164,6 @@ class _WalletDetailsView extends StatelessWidget {
     }
   }
 
-  Future<void> _pickDateRange(
-    BuildContext context,
-    WalletDetailsLoaded state,
-  ) async {
-    final now = DateTime.now();
-    final initialRange = state.fromDate != null && state.toDate != null
-        ? DateTimeRange(
-            start: DateTime.fromMillisecondsSinceEpoch(state.fromDate!),
-            end: DateTime.fromMillisecondsSinceEpoch(state.toDate!),
-          )
-        : null;
-    final range = await showAppDateRangePicker(
-      context,
-      firstDate: AppDateBounds.earliest,
-      lastDate: AppDateBounds.rollingLatest(now: now),
-      initialDateRange: initialRange,
-    );
-    if (range == null || !context.mounted) return;
-    final from = AppDateBounds.startOfDayMillis(range.start);
-    final to = AppDateBounds.endOfDayMillis(range.end);
-    await context.read<WalletDetailsCubit>().setDateRange(
-      fromDate: from,
-      toDate: to,
-    );
-  }
-
   Future<void> _openActivity(
     BuildContext context,
     WalletActivity activity,
@@ -283,7 +253,13 @@ class _WalletDetailsView extends StatelessWidget {
     final wallet = loaded.wallet;
     final balance = loaded.balance;
     final summary = loaded.financialSummary;
-    final visibleActivities = loaded.visibleActivities;
+    final recentActivities =
+        (List<WalletActivity>.from(loaded.activities)..sort((a, b) {
+              final byDate = b.date.compareTo(a.date);
+              return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+            }))
+            .take(3)
+            .toList(growable: false);
 
     return RefreshIndicator(
       onRefresh: () => _refreshBoth(context),
@@ -300,48 +276,62 @@ class _WalletDetailsView extends StatelessWidget {
             onAction: (action) => _onQuickAction(context, wallet, action),
           ),
           AppGap.vM,
-          Text(
-            WalletStrings.financialSummary,
-            key: const ValueKey('financial-summary-heading'),
-            style: AppTextStyle.sectionLabel.copyWith(
-              color: c.textSecondary,
-              letterSpacing: 0,
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: AppDim.l),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                WalletStrings.financialSummary,
+                key: const ValueKey('financial-summary-heading'),
+                style: AppTextStyle.sectionLabel.copyWith(
+                  color: c.textSecondary,
+                  letterSpacing: 0,
+                ),
+              ),
             ),
           ),
           AppGap.vS,
           FinancialSummaryCard(wallet: wallet, summary: summary),
-          AppGap.vL,
-          Row(
-            children: [
-              Expanded(
-                child: AppSectionLabel(WalletStrings.transactionHistory),
-              ),
-              AppButton.text(
-                label: WalletStrings.viewAllTransactions,
-                size: AppButtonSize.small,
-                onPressed: () async {
-                  await context.push<Object?>(
-                    AppRoutes.walletTransactions(walletId),
-                  );
-                  if (context.mounted) await _refreshBoth(context);
-                },
-              ),
-            ],
-          ),
-          AppGap.vS,
-          WalletActivityFiltersBar(
-            filter: loaded.filter,
-            fromDate: loaded.fromDate,
-            toDate: loaded.toDate,
-            onFilterChanged: (filter) =>
-                context.read<WalletDetailsCubit>().setFilter(filter),
-            onPickDateRange: () => _pickDateRange(context, loaded),
-            onClearDateRange: () =>
-                context.read<WalletDetailsCubit>().clearDateRange(),
+          AppGap.vM,
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: AppDim.l),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    WalletStrings.transactionHistory,
+                    key: const ValueKey('transactions-heading'),
+                    style: AppTextStyle.sectionLabel.copyWith(
+                      color: c.textSecondary,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('wallet-view-all-transactions'),
+                  onPressed: () async {
+                    await context.push<Object?>(
+                      AppRoutes.walletTransactions(walletId),
+                    );
+                    if (context.mounted) await _refreshBoth(context);
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: c.primaryText,
+                    textStyle: AppTextStyle.bodyStrong,
+                    minimumSize: Size.zero,
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.standard,
+                  ),
+                  child: const Text(WalletStrings.viewAll),
+                ),
+              ],
+            ),
           ),
           AppGap.vS,
           WalletActivityList(
-            activities: visibleActivities,
+            activities: recentActivities,
+            showDateHeaders: false,
             onTap: (activity) => _openActivity(context, activity),
           ),
         ],
