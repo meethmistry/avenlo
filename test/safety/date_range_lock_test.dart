@@ -25,6 +25,7 @@ void main() {
       expect(AppDateFormats.dateTime(sample), 'Sep 15, 2023 4:30\u202FPM');
       expect(AppDateFormats.shortDate(sample), 'Sep 15, 2023');
       expect(AppDateFormats.weekdayDate(sample), 'Friday, Sep 15, 2023');
+      expect(AppDateFormats.activityDate(sample), 'Friday, 15 Sep');
       expect(AppDateFormats.time(sample), '4:30 PM');
       expect(AppDateFormats.time(midnight), '12:00 AM');
       expect(AppDateFormats.time(noon), '12:00 PM');

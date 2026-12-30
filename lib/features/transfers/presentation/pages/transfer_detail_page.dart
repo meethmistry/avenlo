@@ -241,6 +241,8 @@ class _TransferDetailPageState extends State<TransferDetailPage> {
                           labelWidth: AppDim.labelColumnWidth,
                           label: AppStrings.notes,
                           value: record.note!.trim(),
+                          valueMaxLines: 2,
+                          valueOverflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),

@@ -89,8 +89,8 @@ class TransactionRecord {
   final int updatedAt;
   final int? deletedAt;
 
-  static const int maxDescriptionLength = 200;
-  static const int maxNotesLength = 200;
+  static const int maxDescriptionLength = 60;
+  static const int maxNotesLength = 60;
 
   bool get isDeleted => deletedAt != null;
 

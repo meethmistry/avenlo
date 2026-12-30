@@ -21,6 +21,10 @@ class AppDateFormats {
   static String weekdayDate(DateTime date) =>
       DateFormat('EEEE, MMM d, y').format(date);
 
+  /// Compact activity date header, e.g. `Wednesday, 30 Dec`.
+  static String activityDate(DateTime date) =>
+      DateFormat('EEEE, d MMM').format(date);
+
   /// Formats a time for activity rows, e.g. `4:30 PM`.
   static String time(DateTime date) => DateFormat('h:mm a').format(date);
 }

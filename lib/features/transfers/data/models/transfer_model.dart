@@ -43,7 +43,7 @@ class TransferRecord {
   final int updatedAt;
   final int? deletedAt;
 
-  static const int maxNoteLength = 200;
+  static const int maxNoteLength = 60;
 
   bool get isDeleted => deletedAt != null;
 

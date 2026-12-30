@@ -47,6 +47,7 @@ class WalletActivity {
     this.walletId,
     this.walletName,
     this.categoryName,
+    this.categoryIcon,
     this.description,
     this.note,
     this.counterpartyWalletName,
@@ -66,6 +67,9 @@ class WalletActivity {
   final String? walletId;
   final String? walletName;
   final String? categoryName;
+
+  /// Stored category icon key (see `categoryIconOptions`), when available.
+  final String? categoryIcon;
   final String? description;
   final String? note;
   final String? counterpartyWalletName;
@@ -99,6 +103,7 @@ class WalletActivity {
     'wallet_id': walletId,
     'wallet_name': walletName,
     'category_name': categoryName,
+    'category_icon': categoryIcon,
     'description': description,
     'note': note,
     'counterparty_wallet_name': counterpartyWalletName,

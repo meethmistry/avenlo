@@ -12,7 +12,10 @@ import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_page_app_bar.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
+import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
+import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:avenlo/features/categories/presentation/cubit/category_state.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_cubit.dart';
 import 'package:avenlo/features/transfers/presentation/cubit/transfer_state.dart';
 import 'package:avenlo/shared/finance/wallet_activity.dart';
@@ -20,6 +23,7 @@ import 'package:avenlo/features/wallets/data/models/wallet_model.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/features/wallets/presentation/cubit/wallet_state.dart';
 import 'package:avenlo/shared/refresh/financial_refresh.dart';
+import 'package:avenlo/shared/finance/activity_details_launcher.dart';
 import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
 import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 
@@ -69,11 +73,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Future<void> _loadInitial() async {
     if (!mounted) return;
     final walletCubit = context.read<WalletCubit>();
+    final categoryCubit = context.read<CategoryCubit>();
     final transactionCubit = context.read<TransactionCubit>();
     final transferCubit = context.read<TransferCubit>();
     if (walletCubit.state is! WalletLoaded || !walletCubit.includeInactive) {
       await walletCubit.load(includeInactive: true);
     }
+    if (!mounted) return;
+    await categoryCubit.load(includeInactive: true);
     if (!mounted) return;
     await transactionCubit.load();
     if (!mounted) return;
@@ -83,6 +90,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Future<void> _refreshAll() async {
     if (!mounted) return;
     await refreshFinancialState(context, skipUnloaded: false);
+    if (!mounted) return;
+    await context.read<CategoryCubit>().refresh();
+  }
+
+  Future<void> _openCategories() async {
+    await context.push(AppRoutes.categories);
+    if (!mounted) return;
+    await context.read<CategoryCubit>().refresh();
   }
 
   Future<void> _pickDateRange() async {
@@ -114,27 +129,44 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<void> _openActivity(WalletActivity activity) async {
-    final route = activity.type.isTransfer
-        ? AppRoutes.transferDetails(activity.id)
-        : AppRoutes.transactionDetails(activity.id);
-    await context.push<Object?>(route);
+    final c = context.colors;
+    final accent = switch (activity.type) {
+      WalletActivityType.income => c.success,
+      WalletActivityType.expense => c.error,
+      WalletActivityType.transferIn ||
+      WalletActivityType.transferOut ||
+      WalletActivityType.transfer => c.info,
+    };
+    await openActivityDetailsDialog(
+      context,
+      activity: activity,
+      accent: accent,
+    );
     if (!mounted) return;
     await _refreshAll();
   }
 
   List<WalletActivity> _buildActivities({
     required WalletState walletState,
+    required CategoryState categoryState,
     required TransactionState transactionState,
     required TransferState transferState,
   }) {
     final walletById = walletState is WalletLoaded
         ? {for (final wallet in walletState.wallets) wallet.id: wallet}
         : const <String, Wallet>{};
+    final categoryById = categoryState is CategoryLoaded
+        ? {
+            for (final category in categoryState.categories)
+              category.id: category,
+          }
+        : const <String, Category>{};
     final activities = <WalletActivity>[];
 
     if (transactionState is TransactionLoaded) {
       for (final tx in transactionState.transactions) {
         final wallet = walletById[tx.walletId];
+        final category = categoryById[tx.categoryId];
         activities.add(
           WalletActivity(
             id: tx.id,
@@ -147,6 +179,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
             title: tx.title,
             walletId: tx.walletId,
             walletName: wallet?.name,
+            categoryName: category?.name,
+            categoryIcon: category?.icon,
             description: tx.description,
             note: tx.notes,
             createdAt: tx.createdAt,
@@ -201,102 +235,106 @@ class _TransactionsPageState extends State<TransactionsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppPageAppBar(
+      appBar: AppPageAppBar(
         title: AppStrings.transactions,
         icon: Icons.receipt_long_rounded,
-        actions: [_CategoriesTrigger()],
+        actions: [_CategoriesTrigger(onTap: _openCategories)],
       ),
       body: BlocBuilder<WalletCubit, WalletState>(
         builder: (context, walletState) =>
-            BlocBuilder<TransactionCubit, TransactionState>(
-              builder: (context, transactionState) =>
-                  BlocBuilder<TransferCubit, TransferState>(
-                    builder: (context, transferState) {
-                      final transactionLoading =
-                          transactionState is TransactionInitial ||
-                          transactionState is TransactionLoading;
-                      final transferLoading =
-                          transferState is TransferInitial ||
-                          transferState is TransferLoading;
-                      if (transactionLoading || transferLoading) {
-                        return const AppStateView(
-                          type: AppStateViewType.loading,
-                        );
-                      }
+            BlocBuilder<CategoryCubit, CategoryState>(
+              builder: (context, categoryState) =>
+                  BlocBuilder<TransactionCubit, TransactionState>(
+                    builder: (context, transactionState) =>
+                        BlocBuilder<TransferCubit, TransferState>(
+                          builder: (context, transferState) {
+                            final transactionLoading =
+                                transactionState is TransactionInitial ||
+                                transactionState is TransactionLoading;
+                            final transferLoading =
+                                transferState is TransferInitial ||
+                                transferState is TransferLoading;
+                            if (transactionLoading || transferLoading) {
+                              return const AppStateView(
+                                type: AppStateViewType.loading,
+                              );
+                            }
 
-                      final transactionError =
-                          transactionState is TransactionError
-                          ? transactionState.message
-                          : null;
-                      final transferError = transferState is TransferError
-                          ? transferState.message
-                          : null;
-                      final error = transactionError ?? transferError;
-                      if (error != null) {
-                        return Center(
-                          child: Padding(
-                            padding: AppInsets.allL,
-                            child: AppCard(
-                              padding: AppInsets.allM,
-                              child: AppStateView(
-                                type: AppStateViewType.error,
-                                icon: Icons.error_outline_rounded,
-                                description: error,
-                                compact: true,
-                                actionSpacing: AppDim.m,
-                                onRetry: () => _refreshAll(),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-
-                      final activities = _buildActivities(
-                        walletState: walletState,
-                        transactionState: transactionState,
-                        transferState: transferState,
-                      );
-
-                      return RefreshIndicator(
-                        onRefresh: _refreshAll,
-                        child: ListView(
-                          clipBehavior: Clip.none,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: AppInsets.page(
-                            context,
-                            bottom: AppInsets.bottomNavSafe(context),
-                          ),
-                          children: [
-                            WalletActivityFiltersBar(
-                              filter: _filter,
-                              fromDate: _fromDate,
-                              toDate: _toDate,
-                              onFilterChanged: (filter) =>
-                                  setState(() => _filter = filter),
-                              onPickDateRange: _pickDateRange,
-                              onClearDateRange: _clearDateRange,
-                            ),
-                            AppGap.vS,
-                            if (activities.isEmpty)
-                              Padding(
-                                padding: AppInsets.vXL,
-                                child: Center(
-                                  child: AppStateView(
-                                    type: AppStateViewType.empty,
-                                    description:
-                                        FinanceStrings.noTransactionsYet,
+                            final transactionError =
+                                transactionState is TransactionError
+                                ? transactionState.message
+                                : null;
+                            final transferError = transferState is TransferError
+                                ? transferState.message
+                                : null;
+                            final error = transactionError ?? transferError;
+                            if (error != null) {
+                              return Center(
+                                child: Padding(
+                                  padding: AppInsets.allL,
+                                  child: AppCard(
+                                    padding: AppInsets.allM,
+                                    child: AppStateView(
+                                      type: AppStateViewType.error,
+                                      icon: Icons.error_outline_rounded,
+                                      description: error,
+                                      compact: true,
+                                      actionSpacing: AppDim.m,
+                                      onRetry: () => _refreshAll(),
+                                    ),
                                   ),
                                 ),
-                              )
-                            else
-                              WalletActivityList(
-                                activities: activities,
-                                onTap: _openActivity,
+                              );
+                            }
+
+                            final activities = _buildActivities(
+                              walletState: walletState,
+                              categoryState: categoryState,
+                              transactionState: transactionState,
+                              transferState: transferState,
+                            );
+
+                            return RefreshIndicator(
+                              onRefresh: _refreshAll,
+                              child: ListView(
+                                clipBehavior: Clip.none,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: AppInsets.page(
+                                  context,
+                                  bottom: AppInsets.bottomNavSafe(context),
+                                ),
+                                children: [
+                                  WalletActivityFiltersBar(
+                                    filter: _filter,
+                                    fromDate: _fromDate,
+                                    toDate: _toDate,
+                                    onFilterChanged: (filter) =>
+                                        setState(() => _filter = filter),
+                                    onPickDateRange: _pickDateRange,
+                                    onClearDateRange: _clearDateRange,
+                                  ),
+                                  AppGap.vS,
+                                  if (activities.isEmpty)
+                                    Padding(
+                                      padding: AppInsets.vXL,
+                                      child: Center(
+                                        child: AppStateView(
+                                          type: AppStateViewType.empty,
+                                          description:
+                                              FinanceStrings.noTransactionsYet,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    WalletActivityList(
+                                      activities: activities,
+                                      onTap: _openActivity,
+                                    ),
+                                ],
                               ),
-                          ],
+                            );
+                          },
                         ),
-                      );
-                    },
                   ),
             ),
       ),
@@ -307,7 +345,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
 /// Soft app-bar button that opens the Categories management page. Mirrors the
 /// wallets tab currency selector pill.
 class _CategoriesTrigger extends StatelessWidget {
-  const _CategoriesTrigger();
+  const _CategoriesTrigger({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +362,7 @@ class _CategoriesTrigger extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             key: const ValueKey('transactions-categories-button'),
-            onTap: () => context.push(AppRoutes.categories),
+            onTap: onTap,
             borderRadius: BorderRadius.circular(AppDim.rM),
             child: Ink(
               decoration: BoxDecoration(

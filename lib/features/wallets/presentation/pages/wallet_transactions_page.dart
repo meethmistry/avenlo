@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 
+import 'package:avenlo/shared/finance/activity_details_launcher.dart';
 import 'package:avenlo/shared/finance/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import '../../data/repositories/wallet_repository.dart';
 import '../cubit/wallet_cubit.dart';
 import '../cubit/wallet_details_cubit.dart';
@@ -76,13 +76,15 @@ class _WalletTransactionsView extends StatelessWidget {
   Future<void> _openActivity(
     BuildContext context,
     WalletActivity activity,
+    Color accent,
   ) async {
-    final route = activity.type.isTransfer
-        ? AppRoutes.transferDetails(activity.id)
-        : AppRoutes.transactionDetails(activity.id);
     final detailsCubit = context.read<WalletDetailsCubit>();
     final walletCubit = context.read<WalletCubit>();
-    await context.push<Object?>(route);
+    await openActivityDetailsDialog(
+      context,
+      activity: activity,
+      accent: accent,
+    );
     if (!context.mounted) return;
     await detailsCubit.refresh();
     if (walletCubit.state is WalletLoaded) {
@@ -153,7 +155,11 @@ class _WalletTransactionsView extends StatelessWidget {
                 AppGap.vM,
                 WalletActivityList(
                   activities: loaded.visibleActivities,
-                  onTap: (activity) => _openActivity(context, activity),
+                  onTap: (activity) => _openActivity(
+                    context,
+                    activity,
+                    walletColorFor(loaded.wallet, isDark: c.isDark),
+                  ),
                 ),
               ],
             ),

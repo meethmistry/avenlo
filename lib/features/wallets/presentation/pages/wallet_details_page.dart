@@ -13,7 +13,9 @@ import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_tooltip.dart';
 import 'package:avenlo/features/transactions/data/models/transaction_model.dart';
 
+import 'package:avenlo/shared/finance/activity_details_launcher.dart';
 import 'package:avenlo/shared/finance/wallet_activity.dart';
+import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import '../../data/models/wallet_model.dart';
 import '../../data/repositories/wallet_repository.dart';
 import '../cubit/wallet_cubit.dart';
@@ -167,11 +169,13 @@ class _WalletDetailsView extends StatelessWidget {
   Future<void> _openActivity(
     BuildContext context,
     WalletActivity activity,
+    Color accent,
   ) async {
-    final route = activity.type.isTransfer
-        ? AppRoutes.transferDetails(activity.id)
-        : AppRoutes.transactionDetails(activity.id);
-    await context.push<Object?>(route);
+    await openActivityDetailsDialog(
+      context,
+      activity: activity,
+      accent: accent,
+    );
     if (!context.mounted) return;
     await _refreshBoth(context);
   }
@@ -332,7 +336,11 @@ class _WalletDetailsView extends StatelessWidget {
           WalletActivityList(
             activities: recentActivities,
             showDateHeaders: false,
-            onTap: (activity) => _openActivity(context, activity),
+            onTap: (activity) => _openActivity(
+              context,
+              activity,
+              walletColorFor(wallet, isDark: c.isDark),
+            ),
           ),
         ],
       ),

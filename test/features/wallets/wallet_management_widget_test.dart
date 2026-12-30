@@ -167,7 +167,12 @@ void main() {
     );
   }
 
-  Future<Category> createCategory(String name, CategoryType type) async {
+  Future<Category> createCategory(
+    String name,
+    CategoryType type, {
+    String? icon,
+    String? color,
+  }) async {
     final existing = await categories.getAll(type: type, includeInactive: true);
     for (final category in existing) {
       if (category.parentId == null &&
@@ -175,7 +180,9 @@ void main() {
         return category;
       }
     }
-    return categories.create(Category(name: name, type: type));
+    return categories.create(
+      Category(name: name, type: type, icon: icon, color: color),
+    );
   }
 
   Future<TransactionRecord> addTransaction({
@@ -184,6 +191,8 @@ void main() {
     required TransactionType type,
     required int amount,
     String title = 'Transaction',
+    String? description,
+    String? notes,
     int? date,
   }) {
     return transactions.create(
@@ -195,6 +204,8 @@ void main() {
         categoryId: category.id,
         walletId: wallet.id,
         paymentMethod: PaymentMethod.cash,
+        description: description,
+        notes: notes,
         transactionDate: date ?? now,
       ),
     );
@@ -204,6 +215,7 @@ void main() {
     required Wallet from,
     required Wallet to,
     required int amount,
+    String? note,
     int? date,
   }) {
     return transfers.create(
@@ -212,6 +224,7 @@ void main() {
         toWalletId: to.id,
         amount: amount,
         currencyCode: from.currencyCode,
+        note: note,
         transferDate: date ?? now,
       ),
       allowOverdraft: true,
@@ -520,54 +533,54 @@ void main() {
     expect(stored.single.description, List.filled(200, 'd').join());
   });
 
-  testWidgets(
-    'transaction description and notes are capped at 200 characters',
-    (tester) async {
-      final cash = await createWallet(name: 'Cash', openingBalance: 100000);
-      await createCategory('Food', CategoryType.expense);
-      await pumpApp(tester);
-      await openFromLauncher(tester, '/transactions/new?type=expense');
+  testWidgets('transaction description and notes are capped at 60 characters', (
+    tester,
+  ) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+    await createCategory('Food', CategoryType.expense);
+    await pumpApp(tester);
+    await openFromLauncher(tester, '/transactions/new?type=expense');
 
-      final descriptionField = appField(
-        AppStrings.optional(AppStrings.description),
-      );
-      final notesField = appField(AppStrings.optional(AppStrings.notes));
-      expect(tester.widget<AppTextField>(descriptionField).maxLength, 200);
-      expect(tester.widget<AppTextField>(notesField).maxLength, 200);
+    final descriptionField = appField(
+      AppStrings.optional(AppStrings.description),
+    );
+    final notesField = appField(AppStrings.optional(AppStrings.notes));
+    expect(tester.widget<AppTextField>(descriptionField).maxLength, 60);
+    expect(tester.widget<AppTextField>(notesField).maxLength, 60);
+    expect(
+      TransactionStrings.descriptionTooLong,
+      'Description cannot exceed 60 characters',
+    );
 
-      await enterField(tester, AppStrings.title, 'Groceries');
-      await enterField(tester, AppStrings.amount, '10');
-      await enterField(
-        tester,
-        AppStrings.optional(AppStrings.description),
-        List.filled(201, 'd').join(),
-      );
-      await enterField(
-        tester,
-        AppStrings.optional(AppStrings.notes),
-        List.filled(201, 'n').join(),
-      );
-      expect(
-        tester.widget<AppTextField>(descriptionField).controller!.text.length,
-        200,
-      );
-      expect(
-        tester.widget<AppTextField>(notesField).controller!.text.length,
-        200,
-      );
+    await enterField(tester, AppStrings.title, 'Groceries');
+    await enterField(tester, AppStrings.amount, '10');
+    await enterField(
+      tester,
+      AppStrings.optional(AppStrings.description),
+      List.filled(61, 'd').join(),
+    );
+    await enterField(
+      tester,
+      AppStrings.optional(AppStrings.notes),
+      List.filled(61, 'n').join(),
+    );
+    expect(
+      tester.widget<AppTextField>(descriptionField).controller!.text.length,
+      60,
+    );
+    expect(tester.widget<AppTextField>(notesField).controller!.text.length, 60);
 
-      await tapVisible(tester, find.byType(AppDropdownField<String>));
-      await tapVisible(tester, find.text('Food').last);
-      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+    await tapVisible(tester, find.byType(AppDropdownField<String>));
+    await tapVisible(tester, find.text('Food').last);
+    await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
-      final stored = (await transactions.getAll()).single;
-      expect(stored.walletId, cash.id);
-      expect(stored.description, List.filled(200, 'd').join());
-      expect(stored.notes, List.filled(200, 'n').join());
-    },
-  );
+    final stored = (await transactions.getAll()).single;
+    expect(stored.walletId, cash.id);
+    expect(stored.description, List.filled(60, 'd').join());
+    expect(stored.notes, List.filled(60, 'n').join());
+  });
 
-  testWidgets('transfer note is capped at 200 characters', (tester) async {
+  testWidgets('transfer note is capped at 60 characters', (tester) async {
     final cash = await createWallet(name: 'Cash', openingBalance: 100000);
     final bank = await createWallet(name: 'Bank', type: WalletType.bank);
     await pumpApp(tester);
@@ -585,22 +598,22 @@ void main() {
     await tapVisible(tester, find.text('Bank').last);
 
     final noteField = appField(AppStrings.optional(AppStrings.notes));
-    expect(tester.widget<AppTextField>(noteField).maxLength, 200);
+    expect(tester.widget<AppTextField>(noteField).maxLength, 60);
 
     await enterField(tester, AppStrings.amount, '10');
     await enterField(
       tester,
       AppStrings.optional(AppStrings.notes),
-      List.filled(201, 'n').join(),
+      List.filled(61, 'n').join(),
     );
-    expect(tester.widget<AppTextField>(noteField).controller!.text.length, 200);
+    expect(tester.widget<AppTextField>(noteField).controller!.text.length, 60);
 
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
     final stored = (await transfers.getAll()).single;
     expect(stored.fromWalletId, cash.id);
     expect(stored.toWalletId, bank.id);
-    expect(stored.note, List.filled(200, 'n').join());
+    expect(stored.note, List.filled(60, 'n').join());
   });
 
   testWidgets('wallet list search, filter and sort update visible wallets', (
@@ -901,11 +914,11 @@ void main() {
       expect(find.text(WalletStrings.outstandingLiability), findsNothing);
       expect(find.text('Monthly Salary'), findsOneWidget);
       expect(find.text('Team Lunch'), findsOneWidget);
-      expect(find.text('Transfer to Bank'), findsOneWidget);
+      expect(find.text('To Bank'), findsOneWidget);
       expect(
         find.text(
           DateFormat(
-            'EEEE, MMM d, y',
+            'EEEE, d MMM',
           ).format(DateTime.fromMillisecondsSinceEpoch(now)),
         ),
         findsNothing,
@@ -924,21 +937,60 @@ void main() {
       expect(activityCard.borderless, isTrue);
       expect(activityCard.color, AppPalette.light.walletCard);
       expect(activityCard.boxShadow, AppPalette.light.walletCardShadow);
+      expect(
+        activityCard.borderRadiusGeometry,
+        BorderRadius.circular(AppDim.rL),
+      );
 
       await tapVisible(tester, find.text('Team Lunch'));
 
-      expect(find.text(TransactionStrings.transactionDetails), findsOneWidget);
-      expect(find.text('Team Lunch'), findsOneWidget);
-      expect(find.text(TransactionStrings.editTransaction), findsOneWidget);
+      final transactionDialog = find.byKey(
+        const ValueKey('transaction-details-dialog'),
+      );
+      expect(transactionDialog, findsOneWidget);
+      expect(
+        find.descendant(
+          of: transactionDialog,
+          matching: find.text('Team Lunch'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.edit), findsOneWidget);
+      expect(find.text(TransactionStrings.editTransaction), findsNothing);
       expect(find.text(AppStrings.delete), findsOneWidget);
 
-      // Back to wallet details, then open the transfer activity.
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('Transfer to Bank'));
-      expect(find.text(TransferStrings.transferDetails), findsOneWidget);
-      expect(find.textContaining('Cash ·'), findsOneWidget);
-      expect(find.textContaining('Bank ·'), findsOneWidget);
+      // Close the dialog, then open the transfer activity.
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-details-close')),
+      );
+      expect(transactionDialog, findsNothing);
+      await tapVisible(tester, find.text('To Bank'));
+      final transferDialog = find.byKey(
+        const ValueKey('transfer-details-dialog'),
+      );
+      expect(transferDialog, findsOneWidget);
+      expect(
+        find.descendant(
+          of: transferDialog,
+          matching: find.text(AppStrings.route('Cash', 'Bank')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: transferDialog,
+          matching: find.textContaining('Cash ·'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: transferDialog,
+          matching: find.textContaining('Bank ·'),
+        ),
+        findsOneWidget,
+      );
       expect(lunch.id, isNotEmpty);
     },
   );
@@ -991,7 +1043,7 @@ void main() {
       expect(find.text('Oldest Activity'), findsNothing);
       expect(find.byType(ChoiceChip), findsNothing);
       final latestDay = DateFormat(
-        'EEEE, MMM d, y',
+        'EEEE, d MMM',
       ).format(DateTime.fromMillisecondsSinceEpoch(now - 1000));
       expect(find.text(latestDay), findsNothing);
 
@@ -5443,21 +5495,24 @@ void main() {
       await tester.tap(find.byTooltip(AppStrings.transactions));
       await tester.pumpAndSettle();
       expect(find.text('Credit card payment: Cash → Card'), findsOneWidget);
-      expect(
-        find.textContaining('Credit card payment · Cash → Card'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Credit card payment ·'), findsOneWidget);
       expect(find.text('Laptop'), findsOneWidget);
       // The card payment is shown as a transfer, not an expense.
-      expect(find.textContaining('Expense · Card'), findsOneWidget);
+      expect(find.textContaining('Shopping ·'), findsOneWidget);
 
       await tapVisible(tester, find.text('Credit card payment: Cash → Card'));
-      expect(find.byType(TransferDetailPage), findsOneWidget);
+      final paymentDialog = find.byKey(
+        const ValueKey('transfer-details-dialog'),
+      );
+      expect(paymentDialog, findsOneWidget);
       expect(find.text(FinanceStrings.creditCardPayment), findsWidgets);
 
       await tapVisible(
         tester,
-        find.widgetWithText(AppButton, AppStrings.delete),
+        find.descendant(
+          of: paymentDialog,
+          matching: find.widgetWithText(AppButton, AppStrings.delete),
+        ),
       );
       expect(find.text(TransferStrings.deleteTransferTitle), findsOneWidget);
       await tapVisible(
@@ -6897,7 +6952,11 @@ void main() {
       openingBalance: 1000000,
     );
     final incomeCategory = await createCategory('Salary', CategoryType.income);
-    final expenseCategory = await createCategory('Food', CategoryType.expense);
+    final expenseCategory = await createCategory(
+      'Groceries',
+      CategoryType.expense,
+      icon: 'groceries',
+    );
     await addTransaction(
       wallet: cash,
       category: incomeCategory,
@@ -6935,12 +6994,21 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: incomeRow,
-        matching: find.textContaining(AppStrings.income),
-      ),
+      find.descendant(of: incomeRow, matching: find.textContaining('Salary ·')),
       findsOneWidget,
     );
+    final incomeCard = tester.widget<WalletCard>(
+      find.ancestor(
+        of: find.text('Monthly salary'),
+        matching: find.byType(WalletCard),
+      ),
+    );
+    expect(incomeCard.borderRadiusGeometry, BorderRadius.circular(AppDim.rL));
+    final incomeBadge = tester.widget<AppIconBadge>(
+      find.descendant(of: incomeRow, matching: find.byType(AppIconBadge)),
+    );
+    expect(incomeBadge.size, AppDim.extraLargeBadgeSize);
+    expect(incomeBadge.circle, isTrue);
 
     final expenseRow = rowFor('Lunch');
     expect(expenseRow, findsOneWidget);
@@ -6951,19 +7019,19 @@ void main() {
     expect(
       find.descendant(
         of: expenseRow,
-        matching: find.byIcon(Icons.north_east_rounded),
+        matching: find.byIcon(Icons.local_grocery_store_outlined),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: expenseRow,
-        matching: find.textContaining(AppStrings.expense),
+        matching: find.textContaining('Groceries ·'),
       ),
       findsOneWidget,
     );
 
-    final transferRow = rowFor('Transfer: Cash → Bank');
+    final transferRow = rowFor('Cash → Bank');
     expect(transferRow, findsOneWidget);
     expect(
       find.descendant(of: transferRow, matching: find.textContaining('₹1k')),
@@ -6979,7 +7047,239 @@ void main() {
     expect(
       find.descendant(
         of: transferRow,
-        matching: find.textContaining('Transfer · Cash → Bank'),
+        matching: find.textContaining('Transfer ·'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('global activity details dialog accents follow activity type', (
+    tester,
+  ) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 1000000);
+    final bank = await createWallet(
+      name: 'Bank',
+      type: WalletType.bank,
+      openingBalance: 1000000,
+    );
+    final salary = await createCategory('Salary', CategoryType.income);
+    final food = await createCategory('Food', CategoryType.expense);
+    await addTransaction(
+      wallet: cash,
+      category: salary,
+      type: TransactionType.income,
+      amount: 500000,
+      title: 'Monthly salary',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: food,
+      type: TransactionType.expense,
+      amount: 200000,
+      title: 'Lunch',
+    );
+    await addTransfer(from: cash, to: bank, amount: 100000);
+
+    await pumpApp(tester, initialLocation: AppRoutes.home);
+    await tester.tap(find.byTooltip(AppStrings.transactions));
+    await tester.pumpAndSettle();
+
+    Color headerAccent() {
+      final header = tester.widget<Container>(
+        find.byKey(const ValueKey('activity-details-header')),
+      );
+      final gradient =
+          (header.decoration! as BoxDecoration).gradient! as LinearGradient;
+      return gradient.colors.first;
+    }
+
+    Future<void> closeDialog() => tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-details-close')),
+    );
+
+    await tapVisible(tester, find.text('Monthly salary'));
+    expect(
+      find.byKey(const ValueKey('transaction-details-dialog')),
+      findsOneWidget,
+    );
+    expect(headerAccent(), AppPalette.light.success);
+    await closeDialog();
+
+    await tapVisible(tester, find.text('Lunch'));
+    expect(
+      find.byKey(const ValueKey('transaction-details-dialog')),
+      findsOneWidget,
+    );
+    expect(headerAccent(), AppPalette.light.error);
+    await closeDialog();
+
+    await tapVisible(tester, find.text(AppStrings.route('Cash', 'Bank')));
+    expect(
+      find.byKey(const ValueKey('transfer-details-dialog')),
+      findsOneWidget,
+    );
+    expect(headerAccent(), AppPalette.light.info);
+  });
+
+  testWidgets('wallet activity details use the wallet color from both lists', (
+    tester,
+  ) async {
+    final wallet = await createWallet(
+      name: 'Cash',
+      openingBalance: 1000000,
+      color: '#2563EB',
+    );
+    final food = await createCategory('Food', CategoryType.expense);
+    await addTransaction(
+      wallet: wallet,
+      category: food,
+      type: TransactionType.expense,
+      amount: 200000,
+      title: 'Lunch',
+    );
+
+    await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
+    final expectedAccent = walletColorFor(wallet, isDark: false);
+
+    Color headerAccent() {
+      final header = tester.widget<Container>(
+        find.byKey(const ValueKey('activity-details-header')),
+      );
+      final gradient =
+          (header.decoration! as BoxDecoration).gradient! as LinearGradient;
+      return gradient.colors.first;
+    }
+
+    await tapVisible(tester, find.text('Lunch'));
+    expect(
+      find.byKey(const ValueKey('transaction-details-dialog')),
+      findsOneWidget,
+    );
+    expect(headerAccent(), expectedAccent);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-details-close')),
+    );
+
+    await tapVisible(tester, find.text(WalletStrings.viewAll));
+    expect(find.byType(WalletTransactionsPage), findsOneWidget);
+    await tapVisible(tester, find.text('Lunch'));
+    expect(
+      find.byKey(const ValueKey('transaction-details-dialog')),
+      findsOneWidget,
+    );
+    expect(headerAccent(), expectedAccent);
+  });
+
+  testWidgets('activity details expands long description and note', (
+    tester,
+  ) async {
+    final wallet = await createWallet(name: 'Cash', openingBalance: 1000000);
+    final food = await createCategory('Food', CategoryType.expense);
+    final description = '${List.filled(12, 'WWWW').join(' ')}W';
+    final note = '${List.filled(12, 'MMMM').join(' ')}M';
+    expect(description.length, 60);
+    expect(note.length, 60);
+    await addTransaction(
+      wallet: wallet,
+      category: food,
+      type: TransactionType.expense,
+      amount: 200000,
+      title: 'Long notes',
+      description: description,
+      notes: note,
+    );
+
+    await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Long notes'));
+
+    final dialog = find.byKey(const ValueKey('transaction-details-dialog'));
+    expect(dialog, findsOneWidget);
+    final descriptionText = find.descendant(
+      of: dialog,
+      matching: find.text(description),
+    );
+    expect(descriptionText, findsOneWidget);
+    expect(tester.widget<Text>(descriptionText).maxLines, 2);
+    expect(
+      tester.widget<Text>(descriptionText).overflow,
+      TextOverflow.ellipsis,
+    );
+
+    final descriptionToggle = find.byKey(
+      const ValueKey('transaction-description-toggle'),
+    );
+    expect(descriptionToggle, findsOneWidget);
+    expect(
+      find.descendant(of: descriptionToggle, matching: find.text('Read more')),
+      findsOneWidget,
+    );
+    await tapVisible(tester, descriptionToggle);
+    expect(tester.widget<Text>(find.text(description)).maxLines, isNull);
+    expect(
+      find.descendant(of: descriptionToggle, matching: find.text('Show less')),
+      findsOneWidget,
+    );
+
+    final detailScroll = find
+        .descendant(of: dialog, matching: find.byType(Scrollable))
+        .first;
+    final noteToggle = find.byKey(const ValueKey('transaction-note-toggle'));
+    await revealInList(tester, noteToggle, detailScroll);
+    await tester.ensureVisible(noteToggle);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, noteToggle);
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<Text>(find.text(note)).maxLines, isNull);
+    expect(
+      find.descendant(of: noteToggle, matching: find.text('Show less')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('activity cards use dark surface without shadow', (tester) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 1000000);
+    final groceries = await createCategory(
+      'Groceries',
+      CategoryType.expense,
+      icon: 'groceries',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: groceries,
+      type: TransactionType.expense,
+      amount: 85000,
+      title: 'Vegetables and milk',
+    );
+
+    await pumpApp(
+      tester,
+      initialLocation: AppRoutes.home,
+      theme: AppTheme.dark,
+    );
+    await tester.tap(find.byTooltip(AppStrings.transactions));
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<WalletCard>(
+      find.ancestor(
+        of: find.text('Vegetables and milk'),
+        matching: find.byType(WalletCard),
+      ),
+    );
+    expect(card.borderless, isTrue);
+    expect(card.color, AppPalette.dark.walletCard);
+    expect(card.boxShadow, isEmpty);
+    expect(card.borderRadiusGeometry, BorderRadius.circular(AppDim.rL));
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Vegetables and milk'),
+          matching: find.byType(AppCard),
+        ),
+        matching: find.textContaining('Groceries ·'),
       ),
       findsOneWidget,
     );
@@ -7081,6 +7381,7 @@ void main() {
         type: TransactionType.expense,
         amount: 99999,
         title: 'A very long expense title for narrow layouts',
+        notes: 'Team lunch after the quarterly review',
       );
       await addTransaction(
         wallet: cash,
@@ -7147,19 +7448,17 @@ void main() {
         tester,
         find.text('A very long expense title for narrow layouts'),
       );
-      expect(find.byType(TransactionDetailPage), findsOneWidget);
+      final detailDialog = find.byKey(
+        const ValueKey('transaction-details-dialog'),
+      );
+      expect(detailDialog, findsOneWidget);
+      expect(find.byType(TransactionDetailPage), findsNothing);
       expect(tester.takeException(), isNull);
 
-      final detailList = tester.widget<ListView>(
-        find
-            .descendant(
-              of: find.byType(TransactionDetailPage),
-              matching: find.byType(ListView),
-            )
-            .first,
+      final detailAmount = find.descendant(
+        of: detailDialog,
+        matching: find.text('-₹999.99'),
       );
-      expect(detailList.clipBehavior, Clip.none);
-      final detailAmount = find.text('-₹999.99');
       expect(detailAmount, findsOneWidget);
       expect(
         find.ancestor(of: detailAmount, matching: find.byType(FittedBox)),
@@ -7168,22 +7467,29 @@ void main() {
       expect(tester.getRect(detailAmount).right, lessThanOrEqualTo(320));
       expect(
         find.descendant(
-          of: find.byType(TransactionDetailPage),
+          of: detailDialog,
           matching: find.byIcon(Icons.north_east_rounded),
         ),
         findsOneWidget,
       );
 
       final detailScroll = find
-          .descendant(
-            of: find.byType(TransactionDetailPage),
-            matching: find.byType(Scrollable),
-          )
+          .descendant(of: detailDialog, matching: find.byType(Scrollable))
           .first;
-      final deleteButton = find.widgetWithText(AppButton, AppStrings.delete);
-      await revealInList(tester, deleteButton, detailScroll);
-      await tester.ensureVisible(deleteButton);
+      final noteText = find.text('Team lunch after the quarterly review');
+      await revealInList(tester, noteText, detailScroll);
+      await tester.ensureVisible(noteText);
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final noteWidget = tester.widget<Text>(noteText);
+      expect(noteWidget.maxLines, 2);
+      expect(noteWidget.overflow, TextOverflow.ellipsis);
+      expect(tester.getRect(noteText).right, lessThanOrEqualTo(320));
+      final deleteButton = find.descendant(
+        of: detailDialog,
+        matching: find.widgetWithText(AppButton, AppStrings.delete),
+      );
+      expect(deleteButton, findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(
         tester.widget<AppButton>(deleteButton).variant,
@@ -7204,7 +7510,12 @@ void main() {
         type: WalletType.bank,
         openingBalance: 0,
       );
-      final transfer = await addTransfer(from: cash, to: bank, amount: 99999);
+      final transfer = await addTransfer(
+        from: cash,
+        to: bank,
+        amount: 99999,
+        note: 'Savings moved for the annual trip',
+      );
 
       await pumpApp(
         tester,
@@ -7246,6 +7557,15 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+      final noteText = find.text('Savings moved for the annual trip');
+      await revealInList(tester, noteText, detailScroll);
+      await tester.ensureVisible(noteText);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final noteWidget = tester.widget<Text>(noteText);
+      expect(noteWidget.maxLines, 2);
+      expect(noteWidget.overflow, TextOverflow.ellipsis);
+      expect(tester.getRect(noteText).right, lessThanOrEqualTo(320));
       final deleteButton = find.widgetWithText(AppButton, AppStrings.delete);
       await revealInList(tester, deleteButton, detailScroll);
       await tester.ensureVisible(deleteButton);

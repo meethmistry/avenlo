@@ -89,7 +89,11 @@ abstract class AppStrings {
 
   static const descriptionTooLong = 'Description cannot exceed 200 characters';
 
-  static const notesTooLong = 'Notes cannot exceed 200 characters';
+  static const notesTooLong = 'Notes cannot exceed 60 characters';
+
+  static const readMore = 'Read more';
+
+  static const showLess = 'Show less';
 
   static const amountInvalid = 'Enter a valid amount greater than zero';
 

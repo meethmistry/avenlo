@@ -317,8 +317,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       errors.add(CategoryStrings.categoryRequired);
     }
     if (description.length > TransactionRecord.maxDescriptionLength) {
-      descriptionError = AppStrings.descriptionTooLong;
-      errors.add(AppStrings.descriptionTooLong);
+      descriptionError = TransactionStrings.descriptionTooLong;
+      errors.add(TransactionStrings.descriptionTooLong);
     }
     if (notes.length > TransactionRecord.maxNotesLength) {
       notesError = AppStrings.notesTooLong;

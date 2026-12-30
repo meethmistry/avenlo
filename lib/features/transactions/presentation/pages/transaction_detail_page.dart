@@ -269,6 +269,8 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                           labelWidth: AppDim.labelColumnWidth,
                           label: AppStrings.notes,
                           value: record.notes!.trim(),
+                          valueMaxLines: 2,
+                          valueOverflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),

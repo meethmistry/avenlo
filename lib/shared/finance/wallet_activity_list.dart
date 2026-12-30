@@ -10,6 +10,7 @@ import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 
 import 'wallet_activity.dart';
+import 'package:avenlo/shared/finance/category_visuals.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
@@ -74,10 +75,13 @@ class WalletActivityList extends StatelessWidget {
       children: [
         for (final day in days) ...[
           Padding(
-            padding: AppInsets.sectionHeader,
+            padding: EdgeInsets.only(top: AppDim.s, bottom: AppDim.s),
             child: Text(
-              AppDateFormats.weekdayDate(day),
-              style: context.text.labelSmall?.copyWith(color: c.textSecondary),
+              AppDateFormats.activityDate(day),
+              style: context.text.bodySmall?.copyWith(
+                color: c.textSecondary,
+                fontWeight: AppTextStyle.weightSemiBold,
+              ),
             ),
           ),
           for (final activity in groups[day]!)
@@ -113,20 +117,24 @@ class _ActivityTile extends StatelessWidget {
             ? FinanceStrings.creditCardPayment
             : AppStrings.transfer,
     };
+    final categoryIcon = categoryIconForKey(activity.categoryIcon);
     final (IconData icon, Color color) = switch (activity.type) {
       WalletActivityType.income => (Icons.south_west_rounded, c.success),
-      WalletActivityType.expense => (Icons.north_east_rounded, c.error),
+      WalletActivityType.expense => (
+        categoryIcon ?? Icons.north_east_rounded,
+        c.error,
+      ),
       WalletActivityType.transferIn => (
         activity.isCreditCardPayment
             ? Icons.credit_card_outlined
-            : Icons.call_received_rounded,
+            : Icons.south_west_rounded,
         c.info,
       ),
       WalletActivityType.transferOut => (
         activity.isCreditCardPayment
             ? Icons.credit_card_outlined
-            : Icons.call_made_rounded,
-        c.warning,
+            : Icons.north_east_rounded,
+        c.summaryTransferOut,
       ),
       WalletActivityType.transfer => (
         activity.isCreditCardPayment
@@ -135,24 +143,18 @@ class _ActivityTile extends StatelessWidget {
         c.info,
       ),
     };
-    final route =
-        activity.fromWalletName != null && activity.toWalletName != null
-        ? AppStrings.route(activity.fromWalletName!, activity.toWalletName!)
-        : null;
-    final subtitleParts = <String>[
-      typeLabel,
-      ?route,
-      if (activity.categoryName != null) activity.categoryName!,
-      if (activity.walletName != null) activity.walletName!,
-      if (activity.description != null &&
-          activity.description!.trim().isNotEmpty)
-        activity.description!.trim(),
-      if (activity.note != null && activity.note!.trim().isNotEmpty)
-        activity.note!.trim(),
-    ];
+    final categoryLabel = activity.categoryName?.trim();
+    final detailLabel =
+        activity.type.isTransfer ||
+            categoryLabel == null ||
+            categoryLabel.isEmpty
+        ? typeLabel
+        : categoryLabel;
     final time = AppDateFormats.time(
       DateTime.fromMillisecondsSinceEpoch(activity.date),
     );
+    final subtitle = AppStrings.meta(detailLabel, time);
+    final displayTitle = _displayTitle(activity);
     final formattedAmount = formatBalanceAmount(
       activity.amount,
       activity.currencyCode,
@@ -171,6 +173,7 @@ class _ActivityTile extends StatelessWidget {
       borderless: true,
       color: c.walletCard,
       boxShadow: c.walletCardShadow,
+      borderRadiusGeometry: BorderRadius.circular(AppDim.rL),
       padding: AppInsets.allM,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -191,22 +194,23 @@ class _ActivityTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                activity.title,
+                displayTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.bodyStrong.copyWith(color: c.textPrimary),
+                style: AppTextStyle.bodyStrong.copyWith(
+                  color: c.textPrimary,
+                  height: AppTextStyle.lineHeightCompact,
+                ),
               ),
               AppGap.vXXS,
               Text(
-                subtitleParts.isEmpty
-                    ? time
-                    : AppStrings.meta(
-                        subtitleParts.join(AppStrings.metaSeparator),
-                        time,
-                      ),
+                subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall?.copyWith(color: c.textSecondary),
+                style: context.text.bodySmall?.copyWith(
+                  color: c.textSecondary,
+                  height: AppTextStyle.lineHeightCompact,
+                ),
               ),
               if (stackAmount) ...[
                 AppGap.vXS,
@@ -232,13 +236,13 @@ class _ActivityTile extends StatelessWidget {
                 icon: icon,
                 color: color,
                 background: c.tint(color),
-                size: AppDim.largeIconSize,
+                size: AppDim.extraLargeBadgeSize,
                 circle: true,
               ),
-              AppGap.hS,
+              SizedBox(width: AppDim.spacing12),
               Expanded(child: details),
               if (!stackAmount) ...[
-                AppGap.hS,
+                SizedBox(width: AppDim.spacing12),
                 Text(amountText, maxLines: 1, style: amountStyle),
               ],
             ],
@@ -246,5 +250,37 @@ class _ActivityTile extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+/// Wallet-side transfers read as "To Bank" / "From Cash" like the reference
+/// cards. Global history keeps its route title.
+String _displayTitle(WalletActivity activity) {
+  switch (activity.type) {
+    case WalletActivityType.transferIn:
+      final name = activity.counterpartyWalletName ?? activity.fromWalletName;
+      if (name != null && name.trim().isNotEmpty) {
+        return 'From ${name.trim()}';
+      }
+      return activity.title;
+    case WalletActivityType.transferOut:
+      final name = activity.counterpartyWalletName ?? activity.toWalletName;
+      if (name != null && name.trim().isNotEmpty) {
+        return 'To ${name.trim()}';
+      }
+      return activity.title;
+    case WalletActivityType.transfer:
+      final from = activity.fromWalletName?.trim();
+      final to = activity.toWalletName?.trim();
+      if (!activity.isCreditCardPayment &&
+          from != null &&
+          from.isNotEmpty &&
+          to != null &&
+          to.isNotEmpty) {
+        return AppStrings.route(from, to);
+      }
+      return activity.title;
+    case WalletActivityType.income || WalletActivityType.expense:
+      return activity.title;
   }
 }
