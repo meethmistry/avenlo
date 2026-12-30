@@ -955,7 +955,15 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.edit), findsOneWidget);
+      final editButton = find.descendant(
+        of: transactionDialog,
+        matching: find.widgetWithText(AppButton, AppStrings.edit),
+      );
+      expect(editButton, findsOneWidget);
+      final editWidget = tester.widget<AppButton>(editButton);
+      expect(editWidget.type, AppButtonType.outlined);
+      expect(editWidget.variant, AppButtonVariant.secondary);
+      expect(editWidget.icon, isNull);
       expect(find.text(TransactionStrings.editTransaction), findsNothing);
       expect(find.text(AppStrings.delete), findsOneWidget);
 

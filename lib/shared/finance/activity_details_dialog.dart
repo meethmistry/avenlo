@@ -435,8 +435,7 @@ class _DetailsActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final editButton = AppButton.outlined(
       label: editLabel,
-      icon: Icons.edit_outlined,
-      variant: AppButtonVariant.primary,
+      variant: AppButtonVariant.secondary,
       radius: AppDim.rM,
       onPressed: isDeleting ? null : onEdit,
     );
