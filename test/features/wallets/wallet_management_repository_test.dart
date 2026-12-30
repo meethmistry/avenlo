@@ -231,7 +231,7 @@ void main() {
         type: TransactionType.expense,
         amount: 500,
       );
-      await addTransfer(from: cash, to: bank, amount: 1000);
+      final transfer = await addTransfer(from: cash, to: bank, amount: 1000);
 
       final cashHistory = await wallets.getHistoryInfo(cash.id);
       expect(cashHistory.transactionCount, 1);
@@ -255,15 +255,31 @@ void main() {
         throwsA(isA<WalletDeletionNotAllowedException>()),
       );
 
-      // Soft-deleted rows are still financial history and cannot be cascaded.
+      // Soft-deleted transactions and transfers do not block deletion.
       await transactions.softDelete(tx.id);
-      expect(await wallets.hasFinancialHistory(cash.id), isTrue);
+      var history = await wallets.getHistoryInfo(cash.id);
+      expect(history.transactionCount, 0);
+      expect(history.transferCount, 1);
       await expectLater(
         wallets.delete(cash.id),
         throwsA(isA<WalletDeletionNotAllowedException>()),
       );
-      expect(await wallets.getById(cash.id), isNotNull);
-      expect((await transfers.getAll(includeDeleted: true)).length, 1);
+
+      final bankHistory = await wallets.getHistoryInfo(bank.id);
+      expect(bankHistory.transferCount, 1);
+      expect(bankHistory.transactionCount, 0);
+
+      await transfers.softDelete(transfer.id);
+      history = await wallets.getHistoryInfo(cash.id);
+      expect(history.hasAny, isFalse);
+      expect(await wallets.hasFinancialHistory(bank.id), isFalse);
+
+      await wallets.delete(cash.id);
+      await wallets.delete(bank.id);
+      expect(await wallets.getById(cash.id), isNull);
+      expect(await wallets.getById(bank.id), isNull);
+      expect(await transactions.getAll(includeDeleted: true), isEmpty);
+      expect(await transfers.getAll(includeDeleted: true), isEmpty);
     });
 
     test(
@@ -678,10 +694,7 @@ void main() {
       expect(excluded.single.id, alpha.id);
 
       final searchAndSort = await wallets.query(
-        filter: const WalletFilter(
-          query: 'a',
-          sort: WalletSortOrder.nameDesc,
-        ),
+        filter: const WalletFilter(query: 'a', sort: WalletSortOrder.nameDesc),
       );
       expect(searchAndSort.map((w) => w.name).toList(), [
         'Zeta Bank',
@@ -701,10 +714,7 @@ void main() {
       expect(emptyFilter.hasActiveFilters, isFalse);
       expect(emptyFilter.apply(all, balances).length, 4);
 
-      const filter = WalletFilter(
-        query: ' bank ',
-        type: WalletType.bank,
-      );
+      const filter = WalletFilter(query: ' bank ', type: WalletType.bank);
       expect(filter.hasActiveFilters, isTrue);
       expect(filter.apply(all, balances).single.id, zeta.id);
 

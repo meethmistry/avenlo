@@ -377,10 +377,14 @@ final List<String> schemaStatementsV1 = <String>[
   CREATE TRIGGER trg_wallets_prevent_history_delete
   BEFORE DELETE ON wallets
   FOR EACH ROW
-  WHEN EXISTS (SELECT 1 FROM transactions WHERE wallet_id = OLD.id)
+  WHEN EXISTS (
+      SELECT 1 FROM transactions
+      WHERE wallet_id = OLD.id AND deleted_at IS NULL
+    )
     OR EXISTS (
       SELECT 1 FROM transfers
-      WHERE from_wallet_id = OLD.id OR to_wallet_id = OLD.id
+      WHERE (from_wallet_id = OLD.id OR to_wallet_id = OLD.id)
+        AND deleted_at IS NULL
     )
     OR EXISTS (
       SELECT 1 FROM recurring_transactions WHERE wallet_id = OLD.id

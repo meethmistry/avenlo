@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart';
+
 import 'package:avenlo/core/database/app_database.dart';
 import 'package:avenlo/core/database/validation/iso_currency_codes.dart';
 import 'package:avenlo/core/utils/id_generator.dart';
@@ -212,29 +214,54 @@ class WalletRepository {
     await db.delete('wallets', where: 'id = ?', whereArgs: [id]);
   }
 
-  /// Deletes a wallet only when it has no linked financial history.
+  /// Deletes a wallet only when it has no active linked financial history.
+  ///
+  /// Soft-deleted transactions and transfers do not block deletion; they are
+  /// purged together with the wallet so foreign keys and history triggers stay
+  /// satisfied.
   Future<void> delete(String id) async {
-    final history = await getHistoryInfo(id);
-    if (history.hasAny) {
-      throw WalletDeletionNotAllowedException(history);
-    }
-    final db = await _database.database;
-    final affected = await db.delete(
-      'wallets',
-      where: 'id = ? AND deleted_at IS NULL',
-      whereArgs: [id],
-    );
-    if (affected == 0) throw WalletNotFoundException(id);
+    await _database.transaction((txn) async {
+      final history = await _getHistoryInfo(txn, id);
+      if (history.hasAny) {
+        throw WalletDeletionNotAllowedException(history);
+      }
+      await txn.delete(
+        'transactions',
+        where: 'wallet_id = ? AND deleted_at IS NOT NULL',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'transfers',
+        where:
+            '(from_wallet_id = ? OR to_wallet_id = ?) AND deleted_at IS NOT NULL',
+        whereArgs: [id, id],
+      );
+      final affected = await txn.delete(
+        'wallets',
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [id],
+      );
+      if (affected == 0) throw WalletNotFoundException(id);
+    });
   }
 
   Future<WalletHistoryInfo> getHistoryInfo(String id) async {
     final db = await _database.database;
+    return _getHistoryInfo(db, id);
+  }
+
+  Future<WalletHistoryInfo> _getHistoryInfo(
+    DatabaseExecutor db,
+    String id,
+  ) async {
     final rows = await db.rawQuery(
       '''
       SELECT
-        (SELECT COUNT(*) FROM transactions WHERE wallet_id = ?) AS tx_count,
+        (SELECT COUNT(*) FROM transactions
+          WHERE wallet_id = ? AND deleted_at IS NULL) AS tx_count,
         (SELECT COUNT(*) FROM transfers
-          WHERE from_wallet_id = ? OR to_wallet_id = ?) AS transfer_count,
+          WHERE (from_wallet_id = ? OR to_wallet_id = ?)
+            AND deleted_at IS NULL) AS transfer_count,
         (SELECT COUNT(*) FROM recurring_transactions
           WHERE wallet_id = ?) AS recurring_count,
         (SELECT COUNT(*) FROM savings_contributions
