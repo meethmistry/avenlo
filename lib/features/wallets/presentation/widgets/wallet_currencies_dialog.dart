@@ -89,13 +89,12 @@ class WalletCurrenciesDialog extends StatelessWidget {
       ),
       content: visuals.isEmpty
           ? Padding(
-              padding: AppInsets.allM,
-              child: Center(
-                child: AppStateView(
-                  type: AppStateViewType.empty,
-                  description: WalletStrings.noCurrenciesWithBalance,
-                  descriptionStyle: context.text.bodySmall,
-                ),
+              padding: AppInsets.vL,
+              child: AppStateView(
+                type: AppStateViewType.empty,
+                description: WalletStrings.noCurrenciesWithBalance,
+                descriptionStyle: context.text.bodySmall,
+                compact: true,
               ),
             )
           : SingleChildScrollView(

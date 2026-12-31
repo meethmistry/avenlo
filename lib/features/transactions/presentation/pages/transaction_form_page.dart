@@ -8,7 +8,6 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
-import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
@@ -29,10 +28,12 @@ import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
+import '../widgets/transaction_category_selector_field.dart';
 import '../widgets/transaction_credit_card_summary.dart';
 import '../widgets/transaction_date_payment_fields.dart';
 import '../widgets/transaction_wallet_selector_field.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
+import 'package:avenlo/features/categories/presentation/widgets/category_picker_sheet.dart';
 import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
@@ -254,6 +255,30 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         _date.hour,
         _date.minute,
       );
+    });
+  }
+
+  Category? _selectedCategory(CategoryState state) {
+    if (state is! CategoryLoaded) return null;
+    final id = _categoryId;
+    if (id == null) return null;
+    return state.categoryById(id);
+  }
+
+  Future<void> _pickCategory() async {
+    final categoryType = _type == TransactionType.income
+        ? CategoryType.income
+        : CategoryType.expense;
+    final id = await pickCategory(
+      context,
+      title: CategoryStrings.selectCategory,
+      type: categoryType,
+      selectedCategoryId: _categoryId,
+    );
+    if (id == null || !mounted) return;
+    setState(() {
+      _categoryId = id;
+      _categoryError = null;
     });
   }
 
@@ -535,46 +560,13 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                     AppGap.vS,
                     BlocBuilder<CategoryCubit, CategoryState>(
                       builder: (context, state) {
-                        final categories = state is CategoryLoaded
-                            ? state.categories
-                            : const <Category>[];
-                        final selectedValid = categories.any(
-                          (category) => category.id == _categoryId,
-                        );
-                        return AppDropdownField<String>(
-                          label: CategoryStrings.category,
-                          value: selectedValid ? _categoryId : null,
-                          hintText: CategoryStrings.selectCategory,
-                          errorText: _categoryError,
-                          items: {
-                            for (final category in categories)
-                              category.id: category.name,
-                          },
-                          onChanged: categories.isEmpty
-                              ? null
-                              : (value) {
-                                  setState(() {
-                                    _categoryId = value;
-                                    _categoryError = null;
-                                  });
-                                },
+                        return TransactionCategorySelectorField(
+                          category: _selectedCategory(state),
+                          error: _categoryError,
+                          onTap: _pickCategory,
                         );
                       },
                     ),
-                    if ((context.watch<CategoryCubit>().state
-                            is CategoryLoaded) &&
-                        (context.watch<CategoryCubit>().state as CategoryLoaded)
-                            .categories
-                            .isEmpty)
-                      Padding(
-                        padding: AppInsets.topXS,
-                        child: Text(
-                          CategoryStrings.noCategoriesForType,
-                          style: context.text.bodySmall?.copyWith(
-                            color: c.warning,
-                          ),
-                        ),
-                      ),
                     AppGap.vM,
                     TransactionDatePaymentFields(
                       date: _date,

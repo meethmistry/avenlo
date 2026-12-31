@@ -23,7 +23,9 @@ import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
+import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:avenlo/features/categories/presentation/pages/category_form_page.dart';
 import 'package:avenlo/features/overview/presentation/pages/overview_page.dart';
 import 'package:avenlo/features/settings/presentation/pages/settings_page.dart';
 import 'package:avenlo/features/settings/presentation/widgets/settings_tile.dart';
@@ -292,6 +294,17 @@ void main() {
           path: '/wallets/:id',
           builder: (context, state) =>
               WalletDetailsPage(walletId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: AppRoutes.categoryNew,
+          builder: (context, state) {
+            final typeParam = state.uri.queryParameters['type'];
+            return CategoryFormPage(
+              initialType: typeParam == CategoryType.income.dbValue
+                  ? CategoryType.income
+                  : CategoryType.expense,
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.transactionNew,
@@ -570,7 +583,10 @@ void main() {
     );
     expect(tester.widget<AppTextField>(notesField).controller!.text.length, 60);
 
-    await tapVisible(tester, find.byType(AppDropdownField<String>));
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-category-selector')),
+    );
     await tapVisible(tester, find.text('Food').last);
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
@@ -3173,7 +3189,10 @@ void main() {
 
       await enterField(tester, AppStrings.title, 'Taxi');
       await enterField(tester, AppStrings.amount, '12.50');
-      await tapVisible(tester, find.byType(AppDropdownField<String>));
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transaction-category-selector')),
+      );
       await tapVisible(tester, find.text('Food').last);
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
@@ -3189,6 +3208,99 @@ void main() {
       await openFromLauncher(tester, '/transactions/new?type=expense');
       expect(find.text('Travel'), findsOneWidget);
       expect(find.textContaining('237.50'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'transaction category picker searches and quick-adds categories',
+    (tester) async {
+      await createWallet(name: 'Cash', openingBalance: 100000);
+      await createCategory('Food', CategoryType.expense);
+      await createCategory('Transport', CategoryType.expense);
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, '/transactions/new?type=expense');
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transaction-category-selector')),
+      );
+      final sheet = find.byType(BottomSheet);
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text(CategoryStrings.selectCategory),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('category-picker-search')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('category-picker-add-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Food')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Transport')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('category-picker-search')),
+        'trans',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: sheet, matching: find.text('Transport')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('Food')),
+        findsNothing,
+      );
+
+      await tapVisible(tester, find.byIcon(Icons.close_rounded));
+      await tapVisible(
+        tester,
+        find.descendant(of: sheet, matching: find.text('Food')),
+      );
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('transaction-category-selector')),
+          matching: find.text('Food'),
+        ),
+        findsOneWidget,
+      );
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transaction-category-selector')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('category-picker-add-button')),
+      );
+      expect(find.byType(CategoryFormPage), findsOneWidget);
+      await enterField(tester, CategoryStrings.categoryName, 'Pets');
+      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+
+      expect(find.byType(CategoryFormPage), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('transaction-category-selector')),
+          matching: find.text('Pets'),
+        ),
+        findsOneWidget,
+      );
+      final stored = await categories.getAll(type: CategoryType.expense);
+      expect(stored.any((category) => category.name == 'Pets'), isTrue);
     },
   );
 
@@ -5575,7 +5687,10 @@ void main() {
       find.byKey(const ValueKey('transaction-wallet-selector')),
     );
     await tapVisible(tester, find.text('Cash').last);
-    await tapVisible(tester, find.byType(AppDropdownField<String>));
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-category-selector')),
+    );
     await tapVisible(tester, find.text('Food').last);
     await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
@@ -5972,6 +6087,39 @@ void main() {
         find.descendant(of: summaryCard, matching: find.text(usdAmount)),
         findsNWidgets(2),
       );
+    },
+  );
+
+  testWidgets(
+    'empty wallet currencies dialog stays compact instead of filling screen',
+    (tester) async {
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+
+      await tester.tap(find.byKey(const ValueKey('wallet-currencies-button')));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(WalletCurrenciesDialog);
+      expect(dialog, findsOneWidget);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(WalletStrings.noCurrenciesWithBalance),
+        ),
+        findsOneWidget,
+      );
+      final dialogSurface = find.descendant(
+        of: dialog,
+        matching: find.byType(AppCard),
+      );
+      final dialogRect = tester.getRect(dialogSurface);
+      final screenHeight =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(dialogRect.height, lessThan(screenHeight * 0.5));
+      expect(dialogRect.width, lessThanOrEqualTo(AppDim.maxContentWidth));
+
+      await tester.tap(find.byTooltip(AppStrings.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(WalletCurrenciesDialog), findsNothing);
     },
   );
 
