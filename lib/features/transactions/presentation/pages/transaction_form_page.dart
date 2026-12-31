@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:avenlo/app/router/app_routes.dart';
+import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
@@ -211,6 +212,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     setState(() {
       _walletId = id;
       _walletError = null;
+      _amountError = null;
     });
   }
 
@@ -225,6 +227,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     setState(() {
       _walletId = id;
       _walletError = null;
+      _amountError = null;
     });
   }
 
@@ -322,6 +325,28 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     if (wallet == null) {
       walletError = FinanceStrings.walletRequired;
       errors.add(FinanceStrings.walletRequired);
+    } else if (amountError == null &&
+        amount != null &&
+        _type == TransactionType.expense) {
+      final loaded = walletState is WalletLoaded ? walletState : null;
+      final balance = loaded?.balanceFor(wallet.id);
+      if (balance != null) {
+        var available = wallet.type.isLiability
+            ? balance.availableCredit
+            : balance.balance;
+        final existing = _existing;
+        if (existing != null &&
+            !existing.isDeleted &&
+            existing.walletId == wallet.id) {
+          available += existing.type == TransactionType.expense
+              ? existing.amount
+              : -existing.amount;
+        }
+        if (amount > available) {
+          amountError = TransactionStrings.insufficientWalletBalance;
+          errors.add(TransactionStrings.insufficientWalletBalance);
+        }
+      }
     }
     if (_parentCategoryId == null) {
       categoryError = CategoryStrings.categoryRequired;
@@ -391,9 +416,12 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       return;
     }
 
-    final message = cubit.state is TransactionError
+    final rawMessage = cubit.state is TransactionError
         ? (cubit.state as TransactionError).message
         : TransactionStrings.couldNotSaveTransaction;
+    final message = rawMessage.contains('exceeds available wallet balance')
+        ? TransactionStrings.insufficientWalletBalance
+        : rawMessage;
     setState(() {
       _saving = false;
       _generalError = message;
@@ -425,7 +453,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                           ? walletState.balanceFor(wallet.id)
                           : null);
                 final currency = wallet == null
-                    ? (context.watch<CurrencyCubit>().state ?? Currency.usd)
+                    ? null
                     : Currency.fromCode(wallet.currencyCode);
                 final activeWallets = walletState is WalletLoaded
                     ? walletState.activeWallets
@@ -466,22 +494,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                       onChanged: (_) {
                         if (_titleError != null) {
                           setState(() => _titleError = null);
-                        }
-                      },
-                    ),
-                    AppGap.vM,
-                    AppTextField(
-                      controller: _amountController,
-                      labelText: AppStrings.amount,
-                      hintText: AppStrings.amountHint,
-                      prefixText: AppStrings.currencyPrefix(currency.symbol),
-                      errorText: _amountError,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      onChanged: (_) {
-                        if (_amountError != null) {
-                          setState(() => _amountError = null);
                         }
                       },
                     ),
@@ -530,6 +542,37 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                         ),
                       ),
                     ],
+                    AppGap.vM,
+                    AppTextField(
+                      controller: _amountController,
+                      labelText: AppStrings.amount,
+                      hintText: AppStrings.amountHint,
+                      prefix: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: currency == null
+                            ? Icon(
+                                Icons.currency_exchange_rounded,
+                                size: AppDim.smallIconSize,
+                                color: c.textSecondary,
+                              )
+                            : Text(
+                                currency.symbol,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                      ),
+                      errorText: _amountError,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (_) {
+                        if (_amountError != null) {
+                          setState(() => _amountError = null);
+                        }
+                      },
+                    ),
                     AppGap.vM,
                     BlocBuilder<CategoryCubit, CategoryState>(
                       builder: (context, state) {

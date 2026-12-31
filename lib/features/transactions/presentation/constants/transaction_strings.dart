@@ -22,4 +22,7 @@ abstract class TransactionStrings {
       'Transfer: $from → $to';
 
   static const descriptionTooLong = 'Description cannot exceed 60 characters';
+
+  static const insufficientWalletBalance =
+      'Amount exceeds available wallet balance';
 }

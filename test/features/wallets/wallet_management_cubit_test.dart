@@ -90,6 +90,7 @@ void main() {
     required TransactionType type,
     required int amount,
     String title = 'Transaction',
+    bool allowOverdraft = true,
   }) {
     return transactions.create(
       TransactionRecord(
@@ -101,6 +102,7 @@ void main() {
         walletId: wallet.id,
         transactionDate: now,
       ),
+      allowOverdraft: allowOverdraft,
     );
   }
 

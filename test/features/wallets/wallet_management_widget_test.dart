@@ -196,6 +196,7 @@ void main() {
     String? description,
     String? notes,
     int? date,
+    bool allowOverdraft = true,
   }) {
     return transactions.create(
       TransactionRecord(
@@ -209,6 +210,7 @@ void main() {
         notes: notes,
         transactionDate: date ?? now,
       ),
+      allowOverdraft: allowOverdraft,
     );
   }
 
