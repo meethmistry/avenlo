@@ -1541,6 +1541,11 @@ void main() {
         openingBalance: 1200000,
         color: '#F59E0B',
       );
+      await createWallet(
+        name: 'Dark Bank',
+        type: WalletType.bank,
+        openingBalance: 50000,
+      );
 
       await pumpApp(
         tester,
@@ -2223,6 +2228,11 @@ void main() {
         openingBalance: 100000,
         color: '#16A34A',
       );
+      await createWallet(
+        name: 'Main Bank',
+        type: WalletType.bank,
+        openingBalance: 50000,
+      );
       await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
 
       final detailsCard = find.byKey(const ValueKey('wallet-details-card'));
@@ -2371,6 +2381,7 @@ void main() {
         type: WalletType.bank,
         openingBalance: 0,
       );
+      await createWallet(name: 'Funded Cash', openingBalance: 50000);
       await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
 
       final header = find.byKey(const ValueKey('wallet-details-header'));
@@ -2443,6 +2454,196 @@ void main() {
       await tester.tap(action('expense'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.byType(TransactionFormPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'wallet details disables transfer actions when only one wallet exists',
+    (tester) async {
+      final wallet = await createWallet(
+        name: 'Solo Cash',
+        openingBalance: 100000,
+      );
+      await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
+
+      final header = find.byKey(const ValueKey('wallet-details-header'));
+      Finder action(String name) => find.descendant(
+        of: header,
+        matching: find.byKey(ValueKey('wallet-quick-action-$name')),
+      );
+
+      expect(tester.widget<AppButton>(action('income')).onPressed, isNotNull);
+      expect(tester.widget<AppButton>(action('expense')).onPressed, isNotNull);
+      final transferIn = tester.widget<AppButton>(action('transferIn'));
+      final transferOut = tester.widget<AppButton>(action('transferOut'));
+      expect(transferIn.onPressed, isNull);
+      expect(transferOut.onPressed, isNull);
+      expect(
+        transferIn.disabledBackgroundColor,
+        AppPalette.light.gradientActionMutedBackground,
+      );
+      expect(
+        transferOut.disabledForegroundColor,
+        AppPalette.light.gradientActionDisabledForeground,
+      );
+
+      final hint = find.byKey(
+        const ValueKey('wallet-transfer-unavailable-hint'),
+      );
+      expect(hint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.text(WalletStrings.onlyOneWalletTransferHint),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('wallet-zero-balance-hint')),
+        findsNothing,
+      );
+
+      await tester.tap(action('transferIn'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransferFormPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'wallet details disables transfer actions when currency is unique',
+    (tester) async {
+      final inr = await createWallet(name: 'INR Cash', openingBalance: 100000);
+      await createWallet(
+        name: 'USD Cash',
+        openingBalance: 50000,
+        currencyCode: 'USD',
+      );
+      await createWallet(
+        name: 'Paused INR',
+        openingBalance: 50000,
+        isActive: false,
+      );
+
+      await pumpApp(tester, initialLocation: '/wallets/${inr.id}');
+
+      final header = find.byKey(const ValueKey('wallet-details-header'));
+      Finder action(String name) => find.descendant(
+        of: header,
+        matching: find.byKey(ValueKey('wallet-quick-action-$name')),
+      );
+
+      expect(tester.widget<AppButton>(action('income')).onPressed, isNotNull);
+      expect(tester.widget<AppButton>(action('expense')).onPressed, isNotNull);
+      expect(tester.widget<AppButton>(action('transferIn')).onPressed, isNull);
+      expect(tester.widget<AppButton>(action('transferOut')).onPressed, isNull);
+
+      final hint = find.byKey(
+        const ValueKey('wallet-transfer-unavailable-hint'),
+      );
+      expect(hint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.text(WalletStrings.uniqueCurrencyTransferHint('INR')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'wallet details disables transfer in when only same-currency peer is a credit card',
+    (tester) async {
+      final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+      await createWallet(
+        name: 'Card',
+        type: WalletType.creditCard,
+        openingBalance: 50000,
+        creditLimit: 500000,
+      );
+
+      await pumpApp(tester, initialLocation: '/wallets/${cash.id}');
+
+      final header = find.byKey(const ValueKey('wallet-details-header'));
+      Finder action(String name) => find.descendant(
+        of: header,
+        matching: find.byKey(ValueKey('wallet-quick-action-$name')),
+      );
+
+      expect(tester.widget<AppButton>(action('transferIn')).onPressed, isNull);
+      expect(
+        tester.widget<AppButton>(action('transferOut')).onPressed,
+        isNotNull,
+      );
+      final hint = find.byKey(
+        const ValueKey('wallet-transfer-unavailable-hint'),
+      );
+      expect(hint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.text(WalletStrings.noTransferSourceHint('INR')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'wallet details keeps transfer in enabled for an empty wallet with a funded peer',
+    (tester) async {
+      final funded = await createWallet(name: 'Funded', openingBalance: 100000);
+      final empty = await createWallet(name: 'Empty', openingBalance: 0);
+
+      await pumpApp(tester, initialLocation: '/wallets/${funded.id}');
+      var header = find.byKey(const ValueKey('wallet-details-header'));
+      Finder action(String name) => find.descendant(
+        of: header,
+        matching: find.byKey(ValueKey('wallet-quick-action-$name')),
+      );
+
+      // Funded wallet cannot receive because the other wallet has no money.
+      expect(tester.widget<AppButton>(action('transferIn')).onPressed, isNull);
+      expect(
+        tester.widget<AppButton>(action('transferOut')).onPressed,
+        isNotNull,
+      );
+      var hint = find.byKey(const ValueKey('wallet-transfer-unavailable-hint'));
+      expect(hint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: hint,
+          matching: find.text(WalletStrings.noTransferSourceHint('INR')),
+        ),
+        findsOneWidget,
+      );
+
+      await pumpApp(tester, initialLocation: '/wallets/${empty.id}');
+      header = find.byKey(const ValueKey('wallet-details-header'));
+
+      // Empty wallet can still receive from the funded wallet.
+      expect(
+        tester.widget<AppButton>(action('transferIn')).onPressed,
+        isNotNull,
+      );
+      expect(tester.widget<AppButton>(action('transferOut')).onPressed, isNull);
+      expect(
+        find.byKey(const ValueKey('wallet-transfer-unavailable-hint')),
+        findsNothing,
+      );
+      final zeroHint = find.byKey(const ValueKey('wallet-zero-balance-hint'));
+      expect(zeroHint, findsOneWidget);
+      expect(
+        find.descendant(
+          of: zeroHint,
+          matching: find.text(WalletStrings.zeroBalanceHint('₹0')),
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -2537,6 +2738,11 @@ void main() {
           openingBalance: 1000000,
           color: '#0EA5E9',
           includeInTotal: false,
+        );
+        await createWallet(
+          name: 'Savings ${entry.name}',
+          type: WalletType.bank,
+          openingBalance: 50000,
         );
         await pumpApp(
           tester,
@@ -3379,6 +3585,143 @@ void main() {
     expect((await wallets.getBalance(cash.id))?.balance, 99000);
     expect((await wallets.getBalance(bank.id))?.balance, 51000);
   });
+
+  testWidgets('transfer form explains when no active wallets exist', (
+    tester,
+  ) async {
+    await createWallet(name: 'Archived', isActive: false);
+
+    await pumpApp(tester);
+    await openFromLauncher(tester, AppRoutes.transferNew);
+
+    final banner = find.byKey(const ValueKey('transfer-availability-banner'));
+    expect(banner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.text(FinanceStrings.noActiveWallets),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('transfer form explains that one active wallet cannot transfer', (
+    tester,
+  ) async {
+    await createWallet(name: 'Cash', openingBalance: 100000);
+
+    await pumpApp(tester);
+    await openFromLauncher(tester, AppRoutes.transferNew);
+
+    final banner = find.byKey(const ValueKey('transfer-availability-banner'));
+    expect(banner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.text(TransferStrings.onlyOneWalletForTransfer),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('transfer form explains when all active currencies are unique', (
+    tester,
+  ) async {
+    await createWallet(name: 'Rupee Cash', openingBalance: 100000);
+    await createWallet(
+      name: 'Dollar Bank',
+      type: WalletType.bank,
+      openingBalance: 50000,
+      currencyCode: 'USD',
+    );
+    await createWallet(
+      name: 'Euro Cash',
+      openingBalance: 20000,
+      currencyCode: 'EUR',
+    );
+
+    await pumpApp(tester);
+    await openFromLauncher(tester, AppRoutes.transferNew);
+
+    final banner = find.byKey(const ValueKey('transfer-availability-banner'));
+    expect(banner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.text(TransferStrings.uniqueCurrenciesForTransfer),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'transfer form explains when same-currency wallets have no money to send',
+    (tester) async {
+      await createWallet(name: 'Empty Cash', openingBalance: 0);
+      await createWallet(name: 'Empty Bank', type: WalletType.bank);
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, AppRoutes.transferNew);
+
+      final banner = find.byKey(const ValueKey('transfer-availability-banner'));
+      expect(banner, findsOneWidget);
+      expect(
+        find.descendant(
+          of: banner,
+          matching: find.text(TransferStrings.noTransferSource),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'transfer form explains when no same-currency wallet can receive',
+    (tester) async {
+      await createWallet(name: 'Funded', openingBalance: 50000);
+      await createWallet(
+        name: 'Card',
+        type: WalletType.creditCard,
+        openingBalance: 0,
+        creditLimit: 200000,
+      );
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, AppRoutes.transferNew);
+
+      final banner = find.byKey(const ValueKey('transfer-availability-banner'));
+      expect(banner, findsOneWidget);
+      expect(
+        find.descendant(
+          of: banner,
+          matching: find.text(TransferStrings.noTransferDestination),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'transfer form hides availability banner when a valid pair exists',
+    (tester) async {
+      await createWallet(name: 'Funded', openingBalance: 100000);
+      await createWallet(name: 'Empty', openingBalance: 0);
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, AppRoutes.transferNew);
+
+      expect(
+        find.byKey(const ValueKey('transfer-availability-banner')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'transfer From picker shows zero balance wallets as unselectable',
@@ -7350,6 +7693,13 @@ void main() {
     await pumpApp(tester, initialLocation: '/wallets/${wallet.id}');
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpAndSettle();
+    final detailsScroll = find
+        .descendant(
+          of: find.byType(WalletDetailsPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await revealInList(tester, find.text('Long notes'), detailsScroll);
     await tapVisible(tester, find.text('Long notes'));
 
     final dialog = find.byKey(const ValueKey('transaction-details-dialog'));

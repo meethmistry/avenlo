@@ -78,6 +78,21 @@ abstract class WalletStrings {
 
   static const transferOut = 'Transfer Out';
 
+  static const onlyOneWalletTransferHint =
+      'Add another active wallet to transfer money between wallets.';
+
+  static String uniqueCurrencyTransferHint(String currencyCode) =>
+      'No other active wallet uses $currencyCode. Add another active '
+      '$currencyCode wallet to transfer.';
+
+  static String noTransferSourceHint(String currencyCode) =>
+      'Transfer In needs another active $currencyCode wallet with money to '
+      'send.';
+
+  static String noEligibleTransferHint(String currencyCode) =>
+      'Transfers need another active $currencyCode wallet that can send or '
+      'receive money.';
+
   static const currentBalance = 'Current balance';
 
   static const financialSummary = 'Financial summary';

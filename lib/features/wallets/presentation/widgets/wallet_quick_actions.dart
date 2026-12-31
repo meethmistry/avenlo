@@ -22,6 +22,9 @@ class WalletQuickActions extends StatelessWidget {
     required this.walletColor,
     required this.balance,
     required this.canPayBill,
+    required this.canTransferIn,
+    required this.canTransferOut,
+    required this.transferHint,
     required this.onActivate,
     required this.onAction,
   });
@@ -30,6 +33,9 @@ class WalletQuickActions extends StatelessWidget {
   final Color walletColor;
   final int balance;
   final bool canPayBill;
+  final bool canTransferIn;
+  final bool canTransferOut;
+  final String? transferHint;
   final VoidCallback onActivate;
   final ValueChanged<WalletQuickAction> onAction;
 
@@ -49,7 +55,6 @@ class WalletQuickActions extends StatelessWidget {
   }
 
   Widget _buildStandardActions(BuildContext context) {
-    final c = context.colors;
     final items = <({WalletQuickAction action, String label, IconData icon})>[
       (
         action: WalletQuickAction.income,
@@ -74,6 +79,7 @@ class WalletQuickActions extends StatelessWidget {
     ];
 
     final hasBalance = balance > 0;
+    final transferHint = this.transferHint;
     final actions = Row(
       key: const ValueKey('wallet-quick-actions'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,56 +91,82 @@ class WalletQuickActions extends StatelessWidget {
               action: item.action,
               label: item.label,
               icon: item.icon,
-              enabled:
-                  hasBalance ||
-                  (item.action != WalletQuickAction.expense &&
-                      item.action != WalletQuickAction.transferOut),
+              enabled: switch (item.action) {
+                WalletQuickAction.income => true,
+                WalletQuickAction.expense => hasBalance,
+                WalletQuickAction.transferIn => canTransferIn,
+                WalletQuickAction.transferOut => hasBalance && canTransferOut,
+                WalletQuickAction.payBill => canPayBill,
+              },
             ),
           ),
       ],
     );
-    if (hasBalance) return actions;
+    if (hasBalance && transferHint == null) return actions;
 
     final balanceText = formatWalletDetailAmount(wallet, balance);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         actions,
-        SizedBox(height: AppDim.spacing12),
-        Container(
-          key: const ValueKey('wallet-zero-balance-hint'),
-          padding: EdgeInsets.symmetric(
-            horizontal: AppDim.spacing12,
-            vertical: AppDim.spacing10,
+        if (!hasBalance) ...[
+          SizedBox(height: AppDim.spacing12),
+          _buildHint(
+            context,
+            key: const ValueKey('wallet-zero-balance-hint'),
+            message: WalletStrings.zeroBalanceHint(balanceText),
           ),
-          decoration: BoxDecoration(
-            color: AppColors.black.withValues(
-              alpha: AppPalette.alphaGradientInfoBackground,
-            ),
-            borderRadius: BorderRadius.circular(AppDim.rS),
+        ],
+        if (transferHint != null) ...[
+          SizedBox(height: AppDim.spacing12),
+          _buildHint(
+            context,
+            key: const ValueKey('wallet-transfer-unavailable-hint'),
+            message: transferHint,
           ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: AppDim.smallIconSize,
-                color: c.onGradient,
-              ),
-              AppGap.hS,
-              Expanded(
-                child: Text(
-                  WalletStrings.zeroBalanceHint(balanceText),
-                  style: AppTextStyle.xxs.copyWith(
-                    color: c.onGradient,
-                    fontWeight: AppTextStyle.weightMedium,
-                    height: AppTextStyle.lineHeightCompact,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildHint(
+    BuildContext context, {
+    required Key key,
+    required String message,
+  }) {
+    final c = context.colors;
+    return Container(
+      key: key,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppDim.spacing12,
+        vertical: AppDim.spacing10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.black.withValues(
+          alpha: AppPalette.alphaGradientInfoBackground,
+        ),
+        borderRadius: BorderRadius.circular(AppDim.rS),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: AppDim.smallIconSize,
+            color: c.onGradient,
+          ),
+          AppGap.hS,
+          Expanded(
+            child: Text(
+              message,
+              style: AppTextStyle.xxs.copyWith(
+                color: c.onGradient,
+                fontWeight: AppTextStyle.weightMedium,
+                height: AppTextStyle.lineHeightCompact,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

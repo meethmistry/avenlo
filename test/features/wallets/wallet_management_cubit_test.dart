@@ -414,6 +414,10 @@ void main() {
       expect(loaded.financialSummary.totalOutgoingTransfers, 1000);
       expect(loaded.activities.length, 3);
       expect(loaded.filter, WalletActivityFilter.all);
+      expect(loaded.hasOtherActiveWallet, isTrue);
+      expect(loaded.hasSameCurrencyActiveWallet, isTrue);
+      expect(loaded.hasTransferSource, isTrue);
+      expect(loaded.hasTransferDestination, isTrue);
 
       await cubit.setFilter(WalletActivityFilter.income);
       var filtered = cubit.state as WalletDetailsLoaded;

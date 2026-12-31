@@ -182,6 +182,57 @@ class _TransferFormPageState extends State<TransferFormPage> {
     return state.walletById(id);
   }
 
+  /// Explains why no transfer can be created from the current active wallets,
+  /// or returns null when at least one valid source/destination pair exists.
+  String? _transferUnavailableMessage(WalletLoaded loaded) {
+    final activeWallets = loaded.activeWallets;
+    if (activeWallets.isEmpty) return FinanceStrings.noActiveWallets;
+    if (activeWallets.length == 1) {
+      return TransferStrings.onlyOneWalletForTransfer;
+    }
+
+    final currencyCounts = <String, int>{};
+    for (final wallet in activeWallets) {
+      currencyCounts[wallet.currencyCode] =
+          (currencyCounts[wallet.currencyCode] ?? 0) + 1;
+    }
+    if (!currencyCounts.values.any((count) => count > 1)) {
+      return TransferStrings.uniqueCurrenciesForTransfer;
+    }
+
+    final existing = _existing != null && !_existing!.isDeleted
+        ? _existing
+        : null;
+    bool canSend(Wallet wallet) {
+      if (wallet.type.isLiability) return false;
+      var available = loaded.balanceFor(wallet.id)?.balance ?? 0;
+      if (existing?.fromWalletId == wallet.id) available += existing!.amount;
+      return available > 0;
+    }
+
+    bool canReceive(Wallet wallet) {
+      if (!wallet.type.isLiability) return true;
+      var outstanding = loaded.balanceFor(wallet.id)?.balance ?? 0;
+      if (existing?.toWalletId == wallet.id) outstanding += existing!.amount;
+      return outstanding > 0;
+    }
+
+    var hasSource = false;
+    for (final from in activeWallets.where(canSend)) {
+      hasSource = true;
+      final hasDestination = activeWallets.any(
+        (to) =>
+            to.id != from.id &&
+            to.currencyCode == from.currencyCode &&
+            canReceive(to),
+      );
+      if (hasDestination) return null;
+    }
+    return hasSource
+        ? TransferStrings.noTransferDestination
+        : TransferStrings.noTransferSource;
+  }
+
   Currency _currencyFor(Wallet? from, Wallet? to) {
     if (from != null) return Currency.fromCode(from.currencyCode);
     if (to != null) return Currency.fromCode(to.currencyCode);
@@ -910,7 +961,9 @@ class _TransferFormPageState extends State<TransferFormPage> {
                 final from = _walletById(walletState, _fromWalletId);
                 final to = _walletById(walletState, _toWalletId);
                 final currency = _currencyFor(from, to);
-                final activeWallets = loaded?.activeWallets ?? const <Wallet>[];
+                final unavailableMessage = loaded == null
+                    ? null
+                    : _transferUnavailableMessage(loaded);
 
                 return ListView(
                   clipBehavior: Clip.none,
@@ -918,12 +971,13 @@ class _TransferFormPageState extends State<TransferFormPage> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: AppInsets.page(context),
                   children: [
-                    if (loaded != null && activeWallets.isEmpty) ...[
+                    if (unavailableMessage != null) ...[
                       AppCard(
+                        key: const ValueKey('transfer-availability-banner'),
                         color: c.warningBg,
                         padding: AppInsets.allS,
                         child: Text(
-                          FinanceStrings.noActiveWallets,
+                          unavailableMessage,
                           style: context.text.bodySmall,
                         ),
                       ),

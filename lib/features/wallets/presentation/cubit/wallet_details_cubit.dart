@@ -100,12 +100,28 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
         toDate: toDate,
       );
       if (isClosed || sequence != _loadSequence) return;
+      final activeBalances = await _repository.getBalances();
+      if (isClosed || sequence != _loadSequence) return;
+      final otherActiveWallets = activeBalances.where(
+        (other) => other.walletId != wallet.id && other.isActive,
+      );
+      final sameCurrencyWallets = otherActiveWallets.where(
+        (other) => other.currencyCode == wallet.currencyCode,
+      );
       emit(
         WalletDetailsLoaded(
           wallet: wallet,
           balance: balance,
           financialSummary: financialSummary,
           activities: activities,
+          hasOtherActiveWallet: otherActiveWallets.isNotEmpty,
+          hasSameCurrencyActiveWallet: sameCurrencyWallets.isNotEmpty,
+          hasTransferSource: sameCurrencyWallets.any(
+            (other) => !other.isLiability && other.balance > 0,
+          ),
+          hasTransferDestination: sameCurrencyWallets.any(
+            (other) => other.isLiability ? other.balance > 0 : true,
+          ),
           filter: filter,
           fromDate: fromDate,
           toDate: toDate,

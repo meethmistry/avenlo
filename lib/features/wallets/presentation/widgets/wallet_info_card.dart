@@ -17,6 +17,9 @@ class WalletInfoCard extends StatefulWidget {
     required this.wallet,
     required this.balance,
     required this.canPayBill,
+    required this.canTransferIn,
+    required this.canTransferOut,
+    required this.transferHint,
     required this.onActivate,
     required this.onAction,
   });
@@ -24,6 +27,9 @@ class WalletInfoCard extends StatefulWidget {
   final Wallet wallet;
   final WalletBalance balance;
   final bool canPayBill;
+  final bool canTransferIn;
+  final bool canTransferOut;
+  final String? transferHint;
   final VoidCallback onActivate;
   final ValueChanged<WalletQuickAction> onAction;
 
@@ -112,6 +118,9 @@ class WalletInfoCardState extends State<WalletInfoCard> {
                         walletColor: gradient.start,
                         balance: balance.balance,
                         canPayBill: widget.canPayBill,
+                        canTransferIn: widget.canTransferIn,
+                        canTransferOut: widget.canTransferOut,
+                        transferHint: widget.transferHint,
                         onActivate: widget.onActivate,
                         onAction: widget.onAction,
                       ),

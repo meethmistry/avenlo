@@ -20,6 +20,10 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     required this.balance,
     required this.financialSummary,
     required this.activities,
+    this.hasOtherActiveWallet = false,
+    this.hasSameCurrencyActiveWallet = false,
+    this.hasTransferSource = false,
+    this.hasTransferDestination = false,
     this.filter = WalletActivityFilter.all,
     this.fromDate,
     this.toDate,
@@ -29,6 +33,10 @@ final class WalletDetailsLoaded extends WalletDetailsState {
   final WalletBalance balance;
   final WalletFinancialSummary financialSummary;
   final List<WalletActivity> activities;
+  final bool hasOtherActiveWallet;
+  final bool hasSameCurrencyActiveWallet;
+  final bool hasTransferSource;
+  final bool hasTransferDestination;
   final WalletActivityFilter filter;
   final int? fromDate;
   final int? toDate;
@@ -46,6 +54,10 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     WalletBalance? balance,
     WalletFinancialSummary? financialSummary,
     List<WalletActivity>? activities,
+    bool? hasOtherActiveWallet,
+    bool? hasSameCurrencyActiveWallet,
+    bool? hasTransferSource,
+    bool? hasTransferDestination,
     WalletActivityFilter? filter,
     int? fromDate,
     int? toDate,
@@ -55,6 +67,12 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     balance: balance ?? this.balance,
     financialSummary: financialSummary ?? this.financialSummary,
     activities: activities ?? this.activities,
+    hasOtherActiveWallet: hasOtherActiveWallet ?? this.hasOtherActiveWallet,
+    hasSameCurrencyActiveWallet:
+        hasSameCurrencyActiveWallet ?? this.hasSameCurrencyActiveWallet,
+    hasTransferSource: hasTransferSource ?? this.hasTransferSource,
+    hasTransferDestination:
+        hasTransferDestination ?? this.hasTransferDestination,
     filter: filter ?? this.filter,
     fromDate: clearDateRange ? null : (fromDate ?? this.fromDate),
     toDate: clearDateRange ? null : (toDate ?? this.toDate),

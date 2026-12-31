@@ -265,6 +265,21 @@ class _WalletDetailsView extends StatelessWidget {
             .take(3)
             .toList(growable: false);
 
+    final String? transferHint;
+    if (!loaded.hasOtherActiveWallet) {
+      transferHint = WalletStrings.onlyOneWalletTransferHint;
+    } else if (!loaded.hasSameCurrencyActiveWallet) {
+      transferHint = WalletStrings.uniqueCurrencyTransferHint(
+        wallet.currencyCode,
+      );
+    } else if (!loaded.hasTransferSource && !loaded.hasTransferDestination) {
+      transferHint = WalletStrings.noEligibleTransferHint(wallet.currencyCode);
+    } else if (!loaded.hasTransferSource) {
+      transferHint = WalletStrings.noTransferSourceHint(wallet.currencyCode);
+    } else {
+      transferHint = null;
+    }
+
     return RefreshIndicator(
       onRefresh: () => _refreshBoth(context),
       child: ListView(
@@ -276,6 +291,9 @@ class _WalletDetailsView extends StatelessWidget {
             wallet: wallet,
             balance: balance,
             canPayBill: balance.balance > 0,
+            canTransferIn: loaded.hasTransferSource,
+            canTransferOut: loaded.hasTransferDestination,
+            transferHint: transferHint,
             onActivate: () => _toggleActive(context, wallet),
             onAction: (action) => _onQuickAction(context, wallet, action),
           ),

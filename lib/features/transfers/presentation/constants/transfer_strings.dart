@@ -75,4 +75,20 @@ abstract class TransferStrings {
       'Insufficient balance in the source wallet';
 
   static const editCreditCardPayment = 'Edit credit card payment';
+
+  static const onlyOneWalletForTransfer =
+      'Only one active wallet is available. Add another active wallet to '
+      'transfer.';
+
+  static const uniqueCurrenciesForTransfer =
+      'Each active wallet uses a different currency. Add another active wallet '
+      'in the same currency to transfer.';
+
+  static const noTransferSource =
+      'No active wallet has money available to transfer. Add money to a wallet '
+      'first.';
+
+  static const noTransferDestination =
+      'No other active wallet in the same currency can receive a transfer. Add '
+      'another active wallet to continue.';
 }
