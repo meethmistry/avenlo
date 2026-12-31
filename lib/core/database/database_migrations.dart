@@ -28,6 +28,7 @@ class DatabaseMigrations {
     final columns = await db.rawQuery('PRAGMA table_info(transactions)');
     if (columns.isEmpty ||
         !columns.any((row) => row['name'] == 'payment_method')) {
+      await _clearSubcategoryDescriptions(db);
       return;
     }
 
@@ -81,5 +82,14 @@ class DatabaseMigrations {
     } finally {
       await db.execute('PRAGMA foreign_keys = ON');
     }
+    await _clearSubcategoryDescriptions(db);
+  }
+
+  /// Subcategories no longer store descriptions; clear any legacy values.
+  static Future<void> _clearSubcategoryDescriptions(Database db) async {
+    await db.rawUpdate(
+      'UPDATE categories SET description = NULL '
+      'WHERE parent_id IS NOT NULL AND description IS NOT NULL',
+    );
   }
 }

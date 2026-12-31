@@ -166,9 +166,7 @@ class CategoryRepository {
       UNION
       SELECT category_id FROM budget_categories WHERE category_id IS NOT NULL
     ''');
-    return rows
-        .map((row) => row['category_id'] as String)
-        .toSet();
+    return rows.map((row) => row['category_id'] as String).toSet();
   }
 
   Future<Category?> _findById(DatabaseExecutor db, String id) async {
@@ -194,17 +192,6 @@ class CategoryRepository {
       throw const CategoryValidationException(CategoryStrings.nameTooLong);
     }
 
-    final rawDescription = category.description?.trim();
-    if (rawDescription != null &&
-        rawDescription.length > Category.maxDescriptionLength) {
-      throw const CategoryValidationException(
-        CategoryStrings.descriptionTooLong,
-      );
-    }
-    final description = (rawDescription == null || rawDescription.isEmpty)
-        ? null
-        : rawDescription;
-
     final rawParentId = category.parentId?.trim();
     final parentId = (rawParentId == null || rawParentId.isEmpty)
         ? null
@@ -226,6 +213,24 @@ class CategoryRepository {
           CategoryStrings.parentTypeMismatch,
         );
       }
+    }
+
+    // Subcategories do not have a description; main categories keep the
+    // optional description with the shared maximum length.
+    final String? description;
+    if (parentId != null) {
+      description = null;
+    } else {
+      final rawDescription = category.description?.trim();
+      if (rawDescription != null &&
+          rawDescription.length > Category.maxDescriptionLength) {
+        throw const CategoryValidationException(
+          CategoryStrings.descriptionTooLong,
+        );
+      }
+      description = (rawDescription == null || rawDescription.isEmpty)
+          ? null
+          : rawDescription;
     }
 
     if (existing != null) {
@@ -267,12 +272,7 @@ class CategoryRepository {
             where:
                 'type = ? AND parent_id = ? '
                 'AND lower(trim(name)) = lower(?) AND id <> ?',
-            whereArgs: [
-              category.type.dbValue,
-              parentId,
-              name,
-              excludeId,
-            ],
+            whereArgs: [category.type.dbValue, parentId, name, excludeId],
             limit: 1,
           );
     if (nameConflicts.isNotEmpty) {
@@ -316,9 +316,7 @@ class CategoryRepository {
             limit: 1,
           );
     if (rows.isNotEmpty) {
-      throw CategoryValidationException(
-        CategoryStrings.activeNameClash(name),
-      );
+      throw CategoryValidationException(CategoryStrings.activeNameClash(name));
     }
   }
 

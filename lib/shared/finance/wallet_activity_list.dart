@@ -7,6 +7,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/utils/app_date_formats.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
+import 'package:avenlo/core/widgets/app_list_tile_content.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 
 import 'wallet_activity.dart';
@@ -190,62 +191,48 @@ class _ActivityTile extends StatelessWidget {
               amountPainter.width >
                   constraints.maxWidth * AppDim.compactAmountMaxWidthRatio;
 
-          final details = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                displayTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.bodyStrong.copyWith(
-                  color: c.textPrimary,
-                  height: AppTextStyle.lineHeightCompact,
-                ),
+          return AppListTileContent(
+            leading: AppIconBadge(
+              icon: icon,
+              color: color,
+              background: c.tint(color),
+              size: AppDim.extraLargeBadgeSize,
+              circle: true,
+            ),
+            title: displayTitle,
+            titleStyle: AppTextStyle.bodyStrong.copyWith(
+              color: c.textPrimary,
+              height: AppTextStyle.lineHeightCompact,
+            ),
+            subtitle: Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodySmall?.copyWith(
+                color: c.textSecondary,
+                height: AppTextStyle.lineHeightCompact,
               ),
-              AppGap.vXXS,
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall?.copyWith(
-                  color: c.textSecondary,
-                  height: AppTextStyle.lineHeightCompact,
-                ),
-              ),
-              if (stackAmount) ...[
-                AppGap.vXS,
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    amountText,
-                    softWrap: true,
-                    textAlign: TextAlign.right,
-                    style: amountStyle,
-                  ),
-                ),
-              ],
-            ],
-          );
-
-          return Row(
+            ),
+            trailing: stackAmount
+                ? null
+                : Text(amountText, maxLines: 1, style: amountStyle),
+            footer: stackAmount
+                ? Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      amountText,
+                      softWrap: true,
+                      textAlign: TextAlign.right,
+                      style: amountStyle,
+                    ),
+                  )
+                : null,
             crossAxisAlignment: stackAmount
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
-            children: [
-              AppIconBadge(
-                icon: icon,
-                color: color,
-                background: c.tint(color),
-                size: AppDim.extraLargeBadgeSize,
-                circle: true,
-              ),
-              SizedBox(width: AppDim.spacing12),
-              Expanded(child: details),
-              if (!stackAmount) ...[
-                SizedBox(width: AppDim.spacing12),
-                Text(amountText, maxLines: 1, style: amountStyle),
-              ],
-            ],
+            leadingGap: AppDim.spacing12,
+            trailingGap: AppDim.spacing12,
+            footerGap: AppDim.xs,
           );
         },
       ),

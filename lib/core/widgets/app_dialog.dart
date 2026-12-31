@@ -130,6 +130,7 @@ class AppDialog extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.iconBackground,
+    this.iconCircle = true,
     this.actions = const [],
     this.showCloseButton = false,
     this.onClose,
@@ -147,6 +148,7 @@ class AppDialog extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
   final Color? iconBackground;
+  final bool iconCircle;
   final List<Widget> actions;
   final bool showCloseButton;
   final VoidCallback? onClose;
@@ -200,7 +202,8 @@ class AppDialog extends StatelessWidget {
                     background: iconBackground ?? c.surfaceVariant,
                     size: AppDim.xxl,
                     iconSize: AppDim.smallIconSize,
-                    circle: true,
+                    circle: iconCircle,
+                    borderRadius: AppDim.rM,
                   ),
                   AppGap.hM,
                 ],

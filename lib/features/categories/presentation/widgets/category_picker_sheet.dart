@@ -2,9 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:avenlo/app/router/app_routes.dart';
 import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
@@ -25,20 +23,17 @@ import '../../data/models/category_model.dart';
 import '../constants/category_strings.dart';
 import '../cubit/category_cubit.dart';
 import '../cubit/category_state.dart';
+import 'category_form_dialog.dart';
 
 const String _addCategorySentinel = '__avenlo_add_category__';
 
-/// Opens the existing Add Category screen and refreshes the shared category
-/// list. Returns the newly created category id, if any.
-Future<String?> openNewCategoryPage(
+/// Opens the compact category dialog and refreshes the shared category list.
+/// Returns the newly created category id, if any.
+Future<String?> _openNewCategoryDialog(
   BuildContext context, {
   required CategoryType type,
 }) async {
-  final location = Uri(
-    path: AppRoutes.categoryNew,
-    queryParameters: {'type': type.dbValue},
-  ).toString();
-  final createdId = await context.push<String>(location);
+  final createdId = await showCategoryFormDialog(context, type: type);
   if (createdId == null || !context.mounted) return null;
   await context.read<CategoryCubit>().refresh();
   return createdId;
@@ -77,7 +72,7 @@ Future<String?> pickCategory(
   );
   if (result != _addCategorySentinel) return result;
   if (!context.mounted) return null;
-  return openNewCategoryPage(context, type: type);
+  return _openNewCategoryDialog(context, type: type);
 }
 
 class _CategoryPickerSheet extends StatefulWidget {

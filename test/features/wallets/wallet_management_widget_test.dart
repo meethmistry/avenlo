@@ -25,7 +25,6 @@ import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/data/repositories/category_repository.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
-import 'package:avenlo/features/categories/presentation/pages/category_form_page.dart';
 import 'package:avenlo/features/overview/presentation/pages/overview_page.dart';
 import 'package:avenlo/features/settings/presentation/pages/settings_page.dart';
 import 'package:avenlo/features/settings/presentation/widgets/settings_tile.dart';
@@ -295,17 +294,6 @@ void main() {
           path: '/wallets/:id',
           builder: (context, state) =>
               WalletDetailsPage(walletId: state.pathParameters['id']!),
-        ),
-        GoRoute(
-          path: AppRoutes.categoryNew,
-          builder: (context, state) {
-            final typeParam = state.uri.queryParameters['type'];
-            return CategoryFormPage(
-              initialType: typeParam == CategoryType.income.dbValue
-                  ? CategoryType.income
-                  : CategoryType.expense,
-            );
-          },
         ),
         GoRoute(
           path: AppRoutes.transactionNew,
@@ -3512,11 +3500,18 @@ void main() {
         tester,
         find.byKey(const ValueKey('category-picker-add-button')),
       );
-      expect(find.byType(CategoryFormPage), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('category-form-dialog')),
+        findsOneWidget,
+      );
+      expect(find.text(CategoryStrings.addExpenseCategory), findsOneWidget);
       await enterField(tester, CategoryStrings.categoryName, 'Pets');
-      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('category-save-button')),
+      );
 
-      expect(find.byType(CategoryFormPage), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('transaction-category-selector')),

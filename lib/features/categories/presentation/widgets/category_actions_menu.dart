@@ -12,8 +12,8 @@ enum CategoryTileAction { edit, addSubcategory, toggleActive, delete }
 
 /// Overflow menu with the actions available for a [Category].
 ///
-/// Reused by category list cards, category details app bars and subcategory
-/// rows. Callers pass only the actions currently allowed for that category.
+/// Reused by category list cards and category details app bars. Callers pass
+/// only the actions currently allowed for that category.
 class CategoryActionsMenu extends StatelessWidget {
   const CategoryActionsMenu({
     super.key,

@@ -92,6 +92,8 @@ abstract class CategoryStrings {
 
   static const addSubcategory = 'Add subcategory';
 
+  static const editSubcategory = 'Edit subcategory';
+
   static const activateCategory = 'Activate category';
 
   static const activate = 'Activate';
@@ -154,7 +156,7 @@ abstract class CategoryStrings {
 
   static const nameTooLong = 'Category name cannot exceed 40 characters.';
 
-  static const descriptionTooLong = 'Description cannot exceed 200 characters.';
+  static const descriptionTooLong = 'Description cannot exceed 60 characters.';
 
   static const couldNotSaveCategory = 'Could not save category.';
 

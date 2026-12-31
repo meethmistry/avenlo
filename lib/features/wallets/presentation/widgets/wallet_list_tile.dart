@@ -6,6 +6,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
+import 'package:avenlo/core/widgets/app_list_tile_content.dart';
 
 import '../../data/models/wallet_model.dart';
 import 'package:avenlo/shared/finance/credit_utilization.dart';
@@ -42,56 +43,38 @@ class WalletListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
 
+    final amount = balance?.balance ?? 0;
+    final showActions = showMenu && onAction != null;
+
     return AppCard(
       onTap: onTap,
       padding: AppInsets.allM,
       color: c.walletCard,
       borderRadiusGeometry: BorderRadius.circular(AppDim.rM),
       boxShadow: c.walletCardShadow,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(context),
-          if (_isCredit) ...[AppGap.vM, _buildCredit(context)],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    final amount = balance?.balance ?? 0;
-
-    return Row(
-      children: [
-        _buildIcon(context),
-        AppGap.hS,
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                wallet.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.s.copyWith(
-                  fontWeight: AppTextStyle.weightMedium,
-                  height: AppTextStyle.lineHeightSnug,
-                  color: context.colors.textPrimary,
-                ),
-              ),
-              AppGap.vXXS,
-              _buildMetaLine(context),
-            ],
-          ),
+      child: AppListTileContent(
+        leading: _buildIcon(context),
+        title: wallet.name,
+        titleStyle: AppTextStyle.s.copyWith(
+          fontWeight: AppTextStyle.weightMedium,
+          height: AppTextStyle.lineHeightSnug,
+          color: c.textPrimary,
         ),
-        if (!_isCredit) ...[AppGap.hS, _buildBalance(context, amount)],
-        if (showMenu && onAction != null) ...[
-          AppGap.hXS,
-          _buildMenu(onAction!),
-        ],
-      ],
+        subtitle: _buildMetaLine(context),
+        trailing: !_isCredit || showActions
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!_isCredit) _buildBalance(context, amount),
+                  if (!_isCredit && showActions) AppGap.hXS,
+                  if (showActions) _buildMenu(onAction!),
+                ],
+              )
+            : null,
+        trailingGap: AppDim.s,
+        footer: _isCredit ? _buildCredit(context) : null,
+        footerGap: AppDim.m,
+      ),
     );
   }
 

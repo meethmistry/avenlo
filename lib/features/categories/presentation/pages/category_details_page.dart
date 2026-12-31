@@ -10,12 +10,9 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
-import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_section_label.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
 import 'package:avenlo/core/widgets/app_tooltip.dart';
-import 'package:avenlo/shared/finance/category_visuals.dart';
-import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 import '../../data/models/category_exceptions.dart';
 import '../../data/models/category_model.dart';
@@ -26,8 +23,13 @@ import '../cubit/category_state.dart';
 import '../widgets/category_actions_menu.dart';
 import '../widgets/category_details_card.dart';
 import '../widgets/category_dialogs.dart';
+import '../widgets/category_form_dialog.dart';
+import '../widgets/category_subcategory_card.dart';
 
-/// Full-screen category details with its own [CategoryCubit].
+/// Full-screen main category details with its own [CategoryCubit].
+///
+/// Subcategories never open a separate details screen; they are rendered as
+/// inline cards with their own edit, delete and active-state actions.
 class CategoryDetailsPage extends StatefulWidget {
   const CategoryDetailsPage({super.key, required this.categoryId});
 
@@ -39,11 +41,14 @@ class CategoryDetailsPage extends StatefulWidget {
 
 class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   late final CategoryCubit _cubit;
+  late String _categoryId;
   CategoryUsageInfo? _usage;
+  Map<String, CategoryUsageInfo> _childUsage = const {};
 
   @override
   void initState() {
     super.initState();
+    _categoryId = widget.categoryId;
     _cubit = CategoryCubit(context.read<CategoryRepository>());
     _loadInitial();
   }
@@ -57,14 +62,46 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   Future<void> _loadInitial() async {
     await _cubit.load(includeInactive: true);
     if (!mounted) return;
+    if (_resolveMainCategoryId()) {
+      setState(() {});
+    }
     await _loadUsage();
+  }
+
+  /// A subcategory route always resolves to its main category so the app never
+  /// shows a dedicated full screen for a subcategory.
+  bool _resolveMainCategoryId() {
+    final state = _cubit.state;
+    if (state is! CategoryLoaded) return false;
+    final requested = state.categoryById(_categoryId);
+    final parentId = requested?.parentId;
+    if (parentId == null) return false;
+    final parent = state.categoryById(parentId);
+    if (parent == null || parent.id == _categoryId) return false;
+    _categoryId = parent.id;
+    return true;
   }
 
   Future<void> _loadUsage() async {
     try {
-      final usage = await _cubit.usageInfo(widget.categoryId);
+      final mainUsage = await _cubit.usageInfo(_categoryId);
+      final state = _cubit.state;
+      final children = state is CategoryLoaded
+          ? state.childrenOf(_categoryId)
+          : const <Category>[];
+      final childUsages = <String, CategoryUsageInfo>{};
+      for (final child in children) {
+        try {
+          childUsages[child.id] = await _cubit.usageInfo(child.id);
+        } catch (_) {
+          // Usage is only a display summary; repository rules still apply.
+        }
+      }
       if (!mounted) return;
-      setState(() => _usage = usage);
+      setState(() {
+        _usage = mainUsage;
+        _childUsage = childUsages;
+      });
     } catch (_) {
       // Usage is only a display summary; repository still enforces the rules.
     }
@@ -73,30 +110,43 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   Future<void> _refreshAll() async {
     await _cubit.refresh();
     if (!mounted) return;
+    if (_resolveMainCategoryId()) {
+      setState(() {});
+    }
     await _loadUsage();
   }
 
   Future<void> _openEdit(Category category) async {
-    await context.push<String>(
-      AppRoutes.categoryEdit(category.id),
-      extra: category,
+    final updatedId = await showCategoryFormDialog(
+      context,
+      type: category.type,
+      category: category,
     );
-    if (!mounted) return;
+    if (!mounted || updatedId == null) return;
     await _refreshAll();
   }
 
   Future<void> _openAddSubcategory(Category parent) async {
-    await context.push<String>(
-      '${AppRoutes.categoryNew}?type=${parent.type.dbValue}'
-      '&parentId=${parent.id}',
+    final createdId = await showCategoryFormDialog(
+      context,
+      type: parent.type,
+      parent: parent,
     );
-    if (!mounted) return;
+    if (!mounted || createdId == null) return;
     await _refreshAll();
   }
 
-  Future<void> _openChildDetails(Category child) async {
-    await context.push<Object?>(AppRoutes.categoryDetails(child.id));
-    if (!mounted) return;
+  Future<void> _openEditSubcategory(
+    Category parent,
+    Category subcategory,
+  ) async {
+    final updatedId = await showCategoryFormDialog(
+      context,
+      type: parent.type,
+      parent: parent,
+      category: subcategory,
+    );
+    if (!mounted || updatedId == null) return;
     await _refreshAll();
   }
 
@@ -112,7 +162,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
       hasChildren: hasChildren,
     );
     if (!mounted) return;
-    await _loadUsage();
+    await _refreshAll();
   }
 
   Future<void> _deleteCategory(Category category) async {
@@ -123,7 +173,11 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
     );
     if (!mounted) return;
     if (outcome == CategoryDeleteOutcome.deleted) {
-      context.pop(true);
+      if (category.id == _categoryId) {
+        context.pop(true);
+        return;
+      }
+      await _refreshAll();
       return;
     }
     await _refreshAll();
@@ -156,10 +210,10 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
       child: BlocBuilder<CategoryCubit, CategoryState>(
         builder: (context, state) {
           final loaded = state is CategoryLoaded ? state : null;
-          final category = loaded?.categoryById(widget.categoryId);
+          final category = loaded?.categoryById(_categoryId);
           final children = loaded == null
               ? const <Category>[]
-              : loaded.childrenOf(widget.categoryId);
+              : loaded.childrenOf(_categoryId);
           final canDelete =
               loaded != null &&
               category != null &&
@@ -356,121 +410,29 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                 style: context.text.bodySmall?.copyWith(color: c.textSecondary),
               )
             else
-              AppCard(
-                padding: EdgeInsets.zero,
-                color: c.walletCard,
-                borderRadiusGeometry: BorderRadius.circular(AppDim.rM),
-                boxShadow: c.walletCardShadow,
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < children.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: AppDim.borderWidth,
-                          thickness: AppDim.borderWidth,
-                          color: c.divider,
-                          indent: AppDim.m,
-                          endIndent: AppDim.m,
-                        ),
-                      _SubcategoryRow(
-                        category: children[i],
-                        parentInactive: !category.isActive,
-                        onTap: () => _openChildDetails(children[i]),
-                      ),
-                    ],
-                  ],
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: AppDim.cardGap),
+                Builder(
+                  builder: (context) {
+                    final child = children[i];
+                    return CategorySubcategoryCard(
+                      category: child,
+                      parentInactive: !category.isActive,
+                      usage: _childUsage[child.id],
+                      canDelete:
+                          !child.isDefault &&
+                          loaded.childrenOf(child.id).isEmpty &&
+                          !loaded.isUsed(child.id),
+                      onEdit: () => _openEditSubcategory(category, child),
+                      onToggleActive: () =>
+                          _toggleActive(child, hasChildren: false),
+                      onDelete: () => _deleteCategory(child),
+                    );
+                  },
                 ),
-              ),
+              ],
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _SubcategoryRow extends StatelessWidget {
-  const _SubcategoryRow({
-    required this.category,
-    required this.parentInactive,
-    required this.onTap,
-  });
-
-  final Category category;
-  final bool parentInactive;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final isInactive = !category.isActive || parentInactive;
-    final color = isInactive
-        ? c.walletInactiveIcon
-        : categoryColorFor(category, isDark: c.isDark);
-    final background = isInactive
-        ? c.walletInactiveTile
-        : c.walletIconTint(color);
-    final nameColor = isInactive ? c.walletInactiveTextPrimary : c.textPrimary;
-
-    return InkWell(
-      key: ValueKey('category-subcategory-row-${category.id}'),
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppDim.m,
-          vertical: AppDim.spacing12,
-        ),
-        child: Row(
-          children: [
-            AppIconBadge(
-              icon: categoryIconFor(category),
-              color: color,
-              background: background,
-              size: AppDim.mediumBadgeSize,
-              borderRadius: AppDim.rM,
-            ),
-            AppGap.hS,
-            Expanded(
-              child: Text(
-                category.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.bodyCompact.copyWith(
-                  color: nameColor,
-                  fontWeight: AppTextStyle.weightMedium,
-                ),
-              ),
-            ),
-            if (isInactive) ...[
-              AppGap.hS,
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDim.xs15,
-                  vertical: AppDim.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: c.walletInactivePillBackground,
-                  borderRadius: BorderRadius.circular(AppDim.rFull),
-                ),
-                child: Text(
-                  FinanceStrings.inactive,
-                  style: AppTextStyle.xxs.copyWith(
-                    color: c.walletInactivePillText,
-                    fontWeight: AppTextStyle.weightSemiBold,
-                    height: AppTextStyle.lineHeightTight,
-                  ),
-                ),
-              ),
-            ],
-            AppGap.hXS,
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppDim.smallIconSize,
-              color: c.iconSecondary,
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -6,19 +6,14 @@ enum CategoryStatusFilter { all, active, inactive }
 
 enum CategorySourceFilter { all, defaultOnly, custom }
 
-/// A main category together with the subcategories visible for the current
-/// filter. [totalSubcategoryCount] always reflects all subcategories of the
-/// main category, even when some are hidden by filters or search.
+/// A main category together with its total subcategory count.
+/// [totalSubcategoryCount] always reflects all subcategories of the main
+/// category, even when some are hidden by filters or search.
 @immutable
 class CategoryTree {
-  const CategoryTree({
-    required this.main,
-    required this.children,
-    required this.totalSubcategoryCount,
-  });
+  const CategoryTree({required this.main, required this.totalSubcategoryCount});
 
   final Category main;
-  final List<Category> children;
   final int totalSubcategoryCount;
 }
 
@@ -45,11 +40,11 @@ class CategoryFilter {
   bool get hasRefinedFilters =>
       status != CategoryStatusFilter.all || source != CategorySourceFilter.all;
 
-  bool _matchesStatus(Category category, {required bool effectiveActive}) {
+  bool _matchesStatus(Category category) {
     return switch (status) {
       CategoryStatusFilter.all => true,
-      CategoryStatusFilter.active => effectiveActive,
-      CategoryStatusFilter.inactive => !effectiveActive,
+      CategoryStatusFilter.active => category.isActive,
+      CategoryStatusFilter.inactive => !category.isActive,
     };
   }
 
@@ -61,29 +56,20 @@ class CategoryFilter {
     };
   }
 
-  bool _matchesRow(
-    Category category, {
-    required bool effectiveActive,
-  }) {
-    return _matchesSource(category) &&
-        _matchesStatus(category, effectiveActive: effectiveActive);
-  }
+  bool _matchesRow(Category category) =>
+      _matchesSource(category) && _matchesStatus(category);
 
-  /// Applies search, status and source filters while keeping the main category
-  /// as the visual container for any matching subcategory.
+  /// Applies search, status, source and type filters to main categories only.
   ///
-  /// Search matches both main category and subcategory names. A subcategory
-  /// under an inactive parent is treated as effectively inactive because it is
-  /// hidden from pickers while its parent is inactive.
+  /// Subcategories are not listed on the Categories page, so they are never
+  /// searched or returned. [CategoryTree.totalSubcategoryCount] still includes
+  /// every subcategory belonging to the main category.
   List<CategoryTree> applyTree(List<Category> all) {
-    final mains = <Category>[];
-    final childrenByParent = <String, List<Category>>{};
+    final childCountByParent = <String, int>{};
     for (final category in all) {
       final parentId = category.parentId;
-      if (parentId == null) {
-        mains.add(category);
-      } else {
-        childrenByParent.putIfAbsent(parentId, () => []).add(category);
+      if (parentId != null) {
+        childCountByParent[parentId] = (childCountByParent[parentId] ?? 0) + 1;
       }
     }
 
@@ -91,57 +77,17 @@ class CategoryFilter {
     final hasQuery = q.isNotEmpty;
     final result = <CategoryTree>[];
 
-    for (final main in mains) {
-      if (type != null && main.type != type) continue;
-      final allChildren = childrenByParent[main.id] ?? const <Category>[];
-      final mainMatches = _matchesRow(main, effectiveActive: main.isActive);
-      final mainNameMatches = !hasQuery || main.name.toLowerCase().contains(q);
-
-      final filteredChildren = <Category>[];
-      for (final child in allChildren) {
-        final effectiveActive = child.isActive && main.isActive;
-        if (!_matchesRow(child, effectiveActive: effectiveActive)) continue;
-        filteredChildren.add(child);
-      }
-
-      final matchingChildren = !hasQuery
-          ? filteredChildren
-          : filteredChildren
-                .where((child) => child.name.toLowerCase().contains(q))
-                .toList(growable: false);
-
-      if (!hasQuery) {
-        if (!mainMatches && filteredChildren.isEmpty) continue;
-        result.add(
-          CategoryTree(
-            main: main,
-            children: filteredChildren,
-            totalSubcategoryCount: allChildren.length,
-          ),
-        );
-        continue;
-      }
-
-      if (mainMatches && mainNameMatches) {
-        result.add(
-          CategoryTree(
-            main: main,
-            children: filteredChildren,
-            totalSubcategoryCount: allChildren.length,
-          ),
-        );
-        continue;
-      }
-
-      if (matchingChildren.isNotEmpty) {
-        result.add(
-          CategoryTree(
-            main: main,
-            children: matchingChildren,
-            totalSubcategoryCount: allChildren.length,
-          ),
-        );
-      }
+    for (final category in all) {
+      if (category.parentId != null) continue;
+      if (type != null && category.type != type) continue;
+      if (!_matchesRow(category)) continue;
+      if (hasQuery && !category.name.toLowerCase().contains(q)) continue;
+      result.add(
+        CategoryTree(
+          main: category,
+          totalSubcategoryCount: childCountByParent[category.id] ?? 0,
+        ),
+      );
     }
 
     return List<CategoryTree>.unmodifiable(result);

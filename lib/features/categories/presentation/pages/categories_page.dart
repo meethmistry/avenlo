@@ -23,6 +23,7 @@ import '../cubit/category_state.dart';
 import '../widgets/category_actions_menu.dart';
 import '../widgets/category_dialogs.dart';
 import '../widgets/category_filters_sheet.dart';
+import '../widgets/category_form_dialog.dart';
 import '../widgets/category_list_tile.dart';
 
 /// Category management list. Opens full screen with its own [CategoryCubit]
@@ -79,16 +80,22 @@ class _CategoriesPageState extends State<CategoriesPage>
 
   CategoryType get _selectedType => _tabs[_tabIndex];
 
-  Future<void> _openAddCategory({Category? parent}) async {
-    final query = parent != null
-        ? <String, String>{'type': parent.type.dbValue, 'parentId': parent.id}
-        : <String, String>{'type': _selectedType.dbValue};
-    final location = Uri(
-      path: AppRoutes.categoryNew,
-      queryParameters: query,
-    ).toString();
-    await context.push<String>(location);
-    if (!mounted) return;
+  Future<void> _openAddCategory() async {
+    final createdId = await showCategoryFormDialog(
+      context,
+      type: _selectedType,
+    );
+    if (!mounted || createdId == null) return;
+    await _cubit.refresh();
+  }
+
+  Future<void> _openAddSubcategory(Category parent) async {
+    final createdId = await showCategoryFormDialog(
+      context,
+      type: parent.type,
+      parent: parent,
+    );
+    if (!mounted || createdId == null) return;
     await _cubit.refresh();
   }
 
@@ -99,11 +106,12 @@ class _CategoriesPageState extends State<CategoriesPage>
   }
 
   Future<void> _openEdit(Category category) async {
-    await context.push<String>(
-      AppRoutes.categoryEdit(category.id),
-      extra: category,
+    final updatedId = await showCategoryFormDialog(
+      context,
+      type: category.type,
+      category: category,
     );
-    if (!mounted) return;
+    if (!mounted || updatedId == null) return;
     await _cubit.refresh();
   }
 
@@ -112,7 +120,7 @@ class _CategoriesPageState extends State<CategoriesPage>
       case CategoryTileAction.edit:
         await _openEdit(category);
       case CategoryTileAction.addSubcategory:
-        await _openAddCategory(parent: category);
+        await _openAddSubcategory(category);
       case CategoryTileAction.toggleActive:
         final loaded = _cubit.state;
         final hasChildren =

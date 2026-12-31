@@ -6,6 +6,7 @@ import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
+import 'package:avenlo/core/widgets/app_list_tile_content.dart';
 
 import 'package:avenlo/shared/finance/category_visuals.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
@@ -15,10 +16,10 @@ import '../../data/models/category_query.dart';
 import '../constants/category_strings.dart';
 import 'category_actions_menu.dart';
 
-/// Card for one main category and its subcategories on the Categories page.
+/// Card for one main category on the Categories page.
 ///
-/// Subcategories sit inside the same card, indented beneath the main row, and
-/// each row has its own overflow menu.
+/// Subcategories are managed from the category details screen and are not
+/// shown inside this card.
 class CategoryListTile extends StatelessWidget {
   const CategoryListTile({
     super.key,
@@ -37,7 +38,6 @@ class CategoryListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final main = tree.main;
-    final children = tree.children;
 
     return AppCard(
       key: ValueKey('category-card-${main.id}'),
@@ -46,66 +46,28 @@ class CategoryListTile extends StatelessWidget {
       borderRadiusGeometry: BorderRadius.circular(AppDim.rM),
       boxShadow: c.walletCardShadow,
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            key: ValueKey('category-row-${main.id}'),
-            onTap: () => onTap(main),
-            child: Padding(
-              padding: AppInsets.allM,
-              child: _CategoryRowContent(
-                category: main,
-                meta: CategoryStrings.categoryMeta(
-                  tree.totalSubcategoryCount,
-                  isDefault: main.isDefault,
-                ),
-                iconSize: AppDim.cardIconSize,
-                actions: _actionsFor(main, isMain: true),
-                onAction: (action) => onAction(main, action),
-              ),
+      child: InkWell(
+        key: ValueKey('category-row-${main.id}'),
+        onTap: () => onTap(main),
+        child: Padding(
+          padding: AppInsets.allM,
+          child: _CategoryRowContent(
+            category: main,
+            meta: CategoryStrings.categoryMeta(
+              tree.totalSubcategoryCount,
+              isDefault: main.isDefault,
             ),
+            actions: _actionsFor(main),
+            onAction: (action) => onAction(main, action),
           ),
-          for (final child in children) ...[
-            Divider(
-              height: AppDim.borderWidth,
-              thickness: AppDim.borderWidth,
-              color: c.divider,
-              indent: AppDim.m + AppDim.cardIconSize + AppDim.s,
-              endIndent: AppDim.m,
-            ),
-            InkWell(
-              key: ValueKey('category-sub-row-${child.id}'),
-              onTap: () => onTap(child),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppDim.m + AppDim.l,
-                  AppDim.spacing10,
-                  AppDim.m,
-                  AppDim.spacing10,
-                ),
-                child: _CategoryRowContent(
-                  category: child,
-                  parentInactive: !main.isActive,
-                  iconSize: AppDim.mediumBadgeSize,
-                  actions: _actionsFor(child, isMain: false),
-                  onAction: (action) => onAction(child, action),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
-  List<CategoryTileAction> _actionsFor(
-    Category category, {
-    required bool isMain,
-  }) => [
+  List<CategoryTileAction> _actionsFor(Category category) => [
     CategoryTileAction.edit,
-    if (isMain && category.parentId == null && category.isActive)
+    if (category.parentId == null && category.isActive)
       CategoryTileAction.addSubcategory,
     CategoryTileAction.toggleActive,
     if (canDelete(category)) CategoryTileAction.delete,
@@ -116,78 +78,54 @@ class _CategoryRowContent extends StatelessWidget {
   const _CategoryRowContent({
     required this.category,
     this.meta,
-    this.parentInactive = false,
-    required this.iconSize,
     required this.actions,
     required this.onAction,
   });
 
   final Category category;
   final String? meta;
-  final bool parentInactive;
-  final double iconSize;
   final List<CategoryTileAction> actions;
   final ValueChanged<CategoryTileAction> onAction;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isInactive = !category.isActive || parentInactive;
+    final isInactive = !category.isActive;
     final color = isInactive
         ? c.walletInactiveIcon
         : categoryColorFor(category, isDark: c.isDark);
     final background = isInactive
         ? c.walletInactiveTile
         : c.walletIconTint(color);
-    final nameColor = isInactive
-        ? c.walletInactiveTextPrimary
-        : c.textPrimary;
+    final nameColor = isInactive ? c.walletInactiveTextPrimary : c.textPrimary;
 
-    return Row(
-      children: [
-        AppIconBadge(
-          icon: categoryIconFor(category),
-          color: color,
-          background: background,
-          size: iconSize,
-          borderRadius: AppDim.rM,
-        ),
-        AppGap.hS,
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                category.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.s.copyWith(
-                  fontWeight: AppTextStyle.weightMedium,
-                  height: AppTextStyle.lineHeightSnug,
-                  color: nameColor,
-                ),
-              ),
-              if (meta != null) ...[
-                AppGap.vXXS,
-                _MetaLine(meta: meta!, isInactive: isInactive),
-              ] else if (isInactive) ...[
-                AppGap.vXXS,
-                const _InactivePill(),
-              ],
-            ],
-          ),
-        ),
-        if (actions.isNotEmpty) ...[
-          AppGap.hXS,
-          CategoryActionsMenu(
-            category: category,
-            actions: actions,
-            onSelected: onAction,
-            dense: true,
-          ),
-        ],
-      ],
+    return AppListTileContent(
+      leading: AppIconBadge(
+        icon: categoryIconFor(category),
+        color: color,
+        background: background,
+        size: AppDim.cardIconSize,
+        borderRadius: AppDim.rM,
+      ),
+      title: category.name,
+      titleStyle: AppTextStyle.s.copyWith(
+        fontWeight: AppTextStyle.weightMedium,
+        height: AppTextStyle.lineHeightSnug,
+        color: nameColor,
+      ),
+      subtitle: meta != null
+          ? _MetaLine(meta: meta!, isInactive: isInactive)
+          : isInactive
+          ? const _InactivePill()
+          : null,
+      trailing: actions.isEmpty
+          ? null
+          : CategoryActionsMenu(
+              category: category,
+              actions: actions,
+              onSelected: onAction,
+              dense: true,
+            ),
     );
   }
 }

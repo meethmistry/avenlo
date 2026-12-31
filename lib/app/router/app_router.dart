@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:avenlo/features/categories/data/models/category_model.dart';
 import 'package:avenlo/features/categories/presentation/pages/categories_page.dart';
 import 'package:avenlo/features/categories/presentation/pages/category_details_page.dart';
-import 'package:avenlo/features/categories/presentation/pages/category_form_page.dart';
 import 'package:avenlo/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:avenlo/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:avenlo/features/notifications/presentation/pages/notifications_page.dart';
@@ -119,37 +118,6 @@ abstract class AppRouter {
           return AppTransitions.slide(
             s,
             CategoriesPage(initialType: initialType),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.categoryNew,
-        pageBuilder: (_, s) {
-          final params = s.uri.queryParameters;
-          final typeParam = params['type'];
-          final initialType = typeParam == CategoryType.income.dbValue
-              ? CategoryType.income
-              : CategoryType.expense;
-          final parentId = params['parentId'];
-          return AppTransitions.slide(
-            s,
-            CategoryFormPage(
-              initialType: initialType,
-              initialParentId: parentId,
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: '/categories/:id/edit',
-        pageBuilder: (_, s) {
-          final extra = s.extra;
-          return AppTransitions.slide(
-            s,
-            CategoryFormPage(
-              categoryId: s.pathParameters['id'],
-              initialCategory: extra is Category ? extra : null,
-            ),
           );
         },
       ),

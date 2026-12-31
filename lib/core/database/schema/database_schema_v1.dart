@@ -80,7 +80,9 @@ final List<String> schemaStatementsV1 = <String>[
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
-    CHECK (parent_id IS NULL OR parent_id <> id)
+    CHECK (parent_id IS NULL OR parent_id <> id),
+    CHECK (parent_id IS NULL OR description IS NULL),
+    CHECK (description IS NULL OR length(description) <= 60)
   )
   ''',
 

@@ -71,11 +71,7 @@ void main() {
       expect(category.isActive, isTrue);
       expect(category.description, isNull);
       expect(categoryIconForKey(category.icon), isNotNull);
-      expect(
-        colorHexOptions,
-        contains(category.color),
-        reason: category.name,
-      );
+      expect(colorHexOptions, contains(category.color), reason: category.name);
     }
 
     final expense = await categories.getAll(type: CategoryType.expense);
@@ -87,10 +83,7 @@ void main() {
     final children = expense
         .where((c) => c.parentId == DefaultCategories.foodAndDiningId)
         .toList();
-    expect(
-      children.map((c) => c.name),
-      ['Restaurants', 'Groceries', 'Coffee'],
-    );
+    expect(children.map((c) => c.name), ['Restaurants', 'Groceries', 'Coffee']);
 
     final income = await categories.getAll(type: CategoryType.income);
     expect(income, hasLength(7));
@@ -98,173 +91,259 @@ void main() {
     expect(income.first.name, 'Salary');
   });
 
-  test('name is trimmed and unique per type and parent, ignoring case', () async {
-    final pets = await categories.create(
-      Category(
-        name: '  Pets  ',
-        type: CategoryType.expense,
-        description: '  Vet and food  ',
-      ),
-    );
-    expect(pets.name, 'Pets');
-    expect(pets.description, 'Vet and food');
-    expect(pets.isDefault, isFalse);
+  test(
+    'main description is limited to 60 chars and subcategories have none',
+    () async {
+      final maxDescription = 'a' * Category.maxDescriptionLength;
+      final tooLong = 'a' * (Category.maxDescriptionLength + 1);
 
-    await expectLater(
-      categories.create(
-        Category(name: 'PETS', type: CategoryType.expense),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.duplicateName,
+      await expectLater(
+        categories.create(
+          Category(
+            name: 'Long notes',
+            type: CategoryType.expense,
+            description: tooLong,
+          ),
         ),
-      ),
-    );
-
-    // Same name is allowed under another type or another parent.
-    final incomePets = await categories.create(
-      Category(name: 'Pets', type: CategoryType.income),
-    );
-    expect(incomePets.name, 'Pets');
-
-    final childPets = await categories.create(
-      Category(
-        name: 'Pets',
-        type: CategoryType.expense,
-        parentId: DefaultCategories.foodAndDiningId,
-      ),
-    );
-    expect(childPets.parentId, DefaultCategories.foodAndDiningId);
-
-    await expectLater(
-      categories.create(
-        Category(name: '   ', type: CategoryType.expense),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.nameRequired,
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.descriptionTooLong,
+          ),
         ),
-      ),
-    );
+      );
 
-    // Uniqueness also ignores case and applies to inactive siblings.
-    await categories.setActive(incomePets.id, isActive: false);
-    await expectLater(
-      categories.create(Category(name: 'pets', type: CategoryType.income)),
-      throwsA(isA<CategoryValidationException>()),
-    );
-
-    final saved = await categories.getById(pets.id);
-    expect(saved?.description, 'Vet and food');
-    final noDescription = await categories.update(saved!.copyWith(description: '  '));
-    expect(noDescription.description, isNull);
-  });
-
-  test('hierarchy rules enforce two levels, main parent and matching type', () async {
-    await expectLater(
-      categories.create(
+      final main = await categories.create(
         Category(
-          name: 'Orphan',
+          name: 'Long notes',
           type: CategoryType.expense,
-          parentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          description: '  $maxDescription  ',
         ),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.parentNotFound,
-        ),
-      ),
-    );
+      );
+      expect(main.description, maxDescription);
 
-    await expectLater(
-      categories.create(
+      final child = await categories.create(
         Category(
-          name: 'Deep Child',
+          name: 'Child',
           type: CategoryType.expense,
-          parentId: DefaultCategories.restaurantsId,
+          parentId: main.id,
+          description: 'Subcategory description should be dropped',
         ),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.maxTwoLevels,
-        ),
-      ),
-    );
+      );
+      expect(child.description, isNull);
 
-    await expectLater(
-      categories.create(
+      final updatedChild = await categories.update(
+        child.copyWith(description: 'Still dropped'),
+      );
+      expect(updatedChild.description, isNull);
+
+      // The v1 schema also rejects descriptions on subcategories directly.
+      final db = await database.database;
+      await expectLater(
+        db.insert('categories', <String, Object?>{
+          'id': IdGenerator.newId(),
+          'name': 'Direct Child',
+          'type': 'expense',
+          'description': 'Not allowed',
+          'parent_id': main.id,
+          'is_default': 0,
+          'is_active': 1,
+          'sort_order': 1,
+          'created_at': now,
+          'updated_at': now,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+      await expectLater(
+        db.insert('categories', <String, Object?>{
+          'id': IdGenerator.newId(),
+          'name': 'Direct Long Notes',
+          'type': 'expense',
+          'description': 'a' * 61,
+          'parent_id': null,
+          'is_default': 0,
+          'is_active': 1,
+          'sort_order': 1,
+          'created_at': now,
+          'updated_at': now,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    },
+  );
+
+  test(
+    'name is trimmed and unique per type and parent, ignoring case',
+    () async {
+      final pets = await categories.create(
         Category(
-          name: 'Wrong Type',
-          type: CategoryType.income,
+          name: '  Pets  ',
+          type: CategoryType.expense,
+          description: '  Vet and food  ',
+        ),
+      );
+      expect(pets.name, 'Pets');
+      expect(pets.description, 'Vet and food');
+      expect(pets.isDefault, isFalse);
+
+      await expectLater(
+        categories.create(Category(name: 'PETS', type: CategoryType.expense)),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.duplicateName,
+          ),
+        ),
+      );
+
+      // Same name is allowed under another type or another parent.
+      final incomePets = await categories.create(
+        Category(name: 'Pets', type: CategoryType.income),
+      );
+      expect(incomePets.name, 'Pets');
+
+      final childPets = await categories.create(
+        Category(
+          name: 'Pets',
+          type: CategoryType.expense,
           parentId: DefaultCategories.foodAndDiningId,
         ),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.parentTypeMismatch,
-        ),
-      ),
-    );
+      );
+      expect(childPets.parentId, DefaultCategories.foodAndDiningId);
 
-    final hobbies = await categories.create(
-      Category(name: 'Hobbies', type: CategoryType.expense),
-    );
-    await categories.create(
-      Category(
-        name: 'Art Supplies',
-        type: CategoryType.expense,
-        parentId: hobbies.id,
-      ),
-    );
-
-    await expectLater(
-      categories.update(
-        hobbies.copyWith(parentId: DefaultCategories.housingId),
-      ),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.categoryWithChildrenCannotMove,
+      await expectLater(
+        categories.create(Category(name: '   ', type: CategoryType.expense)),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.nameRequired,
+          ),
         ),
-      ),
-    );
+      );
 
-    await expectLater(
-      categories.update(hobbies.copyWith(type: CategoryType.income)),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.cannotChangeTypeWithChildren,
-        ),
-      ),
-    );
+      // Uniqueness also ignores case and applies to inactive siblings.
+      await categories.setActive(incomePets.id, isActive: false);
+      await expectLater(
+        categories.create(Category(name: 'pets', type: CategoryType.income)),
+        throwsA(isA<CategoryValidationException>()),
+      );
 
-    final standalone = await categories.create(
-      Category(name: 'Garden', type: CategoryType.expense),
-    );
-    await expectLater(
-      categories.update(standalone.copyWith(parentId: standalone.id)),
-      throwsA(
-        isA<CategoryValidationException>().having(
-          (e) => e.message,
-          'message',
-          CategoryStrings.selfParent,
+      final saved = await categories.getById(pets.id);
+      expect(saved?.description, 'Vet and food');
+      final noDescription = await categories.update(
+        saved!.copyWith(description: '  '),
+      );
+      expect(noDescription.description, isNull);
+    },
+  );
+
+  test(
+    'hierarchy rules enforce two levels, main parent and matching type',
+    () async {
+      await expectLater(
+        categories.create(
+          Category(
+            name: 'Orphan',
+            type: CategoryType.expense,
+            parentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          ),
         ),
-      ),
-    );
-  });
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.parentNotFound,
+          ),
+        ),
+      );
+
+      await expectLater(
+        categories.create(
+          Category(
+            name: 'Deep Child',
+            type: CategoryType.expense,
+            parentId: DefaultCategories.restaurantsId,
+          ),
+        ),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.maxTwoLevels,
+          ),
+        ),
+      );
+
+      await expectLater(
+        categories.create(
+          Category(
+            name: 'Wrong Type',
+            type: CategoryType.income,
+            parentId: DefaultCategories.foodAndDiningId,
+          ),
+        ),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.parentTypeMismatch,
+          ),
+        ),
+      );
+
+      final hobbies = await categories.create(
+        Category(name: 'Hobbies', type: CategoryType.expense),
+      );
+      await categories.create(
+        Category(
+          name: 'Art Supplies',
+          type: CategoryType.expense,
+          parentId: hobbies.id,
+        ),
+      );
+
+      await expectLater(
+        categories.update(
+          hobbies.copyWith(parentId: DefaultCategories.housingId),
+        ),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.categoryWithChildrenCannotMove,
+          ),
+        ),
+      );
+
+      await expectLater(
+        categories.update(hobbies.copyWith(type: CategoryType.income)),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.cannotChangeTypeWithChildren,
+          ),
+        ),
+      );
+
+      final standalone = await categories.create(
+        Category(name: 'Garden', type: CategoryType.expense),
+      );
+      await expectLater(
+        categories.update(standalone.copyWith(parentId: standalone.id)),
+        throwsA(
+          isA<CategoryValidationException>().having(
+            (e) => e.message,
+            'message',
+            CategoryStrings.selfParent,
+          ),
+        ),
+      );
+    },
+  );
 
   test('type change is blocked while the category is referenced', () async {
     final wallet = await createWallet();
@@ -295,138 +374,143 @@ void main() {
     );
   });
 
-  test('delete blocks defaults, categories with children and any usage', () async {
-    await expectLater(
-      categories.delete(DefaultCategories.salaryId),
-      throwsA(
-        isA<CategoryDeletionNotAllowedException>().having(
-          (e) => e.reason,
-          'reason',
-          CategoryDeletionBlockReason.defaultCategory,
+  test(
+    'delete blocks defaults, categories with children and any usage',
+    () async {
+      await expectLater(
+        categories.delete(DefaultCategories.salaryId),
+        throwsA(
+          isA<CategoryDeletionNotAllowedException>().having(
+            (e) => e.reason,
+            'reason',
+            CategoryDeletionBlockReason.defaultCategory,
+          ),
         ),
-      ),
-    );
+      );
 
-    final withChild = await categories.create(
-      Category(name: 'Hobbies', type: CategoryType.expense),
-    );
-    final child = await categories.create(
-      Category(
-        name: 'Art Supplies',
-        type: CategoryType.expense,
-        parentId: withChild.id,
-      ),
-    );
-    await expectLater(
-      categories.delete(withChild.id),
-      throwsA(
-        isA<CategoryDeletionNotAllowedException>().having(
-          (e) => e.reason,
-          'reason',
-          CategoryDeletionBlockReason.hasChildren,
+      final withChild = await categories.create(
+        Category(name: 'Hobbies', type: CategoryType.expense),
+      );
+      final child = await categories.create(
+        Category(
+          name: 'Art Supplies',
+          type: CategoryType.expense,
+          parentId: withChild.id,
         ),
-      ),
-    );
-    await categories.delete(child.id);
-    final childAfterDelete = await categories.getById(child.id);
-    expect(childAfterDelete, isNull);
-
-    final wallet = await createWallet();
-
-    final transactionCategory = await categories.create(
-      Category(name: 'Garden', type: CategoryType.expense),
-    );
-    final transaction = await transactions.create(
-      TransactionRecord(
-        type: TransactionType.expense,
-        title: 'Seeds',
-        amount: 1000,
-        currencyCode: 'INR',
-        categoryId: transactionCategory.id,
-        walletId: wallet.id,
-        transactionDate: now,
-      ),
-    );
-    await transactions.softDelete(transaction.id);
-    await expectLater(
-      categories.delete(transactionCategory.id),
-      throwsA(
-        isA<CategoryDeletionNotAllowedException>().having(
-          (e) => e.reason,
-          'reason',
-          CategoryDeletionBlockReason.inUse,
+      );
+      await expectLater(
+        categories.delete(withChild.id),
+        throwsA(
+          isA<CategoryDeletionNotAllowedException>().having(
+            (e) => e.reason,
+            'reason',
+            CategoryDeletionBlockReason.hasChildren,
+          ),
         ),
-      ),
-    );
+      );
+      await categories.delete(child.id);
+      final childAfterDelete = await categories.getById(child.id);
+      expect(childAfterDelete, isNull);
 
-    final recurringCategory = await categories.create(
-      Category(name: 'Streaming', type: CategoryType.expense),
-    );
-    await recurring.create(
-      RecurringTransaction(
-        type: TransactionRecurringType.expense,
-        title: 'Streaming',
-        amount: 999,
-        categoryId: recurringCategory.id,
-        walletId: wallet.id,
-        frequency: RecurringFrequency.monthly,
-        interval: 1,
-        startDate: now,
-        nextOccurrence: now,
-      ),
-    );
-    await expectLater(
-      categories.delete(recurringCategory.id),
-      throwsA(
-        isA<CategoryDeletionNotAllowedException>().having(
-          (e) => e.reason,
-          'reason',
-          CategoryDeletionBlockReason.inUse,
+      final wallet = await createWallet();
+
+      final transactionCategory = await categories.create(
+        Category(name: 'Garden', type: CategoryType.expense),
+      );
+      final transaction = await transactions.create(
+        TransactionRecord(
+          type: TransactionType.expense,
+          title: 'Seeds',
+          amount: 1000,
+          currencyCode: 'INR',
+          categoryId: transactionCategory.id,
+          walletId: wallet.id,
+          transactionDate: now,
         ),
-      ),
-    );
-
-    final budgetCategory = await categories.create(
-      Category(name: 'Gym', type: CategoryType.expense),
-    );
-    final budget = await budgets.create(
-      Budget(
-        name: 'Fitness',
-        amount: 5000,
-        currencyCode: 'INR',
-        periodType: BudgetPeriodType.monthly,
-        startDate: now - 1000,
-        endDate: now + 1000,
-      ),
-    );
-    await budgets.addCategory(
-      BudgetCategory(budgetId: budget.id, categoryId: budgetCategory.id),
-    );
-    await expectLater(
-      categories.delete(budgetCategory.id),
-      throwsA(
-        isA<CategoryDeletionNotAllowedException>().having(
-          (e) => e.reason,
-          'reason',
-          CategoryDeletionBlockReason.inUse,
+      );
+      await transactions.softDelete(transaction.id);
+      await expectLater(
+        categories.delete(transactionCategory.id),
+        throwsA(
+          isA<CategoryDeletionNotAllowedException>().having(
+            (e) => e.reason,
+            'reason',
+            CategoryDeletionBlockReason.inUse,
+          ),
         ),
-      ),
-    );
+      );
 
-    final usage = await categories.getUsageInfo(transactionCategory.id);
-    expect(usage.transactionCount, 1);
-    expect(usage.isUsed, isTrue);
-    final recurringUsage = await categories.getUsageInfo(recurringCategory.id);
-    expect(recurringUsage.recurringCount, 1);
-    final budgetUsage = await categories.getUsageInfo(budgetCategory.id);
-    expect(budgetUsage.budgetCount, 1);
+      final recurringCategory = await categories.create(
+        Category(name: 'Streaming', type: CategoryType.expense),
+      );
+      await recurring.create(
+        RecurringTransaction(
+          type: TransactionRecurringType.expense,
+          title: 'Streaming',
+          amount: 999,
+          categoryId: recurringCategory.id,
+          walletId: wallet.id,
+          frequency: RecurringFrequency.monthly,
+          interval: 1,
+          startDate: now,
+          nextOccurrence: now,
+        ),
+      );
+      await expectLater(
+        categories.delete(recurringCategory.id),
+        throwsA(
+          isA<CategoryDeletionNotAllowedException>().having(
+            (e) => e.reason,
+            'reason',
+            CategoryDeletionBlockReason.inUse,
+          ),
+        ),
+      );
 
-    final unused = await categories.create(
-      Category(name: 'Temporary', type: CategoryType.expense),
-    );
-    await categories.delete(unused.id);
-    expect(await categories.getById(unused.id), isNull);
-  });
+      final budgetCategory = await categories.create(
+        Category(name: 'Gym', type: CategoryType.expense),
+      );
+      final budget = await budgets.create(
+        Budget(
+          name: 'Fitness',
+          amount: 5000,
+          currencyCode: 'INR',
+          periodType: BudgetPeriodType.monthly,
+          startDate: now - 1000,
+          endDate: now + 1000,
+        ),
+      );
+      await budgets.addCategory(
+        BudgetCategory(budgetId: budget.id, categoryId: budgetCategory.id),
+      );
+      await expectLater(
+        categories.delete(budgetCategory.id),
+        throwsA(
+          isA<CategoryDeletionNotAllowedException>().having(
+            (e) => e.reason,
+            'reason',
+            CategoryDeletionBlockReason.inUse,
+          ),
+        ),
+      );
+
+      final usage = await categories.getUsageInfo(transactionCategory.id);
+      expect(usage.transactionCount, 1);
+      expect(usage.isUsed, isTrue);
+      final recurringUsage = await categories.getUsageInfo(
+        recurringCategory.id,
+      );
+      expect(recurringUsage.recurringCount, 1);
+      final budgetUsage = await categories.getUsageInfo(budgetCategory.id);
+      expect(budgetUsage.budgetCount, 1);
+
+      final unused = await categories.create(
+        Category(name: 'Temporary', type: CategoryType.expense),
+      );
+      await categories.delete(unused.id);
+      expect(await categories.getById(unused.id), isNull);
+    },
+  );
 
   test('active state and activation name clash checks', () async {
     final coffee = await categories.getById(DefaultCategories.coffeeId);
@@ -470,10 +554,7 @@ void main() {
         ),
       ),
     );
-    expect(
-      (await categories.getById(inactiveDuplicateId))?.isActive,
-      isFalse,
-    );
+    expect((await categories.getById(inactiveDuplicateId))?.isActive, isFalse);
 
     await expectLater(
       categories.setActive(
@@ -511,176 +592,186 @@ void main() {
     );
   });
 
-  test('deactivating a parent hides active children without changing them', () async {
-    final parent = await categories.create(
-      Category(name: 'Pets', type: CategoryType.expense),
-    );
-    final child = await categories.create(
-      Category(
-        name: 'Grooming',
+  test(
+    'deactivating a parent hides active children without changing them',
+    () async {
+      final parent = await categories.create(
+        Category(name: 'Pets', type: CategoryType.expense),
+      );
+      final child = await categories.create(
+        Category(
+          name: 'Grooming',
+          type: CategoryType.expense,
+          parentId: parent.id,
+        ),
+      );
+
+      await categories.setActive(parent.id, isActive: false);
+
+      final storedParent = await categories.getById(parent.id);
+      final storedChild = await categories.getById(child.id);
+      expect(storedParent?.isActive, isFalse);
+      expect(storedChild?.isActive, isTrue);
+
+      final activeExpense = await categories.getAll(type: CategoryType.expense);
+      expect(activeExpense.any((c) => c.id == parent.id), isFalse);
+      expect(activeExpense.any((c) => c.id == child.id), isFalse);
+      expect(
+        await categories.getAll(
+          type: CategoryType.expense,
+          parentId: parent.id,
+        ),
+        isEmpty,
+      );
+
+      final allExpense = await categories.getAll(
         type: CategoryType.expense,
-        parentId: parent.id,
-      ),
-    );
+        includeInactive: true,
+      );
+      expect(allExpense.any((c) => c.id == parent.id), isTrue);
+      expect(allExpense.any((c) => c.id == child.id), isTrue);
 
-    await categories.setActive(parent.id, isActive: false);
+      await categories.setActive(parent.id, isActive: true);
+      final restored = await categories.getAll(type: CategoryType.expense);
+      expect(restored.any((c) => c.id == parent.id), isTrue);
+      expect(restored.any((c) => c.id == child.id), isTrue);
+      expect((await categories.getById(child.id))?.isActive, isTrue);
+    },
+  );
 
-    final storedParent = await categories.getById(parent.id);
-    final storedChild = await categories.getById(child.id);
-    expect(storedParent?.isActive, isFalse);
-    expect(storedChild?.isActive, isTrue);
+  test(
+    'getUsedCategoryIds covers transactions, recurring and budgets',
+    () async {
+      final wallet = await createWallet();
+      final used = await categories.create(
+        Category(name: 'Used', type: CategoryType.expense),
+      );
+      await transactions.create(
+        TransactionRecord(
+          type: TransactionType.expense,
+          title: 'Item',
+          amount: 1000,
+          currencyCode: 'INR',
+          categoryId: used.id,
+          walletId: wallet.id,
+          transactionDate: now,
+        ),
+      );
+      final recurringCategory = await categories.create(
+        Category(name: 'Streaming', type: CategoryType.expense),
+      );
+      await recurring.create(
+        RecurringTransaction(
+          type: TransactionRecurringType.expense,
+          title: 'Streaming',
+          amount: 999,
+          categoryId: recurringCategory.id,
+          walletId: wallet.id,
+          frequency: RecurringFrequency.monthly,
+          interval: 1,
+          startDate: now,
+          nextOccurrence: now,
+        ),
+      );
+      final budgetCategory = await categories.create(
+        Category(name: 'Gym', type: CategoryType.expense),
+      );
+      final budget = await budgets.create(
+        Budget(
+          name: 'Fitness',
+          amount: 5000,
+          currencyCode: 'INR',
+          periodType: BudgetPeriodType.monthly,
+          startDate: now - 1000,
+          endDate: now + 1000,
+        ),
+      );
+      await budgets.addCategory(
+        BudgetCategory(budgetId: budget.id, categoryId: budgetCategory.id),
+      );
 
-    final activeExpense = await categories.getAll(type: CategoryType.expense);
-    expect(activeExpense.any((c) => c.id == parent.id), isFalse);
-    expect(activeExpense.any((c) => c.id == child.id), isFalse);
-    expect(
-      await categories.getAll(
+      final usedIds = await categories.getUsedCategoryIds();
+      expect(
+        usedIds,
+        containsAll([used.id, recurringCategory.id, budgetCategory.id]),
+      );
+      expect(usedIds, isNot(contains(DefaultCategories.salaryId)));
+    },
+  );
+
+  test(
+    'CategoryFilter applies type, search, status and source rules',
+    () async {
+      final inactiveParent = await categories.create(
+        Category(name: 'Inactive Pets', type: CategoryType.expense),
+      );
+      final activeChild = await categories.create(
+        Category(
+          name: 'Grooming',
+          type: CategoryType.expense,
+          parentId: inactiveParent.id,
+        ),
+      );
+      await categories.setActive(inactiveParent.id, isActive: false);
+      final raw = await categories.getAll(includeInactive: true);
+
+      final expense = const CategoryFilter(
         type: CategoryType.expense,
-        parentId: parent.id,
-      ),
-      isEmpty,
-    );
+      ).applyTree(raw);
+      expect(
+        expense.every((tree) => tree.main.type == CategoryType.expense),
+        isTrue,
+      );
+      expect(expense.any((tree) => tree.main.id == inactiveParent.id), isTrue);
 
-    final allExpense = await categories.getAll(
-      type: CategoryType.expense,
-      includeInactive: true,
-    );
-    expect(allExpense.any((c) => c.id == parent.id), isTrue);
-    expect(allExpense.any((c) => c.id == child.id), isTrue);
-
-    await categories.setActive(parent.id, isActive: true);
-    final restored = await categories.getAll(type: CategoryType.expense);
-    expect(restored.any((c) => c.id == parent.id), isTrue);
-    expect(restored.any((c) => c.id == child.id), isTrue);
-    expect((await categories.getById(child.id))?.isActive, isTrue);
-  });
-
-  test('getUsedCategoryIds covers transactions, recurring and budgets', () async {
-    final wallet = await createWallet();
-    final used = await categories.create(
-      Category(name: 'Used', type: CategoryType.expense),
-    );
-    await transactions.create(
-      TransactionRecord(
-        type: TransactionType.expense,
-        title: 'Item',
-        amount: 1000,
-        currencyCode: 'INR',
-        categoryId: used.id,
-        walletId: wallet.id,
-        transactionDate: now,
-      ),
-    );
-    final recurringCategory = await categories.create(
-      Category(name: 'Streaming', type: CategoryType.expense),
-    );
-    await recurring.create(
-      RecurringTransaction(
-        type: TransactionRecurringType.expense,
-        title: 'Streaming',
-        amount: 999,
-        categoryId: recurringCategory.id,
-        walletId: wallet.id,
-        frequency: RecurringFrequency.monthly,
-        interval: 1,
-        startDate: now,
-        nextOccurrence: now,
-      ),
-    );
-    final budgetCategory = await categories.create(
-      Category(name: 'Gym', type: CategoryType.expense),
-    );
-    final budget = await budgets.create(
-      Budget(
-        name: 'Fitness',
-        amount: 5000,
-        currencyCode: 'INR',
-        periodType: BudgetPeriodType.monthly,
-        startDate: now - 1000,
-        endDate: now + 1000,
-      ),
-    );
-    await budgets.addCategory(
-      BudgetCategory(budgetId: budget.id, categoryId: budgetCategory.id),
-    );
-
-    final usedIds = await categories.getUsedCategoryIds();
-    expect(usedIds, containsAll([used.id, recurringCategory.id, budgetCategory.id]));
-    expect(usedIds, isNot(contains(DefaultCategories.salaryId)));
-  });
-
-  test('CategoryFilter applies type, search, status and source rules', () async {
-    final inactiveParent = await categories.create(
-      Category(name: 'Inactive Pets', type: CategoryType.expense),
-    );
-    final activeChild = await categories.create(
-      Category(
-        name: 'Grooming',
+      final coffee = const CategoryFilter(
         type: CategoryType.expense,
-        parentId: inactiveParent.id,
-      ),
-    );
-    await categories.setActive(inactiveParent.id, isActive: false);
-    final raw = await categories.getAll(includeInactive: true);
+        query: 'coffee',
+      ).applyTree(raw);
+      expect(coffee, isEmpty);
 
-    final expense = const CategoryFilter(
-      type: CategoryType.expense,
-    ).applyTree(raw);
-    expect(expense.every((tree) => tree.main.type == CategoryType.expense), isTrue);
-    expect(
-      expense.any((tree) => tree.main.id == inactiveParent.id),
-      isTrue,
-    );
+      final food = const CategoryFilter(
+        type: CategoryType.expense,
+        query: 'food',
+      ).applyTree(raw);
+      expect(food, hasLength(1));
+      expect(food.single.totalSubcategoryCount, 3);
 
-    final coffee = const CategoryFilter(
-      type: CategoryType.expense,
-      query: 'coffee',
-    ).applyTree(raw);
-    expect(coffee, hasLength(1));
-    expect(coffee.single.main.name, 'Food & Dining');
-    expect(coffee.single.children.map((c) => c.name), ['Coffee']);
-    expect(coffee.single.totalSubcategoryCount, 3);
+      final activeOnly = const CategoryFilter(
+        type: CategoryType.expense,
+        status: CategoryStatusFilter.active,
+      ).applyTree(raw);
+      expect(
+        activeOnly.any((tree) => tree.main.id == inactiveParent.id),
+        isFalse,
+      );
 
-    final food = const CategoryFilter(
-      type: CategoryType.expense,
-      query: 'food',
-    ).applyTree(raw);
-    expect(food, hasLength(1));
-    expect(food.single.children, hasLength(3));
+      final inactiveOnly = const CategoryFilter(
+        type: CategoryType.expense,
+        status: CategoryStatusFilter.inactive,
+      ).applyTree(raw);
+      final inactiveTree = inactiveOnly.firstWhere(
+        (tree) => tree.main.id == inactiveParent.id,
+      );
+      expect(inactiveTree.totalSubcategoryCount, 1);
+      expect(activeChild.isActive, isTrue);
 
-    final activeOnly = const CategoryFilter(
-      type: CategoryType.expense,
-      status: CategoryStatusFilter.active,
-    ).applyTree(raw);
-    expect(
-      activeOnly.any((tree) => tree.main.id == inactiveParent.id),
-      isFalse,
-    );
+      final customOnly = const CategoryFilter(
+        type: CategoryType.expense,
+        source: CategorySourceFilter.custom,
+      ).applyTree(raw);
+      expect(customOnly.every((tree) => !tree.main.isDefault), isTrue);
+      expect(
+        customOnly.any((tree) => tree.main.id == inactiveParent.id),
+        isTrue,
+      );
 
-    final inactiveOnly = const CategoryFilter(
-      type: CategoryType.expense,
-      status: CategoryStatusFilter.inactive,
-    ).applyTree(raw);
-    final inactiveTree = inactiveOnly.firstWhere(
-      (tree) => tree.main.id == inactiveParent.id,
-    );
-    expect(
-      inactiveTree.children.map((c) => c.id),
-      contains(activeChild.id),
-    );
-
-    final customOnly = const CategoryFilter(
-      type: CategoryType.expense,
-      source: CategorySourceFilter.custom,
-    ).applyTree(raw);
-    expect(customOnly.every((tree) => !tree.main.isDefault), isTrue);
-    expect(customOnly.any((tree) => tree.main.id == inactiveParent.id), isTrue);
-
-    final defaultsOnly = const CategoryFilter(
-      source: CategorySourceFilter.defaultOnly,
-    ).applyTree(raw);
-    expect(defaultsOnly.every((tree) => tree.main.isDefault), isTrue);
-  });
+      final defaultsOnly = const CategoryFilter(
+        source: CategorySourceFilter.defaultOnly,
+      ).applyTree(raw);
+      expect(defaultsOnly.every((tree) => tree.main.isDefault), isTrue);
+    },
+  );
 
   test('CategoryCubit keeps filters local to its own instance', () async {
     final listCubit = CategoryCubit(

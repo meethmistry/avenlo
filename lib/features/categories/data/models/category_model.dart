@@ -18,7 +18,7 @@ const Object _unset = Object();
 @immutable
 class Category {
   static const int maxNameLength = 40;
-  static const int maxDescriptionLength = 200;
+  static const int maxDescriptionLength = 60;
 
   Category({
     String? id,
