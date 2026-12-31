@@ -26,7 +26,6 @@ import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
 import '../cubit/transaction_state.dart';
-import 'package:avenlo/shared/finance/payment_method_label.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/transactions/presentation/constants/transaction_strings.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
@@ -245,11 +244,6 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                             record.transactionDate,
                           ),
                         ),
-                      ),
-                      AppLabelValueRow(
-                        labelWidth: AppDim.labelColumnWidth,
-                        label: TransactionStrings.paymentMethod,
-                        value: paymentMethodLabel(record.paymentMethod),
                       ),
                       AppLabelValueRow(
                         labelWidth: AppDim.labelColumnWidth,

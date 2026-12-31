@@ -298,7 +298,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: salary.id,
           walletId: bank.id,
-          paymentMethod: PaymentMethod.bankTransfer,
           transactionDate: now,
         ),
       );
@@ -310,7 +309,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: shopping.id,
           walletId: card.id,
-          paymentMethod: PaymentMethod.creditCard,
           transactionDate: now,
         ),
       );

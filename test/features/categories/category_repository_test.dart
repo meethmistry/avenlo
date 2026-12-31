@@ -279,7 +279,6 @@ void main() {
         currencyCode: 'INR',
         categoryId: category.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         transactionDate: now,
       ),
     );
@@ -345,7 +344,6 @@ void main() {
         currencyCode: 'INR',
         categoryId: transactionCategory.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         transactionDate: now,
       ),
     );
@@ -570,7 +568,6 @@ void main() {
         currencyCode: 'INR',
         categoryId: used.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         transactionDate: now,
       ),
     );

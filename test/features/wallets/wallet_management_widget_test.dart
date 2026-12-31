@@ -17,7 +17,6 @@ import 'package:avenlo/core/theme/app_theme.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_dialog.dart';
-import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
@@ -205,7 +204,6 @@ void main() {
         currencyCode: wallet.currencyCode,
         categoryId: category.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         description: description,
         notes: notes,
         transactionDate: date ?? now,
@@ -5813,10 +5811,6 @@ void main() {
       expect(field.fillColor, AppPalette.light.mutedFieldBackground);
       expect(find.text(FinanceStrings.walletLockedFromDetails), findsOneWidget);
       expect(find.text(FinanceStrings.addNewWallet), findsNothing);
-      final paymentField = tester.widget<AppDropdownField<PaymentMethod>>(
-        find.byType(AppDropdownField<PaymentMethod>),
-      );
-      expect(paymentField.value, PaymentMethod.creditCard);
       final typeSelector = tester.widget<SegmentedButton<TransactionType>>(
         find.byKey(const ValueKey('transaction-type-selector')),
       );
@@ -8157,12 +8151,12 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
-    final paymentLabel = find.text(TransactionStrings.paymentMethod);
-    await revealInList(tester, paymentLabel, formScroll);
-    await tester.ensureVisible(paymentLabel);
+    final dateLabel = find.text(AppStrings.date);
+    await revealInList(tester, dateLabel, formScroll);
+    await tester.ensureVisible(dateLabel);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getRect(paymentLabel).right, lessThanOrEqualTo(320));
+    expect(tester.getRect(dateLabel).right, lessThanOrEqualTo(320));
 
     final saveButton = find.widgetWithText(AppButton, AppStrings.save);
     await revealInList(tester, saveButton, formScroll);

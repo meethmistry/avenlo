@@ -30,7 +30,7 @@ import '../cubit/transaction_state.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
 import '../widgets/transaction_category_selector_field.dart';
 import '../widgets/transaction_credit_card_summary.dart';
-import '../widgets/transaction_date_payment_fields.dart';
+import '../widgets/transaction_date_field.dart';
 import '../widgets/transaction_wallet_selector_field.dart';
 import 'package:avenlo/features/categories/presentation/constants/category_strings.dart';
 import 'package:avenlo/features/categories/presentation/widgets/category_picker_sheet.dart';
@@ -75,7 +75,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   TransactionType _type = TransactionType.expense;
   String? _walletId;
   String? _categoryId;
-  PaymentMethod _paymentMethod = PaymentMethod.cash;
   DateTime _date = DateTime.now();
 
   bool _loading = false;
@@ -157,12 +156,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       }
       changed = true;
     }
-    if (_existing == null &&
-        _type == TransactionType.expense &&
-        (_selectedWallet(state)?.type.isLiability ?? false)) {
-      _paymentMethod = PaymentMethod.creditCard;
-      changed = true;
-    }
     if (changed && mounted) setState(() {});
   }
 
@@ -171,7 +164,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     _type = record.type;
     _walletId = record.walletId;
     _categoryId = record.categoryId;
-    _paymentMethod = record.paymentMethod;
     _date = DateTime.fromMillisecondsSinceEpoch(record.transactionDate);
     _titleController.text = record.title;
     _amountController.text = minorUnitsToInput(
@@ -209,14 +201,9 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     if (id == null || !mounted) return;
     final walletCubit = context.read<WalletCubit>();
     walletCubit.rememberWalletSelection(id);
-    final isCreditCard =
-        _selectedWallet(walletCubit.state)?.type.isLiability ?? false;
     setState(() {
       _walletId = id;
       _walletError = null;
-      if (isCreditCard && _type == TransactionType.expense) {
-        _paymentMethod = PaymentMethod.creditCard;
-      }
     });
   }
 
@@ -228,14 +215,9 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     await walletCubit.refresh();
     if (!mounted) return;
     walletCubit.rememberWalletSelection(id);
-    final isCreditCard =
-        _selectedWallet(walletCubit.state)?.type.isLiability ?? false;
     setState(() {
       _walletId = id;
       _walletError = null;
-      if (isCreditCard && _type == TransactionType.expense) {
-        _paymentMethod = PaymentMethod.creditCard;
-      }
     });
   }
 
@@ -284,15 +266,10 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
 
   void _setType(TransactionType type) {
     if (_isTypeLocked || type == _type) return;
-    final selectedWallet = _selectedWallet(context.read<WalletCubit>().state);
     setState(() {
       _type = type;
       _categoryId = null;
       _categoryError = null;
-      if (type == TransactionType.expense &&
-          (selectedWallet?.type.isLiability ?? false)) {
-        _paymentMethod = PaymentMethod.creditCard;
-      }
     });
     context.read<CategoryCubit>().load(
       type: type == TransactionType.income
@@ -370,7 +347,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       currencyCode: wallet!.currencyCode,
       categoryId: _categoryId!,
       walletId: wallet.id,
-      paymentMethod: _paymentMethod,
       transactionDate: _date.millisecondsSinceEpoch,
       description: description.isEmpty ? null : description,
       notes: notes.isEmpty ? null : notes,
@@ -568,13 +544,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                       },
                     ),
                     AppGap.vM,
-                    TransactionDatePaymentFields(
-                      date: _date,
-                      paymentMethod: _paymentMethod,
-                      onPickDate: _pickDate,
-                      onPaymentChanged: (value) =>
-                          setState(() => _paymentMethod = value),
-                    ),
+                    TransactionDateField(date: _date, onPickDate: _pickDate),
                     AppGap.vM,
                     AppTextField(
                       controller: _descriptionController,

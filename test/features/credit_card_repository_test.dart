@@ -90,7 +90,6 @@ void main() {
         currencyCode: card.currencyCode,
         categoryId: category.id,
         walletId: card.id,
-        paymentMethod: PaymentMethod.creditCard,
         transactionDate: now,
       ),
     );
@@ -269,7 +268,6 @@ void main() {
             currencyCode: 'INR',
             categoryId: category.id,
             walletId: card.id,
-            paymentMethod: PaymentMethod.creditCard,
             transactionDate: now,
           ),
         ),

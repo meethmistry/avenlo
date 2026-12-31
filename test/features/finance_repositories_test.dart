@@ -108,7 +108,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: incomeCategory.id,
           walletId: wallet.id,
-          paymentMethod: PaymentMethod.bankTransfer,
           transactionDate: now,
         ),
       );
@@ -120,7 +119,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: expenseCategory.id,
           walletId: wallet.id,
-          paymentMethod: PaymentMethod.upi,
           transactionDate: now,
         ),
       );
@@ -221,7 +219,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: food.id,
           walletId: wallet.id,
-          paymentMethod: PaymentMethod.cash,
           transactionDate: now,
         ),
       );
@@ -233,7 +230,6 @@ void main() {
           currencyCode: 'INR',
           categoryId: food.id,
           walletId: wallet.id,
-          paymentMethod: PaymentMethod.cash,
           transactionDate: now,
         ),
       );

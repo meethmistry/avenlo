@@ -76,10 +76,7 @@ class RecurringRepository {
   ///
   /// The unique partial index on (recurring_id, transaction_date) prevents
   /// duplicate generation for the same scheduled occurrence.
-  Future<TransactionRecord?> generateNextTransaction(
-    String recurringId, {
-    PaymentMethod paymentMethod = PaymentMethod.other,
-  }) async {
+  Future<TransactionRecord?> generateNextTransaction(String recurringId) async {
     return _database.transaction((txn) async {
       final recurringRows = await txn.query(
         'recurring_transactions',
@@ -116,7 +113,6 @@ class RecurringRepository {
         currencyCode: walletRows.first['currency_code'] as String,
         categoryId: recurring.categoryId,
         walletId: recurring.walletId,
-        paymentMethod: paymentMethod,
         transactionDate: recurring.nextOccurrence,
         recurringId: recurring.id,
         createdAt: now,

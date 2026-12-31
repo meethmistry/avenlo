@@ -31,14 +31,10 @@ class RecurringCubit extends Cubit<RecurringState> {
 
   Future<bool> delete(String id) => _mutate(() => _repository.delete(id));
 
-  Future<TransactionRecord?> generateNext(
-    String recurringId, {
-    PaymentMethod paymentMethod = PaymentMethod.other,
-  }) async {
+  Future<TransactionRecord?> generateNext(String recurringId) async {
     try {
       final transaction = await _repository.generateNextTransaction(
         recurringId,
-        paymentMethod: paymentMethod,
       );
       await load(isActive: _isActive);
       return transaction;

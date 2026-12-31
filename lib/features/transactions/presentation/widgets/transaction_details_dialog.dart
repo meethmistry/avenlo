@@ -19,7 +19,6 @@ import 'package:avenlo/features/wallets/presentation/cubit/wallet_cubit.dart';
 import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import 'package:avenlo/shared/finance/activity_details_dialog.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
-import 'package:avenlo/shared/finance/payment_method_label.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/refresh/financial_refresh.dart';
 
@@ -219,10 +218,6 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
           value: AppDateFormats.dateTime(
             DateTime.fromMillisecondsSinceEpoch(record.transactionDate),
           ),
-        ),
-        ActivityDetailRow(
-          label: TransactionStrings.paymentMethod,
-          value: paymentMethodLabel(record.paymentMethod),
         ),
         ActivityDetailRow(
           label: AppStrings.currency,

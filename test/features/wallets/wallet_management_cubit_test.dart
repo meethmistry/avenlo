@@ -99,7 +99,6 @@ void main() {
         currencyCode: wallet.currencyCode,
         categoryId: category.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         transactionDate: now,
       ),
     );

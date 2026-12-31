@@ -123,10 +123,6 @@ final List<String> schemaStatementsV1 = <String>[
     currency_code TEXT NOT NULL CHECK (${_currencyCheck('currency_code')}),
     category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
     wallet_id TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT,
-    payment_method TEXT NOT NULL CHECK (payment_method IN (
-      'cash', 'upi', 'bank_transfer', 'debit_card',
-      'credit_card', 'net_banking', 'other'
-    )),
     transaction_date INTEGER NOT NULL,
     description TEXT,
     notes TEXT,

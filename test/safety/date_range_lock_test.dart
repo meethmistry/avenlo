@@ -109,7 +109,6 @@ void main() {
             currencyCode: 'INR',
             categoryId: category.id,
             walletId: wallet.id,
-            paymentMethod: PaymentMethod.bankTransfer,
             transactionDate: date,
           ),
         );

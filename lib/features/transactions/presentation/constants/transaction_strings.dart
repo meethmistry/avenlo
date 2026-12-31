@@ -21,7 +21,5 @@ abstract class TransactionStrings {
   static String transferActivityTitle(String from, String to) =>
       'Transfer: $from → $to';
 
-  static const paymentMethod = 'Payment method';
-
   static const descriptionTooLong = 'Description cannot exceed 60 characters';
 }

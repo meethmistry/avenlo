@@ -691,7 +691,6 @@ void main() {
         currencyCode: 'INR',
         categoryId: gym.id,
         walletId: wallet.id,
-        paymentMethod: PaymentMethod.cash,
         transactionDate: now,
       ),
     );

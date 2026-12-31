@@ -13,22 +13,6 @@ enum TransactionType {
       TransactionType.values.firstWhere((item) => item.dbValue == value);
 }
 
-enum PaymentMethod {
-  cash('cash'),
-  upi('upi'),
-  bankTransfer('bank_transfer'),
-  debitCard('debit_card'),
-  creditCard('credit_card'),
-  netBanking('net_banking'),
-  other('other');
-
-  const PaymentMethod(this.dbValue);
-  final String dbValue;
-
-  static PaymentMethod fromDb(String value) =>
-      PaymentMethod.values.firstWhere((item) => item.dbValue == value);
-}
-
 @immutable
 class TransactionRecord {
   TransactionRecord({
@@ -39,7 +23,6 @@ class TransactionRecord {
     required this.currencyCode,
     required this.categoryId,
     required this.walletId,
-    required this.paymentMethod,
     required this.transactionDate,
     this.description,
     this.notes,
@@ -61,7 +44,6 @@ class TransactionRecord {
         currencyCode: map['currency_code'] as String,
         categoryId: map['category_id'] as String,
         walletId: map['wallet_id'] as String,
-        paymentMethod: PaymentMethod.fromDb(map['payment_method'] as String),
         transactionDate: map['transaction_date'] as int,
         description: map['description'] as String?,
         notes: map['notes'] as String?,
@@ -79,7 +61,6 @@ class TransactionRecord {
   final String currencyCode;
   final String categoryId;
   final String walletId;
-  final PaymentMethod paymentMethod;
   final int transactionDate;
   final String? description;
   final String? notes;
@@ -102,7 +83,6 @@ class TransactionRecord {
     'currency_code': currencyCode,
     'category_id': categoryId,
     'wallet_id': walletId,
-    'payment_method': paymentMethod.dbValue,
     'transaction_date': transactionDate,
     'description': description,
     'notes': notes,
