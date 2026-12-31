@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'package:avenlo/core/database/app_database.dart';
+import 'package:avenlo/core/finance/wallet_ledger.dart';
 import 'package:avenlo/core/utils/id_generator.dart';
 
 import '../models/transfer_model.dart';
@@ -63,12 +64,16 @@ class _WalletInfo {
     required this.type,
     required this.currencyCode,
     required this.isActive,
+    required this.openingBalance,
+    required this.creditLimit,
   });
 
   final String id;
   final String type;
   final String currencyCode;
   final bool isActive;
+  final int openingBalance;
+  final int creditLimit;
 
   bool get isLiability => type == 'credit_card';
 }
@@ -160,25 +165,36 @@ class TransferRepository {
         ...transfer.toMap(),
         'updated_at': AppClock.nowMs(),
       });
-      await txn.update(
+      final affected = await txn.update(
         'transfers',
         updated.toMap(),
         where: 'id = ?',
         whereArgs: [transfer.id],
       );
+      if (affected == 0) {
+        throw InvalidTransferException('Transfer ${transfer.id} not found.');
+      }
       return updated;
     });
   }
 
   Future<void> softDelete(String id) async {
     await _database.transaction((txn) async {
+      final previous = await _loadTransfer(txn, id);
+      if (previous == null) {
+        throw InvalidTransferException('Transfer $id not found.');
+      }
+      if (previous.isDeleted) return;
       final now = AppClock.nowMs();
-      await txn.update(
+      final affected = await txn.update(
         'transfers',
         {'deleted_at': now, 'updated_at': now},
-        where: 'id = ?',
+        where: 'id = ? AND deleted_at IS NULL',
         whereArgs: [id],
       );
+      if (affected == 0) {
+        throw InvalidTransferException('Transfer $id not found.');
+      }
     });
   }
 
@@ -191,13 +207,20 @@ class TransferRepository {
         throw InvalidTransferException('Transfer $id not found.');
       }
       if (!previous.isDeleted) return;
-      await _validateTransfer(txn, previous);
-      await txn.update(
+      final active = TransferRecord.fromMap({
+        ...previous.toMap(),
+        'deleted_at': null,
+      });
+      await _validateTransfer(txn, active, previous: previous);
+      final affected = await txn.update(
         'transfers',
         {'deleted_at': null, 'updated_at': AppClock.nowMs()},
-        where: 'id = ?',
+        where: 'id = ? AND deleted_at IS NOT NULL',
         whereArgs: [id],
       );
+      if (affected == 0) {
+        throw InvalidTransferException('Transfer $id not found.');
+      }
     });
   }
 
@@ -222,11 +245,22 @@ class TransferRepository {
     return rows.isEmpty ? null : TransferRecord.fromMap(rows.first);
   }
 
-  Future<_WalletInfo> _loadWallet(DatabaseExecutor txn, String id) async {
+  Future<_WalletInfo> _loadWallet(
+    DatabaseExecutor txn,
+    String id, {
+    bool allowDeleted = false,
+  }) async {
     final rows = await txn.query(
       'wallets',
-      columns: ['id', 'type', 'currency_code', 'is_active'],
-      where: 'id = ? AND deleted_at IS NULL',
+      columns: [
+        'id',
+        'type',
+        'currency_code',
+        'is_active',
+        'opening_balance',
+        'credit_limit',
+      ],
+      where: allowDeleted ? 'id = ?' : 'id = ? AND deleted_at IS NULL',
       whereArgs: [id],
       limit: 1,
     );
@@ -239,22 +273,9 @@ class TransferRepository {
       type: row['type'] as String,
       currencyCode: row['currency_code'] as String,
       isActive: (row['is_active'] as int) == 1,
+      openingBalance: row['opening_balance'] as int,
+      creditLimit: row['credit_limit'] as int? ?? 0,
     );
-  }
-
-  Future<int> _balanceOf(DatabaseExecutor txn, _WalletInfo wallet) async {
-    final rows = await txn.query(
-      'v_wallet_balances',
-      where: 'wallet_id = ?',
-      whereArgs: [wallet.id],
-      limit: 1,
-    );
-    if (rows.isEmpty) return 0;
-    final row = rows.first;
-    if (wallet.isLiability) {
-      return row['liability_balance'] as int? ?? 0;
-    }
-    return row['asset_balance'] as int? ?? 0;
   }
 
   Future<void> _validateTransfer(
@@ -287,7 +308,8 @@ class TransferRepository {
         previous == null ||
         !previousIsActive ||
         previous.fromWalletId != from.id ||
-        previous.toWalletId != to.id;
+        previous.toWalletId != to.id ||
+        transfer.deletedAt == null && previous.isDeleted;
     if (requiresActiveWallets && (!from.isActive || !to.isActive)) {
       throw const InvalidTransferException(
         'Both wallets must be active to transfer.',
@@ -302,30 +324,115 @@ class TransferRepository {
       );
     }
 
-    if (!allowOverdraft) {
-      var available = await _balanceOf(txn, from);
-      if (previousIsActive && previous.fromWalletId == from.id) {
-        available += previous.amount;
-      }
-      if (available < transfer.amount) {
-        throw InsufficientBalanceException(
-          walletId: from.id,
-          available: available,
-          required: transfer.amount,
+    final newIsActive = transfer.deletedAt == null;
+    if (!newIsActive) return;
+
+    final affectedIds = <String>{
+      if (previousIsActive) previous.fromWalletId,
+      if (previousIsActive) previous.toWalletId,
+      from.id,
+      to.id,
+    };
+    final resolvedWallets = <String, _WalletInfo>{from.id: from, to.id: to};
+    for (final id in affectedIds) {
+      if (resolvedWallets.containsKey(id)) continue;
+      resolvedWallets[id] = await _loadWallet(
+        txn,
+        id,
+        allowDeleted:
+            previousIsActive &&
+            (previous.fromWalletId == id || previous.toWalletId == id),
+      );
+    }
+
+    final totals = await WalletLedgerEngine.loadTotals(txn, affectedIds);
+    final projections = <String, WalletFlowProjection>{
+      for (final id in affectedIds)
+        id: WalletFlowProjection(totals[id] ?? WalletFlowTotals.zero),
+    };
+
+    if (previousIsActive) {
+      projections[previous.fromWalletId]!.addOutgoingTransfer(
+        previous.amount,
+        sign: -1,
+      );
+      projections[previous.toWalletId]!.addIncomingTransfer(
+        previous.amount,
+        sign: -1,
+      );
+    }
+
+    int? sourceAvailableBefore;
+    final sourceInfo = resolvedWallets[from.id]!;
+    final sourceProjection = projections[from.id]!;
+    final sourceBefore = WalletLedgerEngine.safeInt(
+      sourceProjection.balance(
+        isLiability: sourceInfo.isLiability,
+        openingBalance: sourceInfo.openingBalance,
+      ),
+      label: 'Wallet balance',
+    );
+    sourceAvailableBefore = sourceBefore;
+    if (!allowOverdraft && sourceBefore < transfer.amount) {
+      throw InsufficientBalanceException(
+        walletId: from.id,
+        available: sourceBefore,
+        required: transfer.amount,
+      );
+    }
+
+    if (to.isLiability) {
+      final targetInfo = resolvedWallets[to.id]!;
+      final outstandingBefore = WalletLedgerEngine.safeInt(
+        projections[to.id]!.balance(
+          isLiability: true,
+          openingBalance: targetInfo.openingBalance,
+        ),
+        label: 'Outstanding balance',
+      );
+      if (transfer.amount > outstandingBefore) {
+        throw CreditCardPaymentExceededException(
+          walletId: to.id,
+          outstanding: outstandingBefore,
+          requested: transfer.amount,
         );
       }
     }
 
-    if (to.isLiability) {
-      var outstanding = await _balanceOf(txn, to);
-      if (previousIsActive && previous.toWalletId == to.id) {
-        outstanding += previous.amount;
+    sourceProjection.addOutgoingTransfer(transfer.amount);
+    projections[to.id]!.addIncomingTransfer(transfer.amount);
+
+    for (final id in affectedIds) {
+      final wallet = resolvedWallets[id]!;
+      final projection = projections[id]!;
+      projection.toTotals();
+      final finalBalance = WalletLedgerEngine.safeInt(
+        projection.balance(
+          isLiability: wallet.isLiability,
+          openingBalance: wallet.openingBalance,
+        ),
+        label: 'Wallet balance',
+      );
+      if (wallet.isLiability) {
+        WalletLedgerEngine.safeInt(
+          BigInt.from(wallet.creditLimit) - BigInt.from(finalBalance),
+          label: 'Available credit',
+        );
       }
-      if (transfer.amount > outstanding) {
-        throw CreditCardPaymentExceededException(
-          walletId: to.id,
-          outstanding: outstanding,
-          requested: transfer.amount,
+      if (!allowOverdraft && !wallet.isLiability && finalBalance < 0) {
+        if (id == from.id) {
+          throw InsufficientBalanceException(
+            walletId: from.id,
+            available: sourceAvailableBefore,
+            required: transfer.amount,
+          );
+        }
+        throw InsufficientBalanceException(
+          walletId: id,
+          available: finalBalance,
+          required: previousIsActive && previous.toWalletId == id
+              ? previous.amount
+              : 0,
         );
       }
     }

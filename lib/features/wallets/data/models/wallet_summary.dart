@@ -18,9 +18,9 @@ class WalletSummary {
   factory WalletSummary.fromBalances(Iterable<WalletBalance> balances) {
     var activeCount = 0;
     var totalCount = 0;
-    final assets = <String, int>{};
-    final liabilities = <String, int>{};
-    final creditLimits = <String, int>{};
+    final assets = <String, BigInt>{};
+    final liabilities = <String, BigInt>{};
+    final creditLimits = <String, BigInt>{};
 
     for (final balance in balances) {
       totalCount++;
@@ -30,23 +30,46 @@ class WalletSummary {
         // Credit card totals only include active cards, counted once each.
         if (!balance.isActive) continue;
         liabilities[balance.currencyCode] =
-            (liabilities[balance.currencyCode] ?? 0) + balance.balance;
+            (liabilities[balance.currencyCode] ?? BigInt.zero) +
+            BigInt.from(balance.balance);
         creditLimits[balance.currencyCode] =
-            (creditLimits[balance.currencyCode] ?? 0) + balance.creditLimit;
+            (creditLimits[balance.currencyCode] ?? BigInt.zero) +
+            BigInt.from(balance.creditLimit);
       } else if (balance.includeInTotal) {
         assets[balance.currencyCode] =
-            (assets[balance.currencyCode] ?? 0) + balance.balance;
+            (assets[balance.currencyCode] ?? BigInt.zero) +
+            BigInt.from(balance.balance);
       }
+    }
+
+    int convert(BigInt value, String label) =>
+        FinanceMath.safeInt(value, label: label);
+    final assetTotals = <String, int>{
+      for (final entry in assets.entries)
+        entry.key: convert(entry.value, 'Asset total'),
+    };
+    final outstanding = <String, int>{
+      for (final entry in liabilities.entries)
+        entry.key: convert(entry.value, 'Liability total'),
+    };
+    final limits = <String, int>{
+      for (final entry in creditLimits.entries)
+        entry.key: convert(entry.value, 'Credit limit total'),
+    };
+    for (final currency in limits.keys) {
+      final limit = limits[currency]!;
+      final liability = outstanding[currency] ?? 0;
+      FinanceMath.safeSubtract(limit, liability, label: 'Available credit');
     }
 
     return WalletSummary(
       activeCount: activeCount,
       totalCount: totalCount,
-      assetTotalsByCurrency: Map<String, int>.unmodifiable(assets),
+      assetTotalsByCurrency: Map<String, int>.unmodifiable(assetTotals),
       liabilityOutstandingByCurrency: Map<String, int>.unmodifiable(
-        liabilities,
+        outstanding,
       ),
-      creditLimitByCurrency: Map<String, int>.unmodifiable(creditLimits),
+      creditLimitByCurrency: Map<String, int>.unmodifiable(limits),
     );
   }
 
@@ -79,11 +102,18 @@ class WalletSummary {
         outstandingBalance: liabilityOutstandingFor(currencyCode),
       );
 
-  int get totalLiabilityOutstanding => liabilityOutstandingByCurrency.values
-      .fold(0, (sum, value) => sum + value);
+  int get totalLiabilityOutstanding =>
+      liabilityOutstandingByCurrency.values.fold(
+        0,
+        (sum, value) =>
+            FinanceMath.safeAdd(sum, value, label: 'Liability total'),
+      );
 
-  int get totalCreditLimit =>
-      creditLimitByCurrency.values.fold(0, (sum, value) => sum + value);
+  int get totalCreditLimit => creditLimitByCurrency.values.fold(
+    0,
+    (sum, value) =>
+        FinanceMath.safeAdd(sum, value, label: 'Credit limit total'),
+  );
 
   /// Aggregate outstanding / limit ratio for active credit cards.
   double get creditUtilizationRatio => FinanceMath.creditCardUtilization(
@@ -173,6 +203,11 @@ class WalletFinancialSummary {
   final int creditLimit;
   final int availableCredit;
 
-  int get netTransactions => totalIncome - totalExpenses;
-  int get netTransfers => totalIncomingTransfers - totalOutgoingTransfers;
+  int get netTransactions =>
+      FinanceMath.safeSubtract(totalIncome, totalExpenses, label: 'Net income');
+  int get netTransfers => FinanceMath.safeSubtract(
+    totalIncomingTransfers,
+    totalOutgoingTransfers,
+    label: 'Net transfers',
+  );
 }

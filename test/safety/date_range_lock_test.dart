@@ -111,6 +111,9 @@ void main() {
             walletId: wallet.id,
             transactionDate: date,
           ),
+          // This test seeds an opening-zero wallet with dated expenses; it
+          // exercises range boundaries rather than overdraft validation.
+          allowOverdraft: true,
         );
       }
 

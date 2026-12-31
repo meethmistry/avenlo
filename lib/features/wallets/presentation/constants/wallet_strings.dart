@@ -167,6 +167,10 @@ abstract class WalletStrings {
   static const openingBalanceNegative =
       'Opening balance cannot be negative for this wallet type';
 
+  static String openingBalanceTooLow(String minimum) =>
+      'Opening balance is too low. Minimum permitted opening balance is '
+      '$minimum.';
+
   static const walletNameHint = 'e.g. Main Bank Account';
 
   static const walletDescriptionHint = 'Notes about this wallet';

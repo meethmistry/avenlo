@@ -425,15 +425,23 @@ class _WalletFormPageState extends State<WalletFormPage> {
       return;
     }
 
-    final message =
-        walletStateError(cubit.state) ?? WalletStrings.couldNotSaveWallet;
+    final state = cubit.state;
+    final message = walletStateError(state) ?? WalletStrings.couldNotSaveWallet;
+    final cause = state is WalletError ? state.cause : null;
     final isDuplicate = message.toLowerCase().contains(
       WalletStrings.duplicateNameFragment,
     );
+    final openingBalanceMessage = cause is WalletOpeningBalanceException
+        ? WalletStrings.openingBalanceTooLow(
+            formatMinorUnits(cause.minimumOpeningBalance, _currency),
+          )
+        : null;
     setState(() {
       _saving = false;
       if (isDuplicate) {
         _nameError = message;
+      } else if (openingBalanceMessage != null) {
+        _openingError = openingBalanceMessage;
       } else {
         _generalError = message;
       }

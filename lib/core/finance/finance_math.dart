@@ -1,3 +1,14 @@
+/// Thrown when a derived monetary value cannot be represented safely as a
+/// 64-bit SQLite integer.
+class FinancialOverflowException implements Exception {
+  const FinancialOverflowException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Integer-safe financial calculations shared by repositories and cubits.
 ///
 /// Monetary values are always stored as integer minor units. Percentages are
@@ -5,8 +16,32 @@
 class FinanceMath {
   const FinanceMath._();
 
+  static const int maxSqliteInteger = 9223372036854775807;
+  static const int minSqliteInteger = -9223372036854775808;
+
+  /// Converts [value] to a native integer, rejecting values outside SQLite's
+  /// signed 64-bit range instead of allowing wraparound.
+  static int safeInt(BigInt value, {String label = 'Financial amount'}) {
+    if (value > BigInt.from(maxSqliteInteger) ||
+        value < BigInt.from(minSqliteInteger)) {
+      throw FinancialOverflowException(
+        '$label is outside the supported range.',
+      );
+    }
+    return value.toInt();
+  }
+
+  static int safeAdd(int left, int right, {String label = 'Financial total'}) =>
+      safeInt(BigInt.from(left) + BigInt.from(right), label: label);
+
+  static int safeSubtract(
+    int left,
+    int right, {
+    String label = 'Financial amount',
+  }) => safeInt(BigInt.from(left) - BigInt.from(right), label: label);
+
   static int netSavings({required int income, required int expenses}) =>
-      income - expenses;
+      safeSubtract(income, expenses, label: 'Net savings');
 
   /// Asset wallet balance:
   /// opening + income - expenses + incoming transfers - outgoing transfers.
@@ -16,12 +51,14 @@ class FinanceMath {
     required int expenses,
     required int incomingTransfers,
     required int outgoingTransfers,
-  }) =>
-      openingBalance +
-      income -
-      expenses +
-      incomingTransfers -
-      outgoingTransfers;
+  }) => safeInt(
+    BigInt.from(openingBalance) +
+        BigInt.from(income) -
+        BigInt.from(expenses) +
+        BigInt.from(incomingTransfers) -
+        BigInt.from(outgoingTransfers),
+    label: 'Wallet balance',
+  );
 
   /// Credit card liability balance (outstanding amount) using the same
   /// accounting rules as `v_wallet_balances`.
@@ -31,12 +68,14 @@ class FinanceMath {
     required int expenses,
     required int incomingTransfers,
     required int outgoingTransfers,
-  }) =>
-      openingBalance +
-      expenses -
-      income +
-      outgoingTransfers -
-      incomingTransfers;
+  }) => safeInt(
+    BigInt.from(openingBalance) +
+        BigInt.from(expenses) -
+        BigInt.from(income) +
+        BigInt.from(outgoingTransfers) -
+        BigInt.from(incomingTransfers),
+    label: 'Wallet balance',
+  );
 
   static int walletBalance({
     required bool isLiability,
@@ -66,7 +105,8 @@ class FinanceMath {
   static int creditCardAvailable({
     required int creditLimit,
     required int outstandingBalance,
-  }) => creditLimit - outstandingBalance;
+  }) =>
+      safeSubtract(creditLimit, outstandingBalance, label: 'Available credit');
 
   /// Credit card utilization ratio: outstanding / credit limit.
   /// Returns 0 when the limit is zero or negative to avoid division errors.
@@ -128,7 +168,7 @@ class FinanceMath {
   static int budgetRemaining({
     required int budgetAmount,
     required int spentAmount,
-  }) => budgetAmount - spentAmount;
+  }) => safeSubtract(budgetAmount, spentAmount, label: 'Budget remaining');
 
   /// Returns basis points (10000 = 100%) using integer arithmetic.
   static int percentageBasisPoints({

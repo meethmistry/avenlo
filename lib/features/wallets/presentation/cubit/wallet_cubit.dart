@@ -167,7 +167,7 @@ class WalletCubit extends Cubit<WalletState> {
       await _load();
       return !isClosed && state is WalletLoaded;
     } catch (error) {
-      if (!isClosed) emit(WalletError(error.toString()));
+      if (!isClosed) emit(WalletError(error.toString(), cause: error));
       return false;
     }
   }

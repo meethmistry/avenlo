@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'package:avenlo/core/database/app_database.dart';
 import 'package:avenlo/core/database/validation/iso_currency_codes.dart';
+import 'package:avenlo/core/finance/wallet_ledger.dart';
 import 'package:avenlo/core/utils/id_generator.dart';
 
 import 'package:avenlo/shared/finance/wallet_activity.dart';
@@ -117,46 +118,105 @@ class WalletRepository {
 
   Future<Wallet> create(Wallet wallet) async {
     final prepared = _prepareWallet(wallet);
-    await _ensureUniqueName(prepared);
-    final db = await _database.database;
-    await db.insert('wallets', prepared.toMap());
+    await _database.transaction((txn) async {
+      await _ensureUniqueName(txn, prepared);
+      await _validateOpeningBalance(txn, prepared);
+      await txn.insert('wallets', prepared.toMap());
+    });
     return prepared;
   }
 
   Future<Wallet> update(Wallet wallet) async {
-    final existing = await getById(wallet.id);
-    if (existing == null) throw WalletNotFoundException(wallet.id);
-    if (existing.isDeleted) throw WalletNotFoundException(wallet.id);
-
-    final prepared = _prepareWallet(wallet);
-    final history = await getHistoryInfo(wallet.id);
-    if (history.hasAny) {
-      if (prepared.type.isLiability != existing.type.isLiability) {
-        throw const WalletValidationException(
-          'Cannot change a wallet between an asset and a credit card '
-          'while financial history exists.',
-        );
+    return _database.transaction((txn) async {
+      final existing = await _loadWallet(txn, wallet.id);
+      if (existing == null || existing.isDeleted) {
+        throw WalletNotFoundException(wallet.id);
       }
-      if (prepared.currencyCode != existing.currencyCode) {
-        throw const WalletValidationException(
-          'Cannot change wallet currency while financial history exists.',
-        );
-      }
-    }
-    await _ensureUniqueName(prepared);
 
-    final db = await _database.database;
-    final updated = Wallet.fromMap({
-      ...prepared.toMap(),
-      'updated_at': AppClock.nowMs(),
+      final prepared = _prepareWallet(wallet);
+      final history = await _getHistoryInfo(txn, wallet.id);
+      if (history.hasAny) {
+        if (prepared.type.isLiability != existing.type.isLiability) {
+          throw const WalletValidationException(
+            'Cannot change a wallet between an asset and a credit card '
+            'while financial history exists.',
+          );
+        }
+        if (prepared.currencyCode != existing.currencyCode) {
+          throw const WalletValidationException(
+            'Cannot change wallet currency while financial history exists.',
+          );
+        }
+      }
+      await _ensureUniqueName(txn, prepared);
+      final liabilityTermsChanged =
+          prepared.openingBalance != existing.openingBalance ||
+          prepared.type.isLiability != existing.type.isLiability ||
+          (prepared.type.isLiability &&
+              prepared.creditLimit != existing.creditLimit);
+      if (liabilityTermsChanged) {
+        await _validateOpeningBalance(txn, prepared);
+      }
+
+      final updated = Wallet.fromMap({
+        ...prepared.toMap(),
+        'updated_at': AppClock.nowMs(),
+      });
+      final affected = await txn.update(
+        'wallets',
+        updated.toMap(),
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [prepared.id],
+      );
+      if (affected == 0) throw WalletNotFoundException(wallet.id);
+      return updated;
     });
-    await db.update(
+  }
+
+  Future<Wallet?> _loadWallet(DatabaseExecutor db, String id) async {
+    final rows = await db.query(
       'wallets',
-      updated.toMap(),
       where: 'id = ?',
-      whereArgs: [prepared.id],
+      whereArgs: [id],
+      limit: 1,
     );
-    return updated;
+    return rows.isEmpty ? null : Wallet.fromMap(rows.first);
+  }
+
+  Future<void> _validateOpeningBalance(
+    DatabaseExecutor txn,
+    Wallet prepared,
+  ) async {
+    final totalsMap = await WalletLedgerEngine.loadTotals(txn, [prepared.id]);
+    final totals = totalsMap[prepared.id] ?? WalletFlowTotals.zero;
+    final isLiability = prepared.type.isLiability;
+    final resulting = WalletLedgerEngine.balanceFromTotals(
+      isLiability: isLiability,
+      openingBalance: prepared.openingBalance,
+      totals: totals,
+    );
+    if (isLiability) {
+      // Credit cards may carry a credit (negative outstanding) or an over-limit
+      // balance; only ensure the derived values fit in a SQLite integer.
+      WalletLedgerEngine.safeInt(resulting, label: 'Wallet balance');
+      WalletLedgerEngine.safeInt(
+        BigInt.from(prepared.creditLimit) - resulting,
+        label: 'Available credit',
+      );
+      return;
+    }
+    final safeResult = WalletLedgerEngine.safeInt(
+      resulting,
+      label: 'Wallet balance',
+    );
+    if (safeResult < 0) {
+      throw WalletOpeningBalanceException(
+        minimumOpeningBalance: WalletLedgerEngine.minimumAssetOpeningBalance(
+          totals,
+        ),
+        resultingBalance: safeResult,
+      );
+    }
   }
 
   Future<void> setActive(String id, {required bool isActive}) async {
@@ -188,24 +248,34 @@ class WalletRepository {
   }
 
   Future<void> softDelete(String id) async {
-    final db = await _database.database;
-    final now = AppClock.nowMs();
-    await db.update(
-      'wallets',
-      {'deleted_at': now, 'is_active': 0, 'updated_at': now},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await _database.transaction((txn) async {
+      final existing = await _loadWallet(txn, id);
+      if (existing == null) throw WalletNotFoundException(id);
+      if (existing.isDeleted) return;
+      final now = AppClock.nowMs();
+      final affected = await txn.update(
+        'wallets',
+        {'deleted_at': now, 'is_active': 0, 'updated_at': now},
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [id],
+      );
+      if (affected == 0) throw WalletNotFoundException(id);
+    });
   }
 
   Future<void> restore(String id) async {
-    final db = await _database.database;
-    await db.update(
-      'wallets',
-      {'deleted_at': null, 'is_active': 1, 'updated_at': AppClock.nowMs()},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await _database.transaction((txn) async {
+      final existing = await _loadWallet(txn, id);
+      if (existing == null) throw WalletNotFoundException(id);
+      final now = AppClock.nowMs();
+      final affected = await txn.update(
+        'wallets',
+        {'deleted_at': null, 'is_active': 1, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (affected == 0) throw WalletNotFoundException(id);
+    });
   }
 
   /// Hard delete is intentionally restricted by foreign keys when history exists.
@@ -283,78 +353,172 @@ class WalletRepository {
 
   Future<List<WalletBalance>> getBalances({
     bool includeInactive = false,
+    int? fromDate,
+    int? toDate,
+    int? asOf,
+  }) async {
+    final db = await _database.database;
+    final conditions = <String>['deleted_at IS NULL'];
+    if (!includeInactive) conditions.add('is_active = 1');
+    final rows = await db.query(
+      'wallets',
+      where: conditions.join(' AND '),
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    final wallets = rows.map(Wallet.fromMap).toList(growable: false);
+    // A balance is a point-in-time figure: all records up to the upper bound
+    // contribute, regardless of any lower bound supplied for period views.
+    final totals = await WalletLedgerEngine.loadTotals(
+      db,
+      wallets.map((wallet) => wallet.id),
+      toDate: asOf ?? toDate,
+    );
+    return [
+      for (final wallet in wallets)
+        _balanceFor(wallet, totals[wallet.id] ?? WalletFlowTotals.zero),
+    ];
+  }
+
+  Future<WalletBalance?> getBalance(
+    String walletId, {
+    int? fromDate,
+    int? toDate,
+    int? asOf,
   }) async {
     final db = await _database.database;
     final rows = await db.query(
-      'v_wallet_balances',
-      where: includeInactive ? null : 'is_active = 1',
-      orderBy: 'name COLLATE NOCASE ASC',
-    );
-    return rows.map(WalletBalance.fromMap).toList(growable: false);
-  }
-
-  Future<WalletBalance?> getBalance(String walletId) async {
-    final db = await _database.database;
-    final rows = await db.query(
-      'v_wallet_balances',
-      where: 'wallet_id = ?',
+      'wallets',
+      where: 'id = ? AND deleted_at IS NULL',
       whereArgs: [walletId],
       limit: 1,
     );
-    return rows.isEmpty ? null : WalletBalance.fromMap(rows.first);
+    if (rows.isEmpty) return null;
+    final wallet = Wallet.fromMap(rows.first);
+    final totals = await WalletLedgerEngine.loadTotals(db, [
+      walletId,
+    ], toDate: asOf ?? toDate);
+    return _balanceFor(wallet, totals[walletId] ?? WalletFlowTotals.zero);
   }
 
-  Future<WalletSummary> getSummary() async {
-    final balances = await getBalances(includeInactive: true);
-    return WalletSummary.fromBalances(balances);
-  }
-
-  Future<WalletFinancialSummary> getFinancialSummary(String walletId) async {
+  /// Chronological movements for [walletId] with running balances.
+  Future<List<WalletLedgerEntry>> getLedger(
+    String walletId, {
+    int? fromDate,
+    int? toDate,
+    int? asOf,
+  }) async {
     final wallet = await getById(walletId);
     if (wallet == null || wallet.isDeleted) {
       throw WalletNotFoundException(walletId);
     }
-    final balance = await getBalance(walletId);
-    if (balance == null) throw WalletNotFoundException(walletId);
-
     final db = await _database.database;
-    final txRows = await db.rawQuery(
-      '''
-      SELECT
-        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0)
-          AS total_income,
-        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0)
-          AS total_expense
-      FROM transactions
-      WHERE wallet_id = ? AND deleted_at IS NULL
-    ''',
+    return WalletLedgerEngine.buildLedger(
+      db,
+      walletId: walletId,
+      isLiability: wallet.type.isLiability,
+      openingBalance: wallet.openingBalance,
+      fromDate: fromDate,
+      toDate: toDate,
+      asOf: asOf,
+    );
+  }
+
+  WalletBalance _balanceFor(Wallet wallet, WalletFlowTotals totals) {
+    final isLiability = wallet.type.isLiability;
+    final balance = WalletLedgerEngine.safeBalance(
+      isLiability: isLiability,
+      openingBalance: wallet.openingBalance,
+      totals: totals,
+    );
+    if (isLiability) {
+      // Validate derived available credit eagerly so reads never expose a
+      // wrapped/out-of-range integer to the UI.
+      WalletLedgerEngine.safeInt(
+        BigInt.from(wallet.creditLimit) - BigInt.from(balance),
+        label: 'Available credit',
+      );
+    }
+    return WalletBalance(
+      walletId: wallet.id,
+      name: wallet.name,
+      type: wallet.type,
+      currencyCode: wallet.currencyCode,
+      includeInTotal: wallet.includeInTotal,
+      isActive: wallet.isActive,
+      isLiability: isLiability,
+      creditLimit: wallet.creditLimit,
+      assetBalance: isLiability ? null : balance,
+      liabilityBalance: isLiability ? balance : null,
+    );
+  }
+
+  Future<WalletSummary> getSummary({
+    int? fromDate,
+    int? toDate,
+    int? asOf,
+  }) async {
+    final balances = await getBalances(
+      includeInactive: true,
+      fromDate: fromDate,
+      toDate: toDate,
+      asOf: asOf,
+    );
+    return WalletSummary.fromBalances(balances);
+  }
+
+  Future<WalletFinancialSummary> getFinancialSummary(
+    String walletId, {
+    int? fromDate,
+    int? toDate,
+    int? asOf,
+  }) async {
+    final wallet = await getById(walletId);
+    if (wallet == null || wallet.isDeleted) {
+      throw WalletNotFoundException(walletId);
+    }
+    final db = await _database.database;
+    final periodTotals = await WalletLedgerEngine.loadTotals(
+      db,
       [walletId],
+      fromDate: fromDate,
+      toDate: toDate,
+      asOf: asOf,
     );
-    final transferRows = await db.rawQuery(
-      '''
-      SELECT
-        COALESCE(SUM(CASE WHEN to_wallet_id = ? THEN amount ELSE 0 END), 0)
-          AS total_incoming,
-        COALESCE(SUM(CASE WHEN from_wallet_id = ? THEN amount ELSE 0 END), 0)
-          AS total_outgoing
-      FROM transfers
-      WHERE (from_wallet_id = ? OR to_wallet_id = ?)
-        AND deleted_at IS NULL
-    ''',
-      [walletId, walletId, walletId, walletId],
+    final totals = periodTotals[walletId] ?? WalletFlowTotals.zero;
+    final hasPeriodLowerBound = fromDate != null;
+    final cutoffTotals = hasPeriodLowerBound
+        ? (await WalletLedgerEngine.loadTotals(
+                db,
+                [walletId],
+                toDate: toDate,
+                asOf: asOf,
+              ))[walletId] ??
+              WalletFlowTotals.zero
+        : totals;
+    final isLiability = wallet.type.isLiability;
+    final currentBalance = WalletLedgerEngine.safeBalance(
+      isLiability: isLiability,
+      openingBalance: wallet.openingBalance,
+      totals: cutoffTotals,
     );
+    final availableCredit = isLiability
+        ? WalletLedgerEngine.safeInt(
+            BigInt.from(wallet.creditLimit) - BigInt.from(currentBalance),
+            label: 'Available credit',
+          )
+        : 0;
 
     return WalletFinancialSummary(
       walletId: walletId,
       openingBalance: wallet.openingBalance,
-      totalIncome: txRows.first['total_income'] as int? ?? 0,
-      totalExpenses: txRows.first['total_expense'] as int? ?? 0,
-      totalIncomingTransfers: transferRows.first['total_incoming'] as int? ?? 0,
-      totalOutgoingTransfers: transferRows.first['total_outgoing'] as int? ?? 0,
-      currentBalance: balance.balance,
-      isLiability: balance.isLiability,
-      creditLimit: balance.isLiability ? wallet.creditLimit : 0,
-      availableCredit: balance.isLiability ? balance.availableCredit : 0,
+      totalIncome: totals.income,
+      totalExpenses: totals.expenses,
+      totalIncomingTransfers: totals.incomingTransfers,
+      totalOutgoingTransfers: totals.outgoingTransfers,
+      currentBalance: currentBalance,
+      isLiability: isLiability,
+      creditLimit: isLiability ? wallet.creditLimit : 0,
+      availableCredit: availableCredit,
     );
   }
 
@@ -557,9 +721,17 @@ class WalletRepository {
         'Opening balance cannot be negative for this wallet type.',
       );
     }
+    WalletLedgerEngine.safeInt(
+      BigInt.from(wallet.openingBalance),
+      label: 'Opening balance',
+    );
     if (wallet.creditLimit < 0) {
       throw const WalletValidationException('Credit limit cannot be negative.');
     }
+    WalletLedgerEngine.safeInt(
+      BigInt.from(wallet.creditLimit),
+      label: 'Credit limit',
+    );
     final rawDescription = wallet.description?.trim();
     final description = (rawDescription == null || rawDescription.isEmpty)
         ? null
@@ -572,8 +744,7 @@ class WalletRepository {
     );
   }
 
-  Future<void> _ensureUniqueName(Wallet wallet) async {
-    final db = await _database.database;
+  Future<void> _ensureUniqueName(DatabaseExecutor db, Wallet wallet) async {
     final rows = await db.query(
       'wallets',
       columns: ['id'],

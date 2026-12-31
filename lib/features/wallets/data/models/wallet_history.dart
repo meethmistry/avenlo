@@ -68,6 +68,26 @@ class WalletValidationException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when editing a wallet's opening balance would leave an asset wallet
+/// with a negative derived balance.
+class WalletOpeningBalanceException extends WalletValidationException {
+  WalletOpeningBalanceException({
+    required this.minimumOpeningBalance,
+    required this.resultingBalance,
+  }) : super(
+         'Opening balance is too low. Minimum permitted opening balance is '
+         '$minimumOpeningBalance minor units (resulting balance '
+         '$resultingBalance minor units).',
+       );
+
+  /// Smallest non-negative opening balance that keeps the derived balance at
+  /// or above zero with all currently stored records.
+  final int minimumOpeningBalance;
+
+  /// Derived asset balance that the rejected opening balance would produce.
+  final int resultingBalance;
+}
+
 class WalletNotFoundException implements Exception {
   const WalletNotFoundException(this.walletId);
 

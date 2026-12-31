@@ -85,17 +85,21 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
         emit(const WalletDetailsNotFound());
         return;
       }
-      final balance = await _repository.getBalance(id);
+      final balance = await _repository.getBalance(id, asOf: toDate);
       if (isClosed || sequence != _loadSequence) return;
       if (balance == null) {
         emit(const WalletDetailsNotFound());
         return;
       }
-      final financialSummary = await _repository.getFinancialSummary(id);
+      final financialSummary = await _repository.getFinancialSummary(
+        id,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
       if (isClosed || sequence != _loadSequence) return;
       final activities = await _repository.getWalletActivities(
         id,
-        filter: WalletActivityFilter.all,
+        filter: filter,
         fromDate: fromDate,
         toDate: toDate,
       );

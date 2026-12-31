@@ -57,7 +57,10 @@ final class WalletLoaded extends WalletState {
 }
 
 final class WalletError extends WalletState {
-  const WalletError(this.message);
+  const WalletError(this.message, {this.cause});
 
   final String message;
+
+  /// Original typed error when one is available (for field-level surfacing).
+  final Object? cause;
 }
