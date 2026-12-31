@@ -23,12 +23,135 @@ void main() {
     return dir;
   }
 
+  test('fresh install creates v1 schema with credit limit, balance view, '
+      'category description and seeded defaults', () async {
+    final dir = await createTempDir();
+    final dbPath = p.join(dir.path, 'fresh.db');
+    final appDatabase = AppDatabase.forTesting(
+      factory: databaseFactoryFfi,
+      path: dbPath,
+    );
+    addTearDown(appDatabase.close);
+    final db = await appDatabase.database;
+
+    final version = await db.rawQuery('PRAGMA user_version');
+    expect(version.first.values.first, databaseSchemaVersion);
+    expect(databaseSchemaVersion, 1);
+
+    final walletColumns = await db.rawQuery('PRAGMA table_info(wallets)');
+    expect(
+      walletColumns.map((row) => row['name'] as String),
+      contains('credit_limit'),
+    );
+    final categoryColumns = await db.rawQuery('PRAGMA table_info(categories)');
+    expect(
+      categoryColumns.map((row) => row['name'] as String),
+      contains('description'),
+    );
+
+    await db.insert('wallets', {
+      'id': walletId,
+      'name': 'Credit Card',
+      'type': 'credit_card',
+      'opening_balance': -10000,
+      'credit_limit': 50000,
+      'currency_code': 'INR',
+      'created_at': now,
+      'updated_at': now,
+    });
+    final rows = await db.query(
+      'v_wallet_balances',
+      where: 'wallet_id = ?',
+      whereArgs: [walletId],
+    );
+    expect(rows.single['credit_limit'], 50000);
+    expect(rows.single['liability_balance'], -10000);
+    expect(rows.single['available_credit'], 60000);
+
+    await expectLater(
+      db.update(
+        'wallets',
+        {'credit_limit': -1},
+        where: 'id = ?',
+        whereArgs: [walletId],
+      ),
+      throwsA(isA<DatabaseException>()),
+    );
+
+    final categories = await db.query('categories');
+    expect(categories.length, DefaultCategories.all.length);
+    expect(DefaultCategories.all, hasLength(24));
+    expect(
+      categories.where((row) => (row['is_default'] as int) == 1).length,
+      DefaultCategories.all.length,
+    );
+    expect(
+      categories.where((row) => row['description'] == null).length,
+      DefaultCategories.all.length,
+    );
+  });
+
   test(
-    'fresh install creates v1 schema with credit limit, balance view, '
-    'category description and seeded defaults',
+    'opening a legacy v1 database removes payment_method and keeps rows',
     () async {
       final dir = await createTempDir();
-      final dbPath = p.join(dir.path, 'fresh.db');
+      final dbPath = p.join(dir.path, 'legacy.db');
+      final currentTransactionsTable = schemaStatementsV1.firstWhere(
+        (statement) => statement.contains('CREATE TABLE transactions ('),
+      );
+      final legacyTransactionsTable = currentTransactionsTable.replaceFirst(
+        '    transaction_date INTEGER NOT NULL,',
+        '''
+    payment_method TEXT NOT NULL CHECK (payment_method IN (
+      'cash', 'upi', 'bank_transfer', 'debit_card',
+      'credit_card', 'net_banking', 'other'
+    )),
+    transaction_date INTEGER NOT NULL,''',
+      );
+      const legacyTransactionId = '22222222-2222-4222-8222-222222222222';
+
+      final legacyDb = await databaseFactoryFfi.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            for (final statement in schemaStatementsV1) {
+              await db.execute(
+                statement == currentTransactionsTable
+                    ? legacyTransactionsTable
+                    : statement,
+              );
+            }
+            await DefaultCategories.seed(db);
+          },
+        ),
+      );
+      await legacyDb.insert('wallets', {
+        'id': walletId,
+        'name': 'Cash',
+        'type': 'cash',
+        'opening_balance': 0,
+        'credit_limit': 0,
+        'currency_code': 'INR',
+        'created_at': now,
+        'updated_at': now,
+      });
+      await legacyDb.insert('transactions', {
+        'id': legacyTransactionId,
+        'type': 'expense',
+        'title': 'Legacy expense',
+        'amount': 100,
+        'currency_code': 'INR',
+        'category_id': DefaultCategories.groceriesId,
+        'wallet_id': walletId,
+        'payment_method': 'cash',
+        'transaction_date': now,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await legacyDb.close();
+
       final appDatabase = AppDatabase.forTesting(
         factory: databaseFactoryFfi,
         path: dbPath,
@@ -36,63 +159,40 @@ void main() {
       addTearDown(appDatabase.close);
       final db = await appDatabase.database;
 
-      final version = await db.rawQuery('PRAGMA user_version');
-      expect(version.first.values.first, databaseSchemaVersion);
-      expect(databaseSchemaVersion, 1);
-
-      final walletColumns = await db.rawQuery('PRAGMA table_info(wallets)');
+      final columns = await db.rawQuery('PRAGMA table_info(transactions)');
       expect(
-        walletColumns.map((row) => row['name'] as String),
-        contains('credit_limit'),
+        columns.map((row) => row['name'] as String),
+        isNot(contains('payment_method')),
       );
-      final categoryColumns = await db.rawQuery(
-        'PRAGMA table_info(categories)',
+      final preserved = await db.query(
+        'transactions',
+        where: 'id = ?',
+        whereArgs: [legacyTransactionId],
       );
-      expect(
-        categoryColumns.map((row) => row['name'] as String),
-        contains('description'),
-      );
+      expect(preserved.single['title'], 'Legacy expense');
 
-      await db.insert('wallets', {
-        'id': walletId,
-        'name': 'Credit Card',
-        'type': 'credit_card',
-        'opening_balance': -10000,
-        'credit_limit': 50000,
+      await db.insert('transactions', {
+        'id': '33333333-3333-4333-8333-333333333333',
+        'type': 'expense',
+        'title': 'New expense',
+        'amount': 200,
         'currency_code': 'INR',
+        'category_id': DefaultCategories.groceriesId,
+        'wallet_id': walletId,
+        'transaction_date': now + 1,
         'created_at': now,
         'updated_at': now,
       });
-      final rows = await db.query(
-        'v_wallet_balances',
-        where: 'wallet_id = ?',
-        whereArgs: [walletId],
+      final inserted = await db.query(
+        'transactions',
+        where: 'title = ?',
+        whereArgs: ['New expense'],
       );
-      expect(rows.single['credit_limit'], 50000);
-      expect(rows.single['liability_balance'], -10000);
-      expect(rows.single['available_credit'], 60000);
-
-      await expectLater(
-        db.update(
-          'wallets',
-          {'credit_limit': -1},
-          where: 'id = ?',
-          whereArgs: [walletId],
-        ),
-        throwsA(isA<DatabaseException>()),
-      );
-
-      final categories = await db.query('categories');
-      expect(categories.length, DefaultCategories.all.length);
-      expect(DefaultCategories.all, hasLength(24));
-      expect(
-        categories.where((row) => (row['is_default'] as int) == 1).length,
-        DefaultCategories.all.length,
-      );
-      expect(
-        categories.where((row) => row['description'] == null).length,
-        DefaultCategories.all.length,
-      );
+      expect(inserted, hasLength(1));
+      final version = await db.rawQuery('PRAGMA user_version');
+      expect(version.first.values.first, databaseSchemaVersion);
+      final foreignKeys = await db.rawQuery('PRAGMA foreign_keys');
+      expect(foreignKeys.first.values.first, 1);
     },
   );
 

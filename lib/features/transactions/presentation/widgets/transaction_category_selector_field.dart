@@ -17,11 +17,19 @@ class TransactionCategorySelectorField extends StatelessWidget {
     required this.category,
     required this.error,
     required this.onTap,
+    this.fieldKey = const ValueKey('transaction-category-selector'),
+    this.label = CategoryStrings.category,
+    this.placeholder = CategoryStrings.selectCategory,
+    this.enabled = true,
   });
 
   final Category? category;
   final String? error;
   final VoidCallback onTap;
+  final Key fieldKey;
+  final String label;
+  final String placeholder;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +39,11 @@ class TransactionCategorySelectorField extends StatelessWidget {
         ? null
         : categoryColorFor(category, isDark: c.isDark);
     return AppSelectField(
-      key: const ValueKey('transaction-category-selector'),
-      label: CategoryStrings.category,
+      key: fieldKey,
+      label: label,
       errorText: error,
-      onTap: onTap,
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
       trailing: Icon(
         Icons.expand_more_rounded,
         color: c.textSecondary,
@@ -51,7 +60,7 @@ class TransactionCategorySelectorField extends StatelessWidget {
                 AppGap.hS,
                 Expanded(
                   child: Text(
-                    CategoryStrings.selectCategory,
+                    placeholder,
                     style: context.text.bodyMedium?.copyWith(
                       color: c.textDisabled,
                     ),

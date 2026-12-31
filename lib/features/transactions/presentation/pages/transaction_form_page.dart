@@ -8,6 +8,7 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
+import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
@@ -74,7 +75,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   TransactionRecord? _existing;
   TransactionType _type = TransactionType.expense;
   String? _walletId;
-  String? _categoryId;
+  String? _parentCategoryId;
+  String? _subcategoryId;
   DateTime _date = DateTime.now();
 
   bool _loading = false;
@@ -136,7 +138,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     }
 
     if (!mounted) return;
-    await context.read<CategoryCubit>().load(
+    final categoryCubit = context.read<CategoryCubit>();
+    await categoryCubit.load(
       type: _type == TransactionType.income
           ? CategoryType.income
           : CategoryType.expense,
@@ -144,17 +147,20 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     );
     if (!mounted) return;
 
-    final state = walletCubit.state;
     var changed = false;
-    if (_walletId == null && state is WalletLoaded) {
-      final activeIds = state.activeWallets.map((w) => w.id).toSet();
-      final remembered = walletCubit.lastSelectedWalletId;
-      if (remembered != null && activeIds.contains(remembered)) {
-        _walletId = remembered;
-      } else if (activeIds.isNotEmpty) {
-        _walletId = state.activeWallets.first.id;
+    final categoryState = categoryCubit.state;
+    if (categoryState is CategoryLoaded && _existing != null) {
+      final storedCategory = categoryState.categoryById(_existing!.categoryId);
+      if (storedCategory != null) {
+        if (storedCategory.parentId != null) {
+          _parentCategoryId = storedCategory.parentId;
+          _subcategoryId = storedCategory.id;
+        } else {
+          _parentCategoryId = storedCategory.id;
+          _subcategoryId = null;
+        }
+        changed = true;
       }
-      changed = true;
     }
     if (changed && mounted) setState(() {});
   }
@@ -163,7 +169,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     _existing = record;
     _type = record.type;
     _walletId = record.walletId;
-    _categoryId = record.categoryId;
+    _parentCategoryId = record.categoryId;
+    _subcategoryId = null;
     _date = DateTime.fromMillisecondsSinceEpoch(record.transactionDate);
     _titleController.text = record.title;
     _amountController.text = minorUnitsToInput(
@@ -240,26 +247,27 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     });
   }
 
-  Category? _selectedCategory(CategoryState state) {
-    if (state is! CategoryLoaded) return null;
-    final id = _categoryId;
-    if (id == null) return null;
+  Category? _categoryFromState(CategoryState state, String? id) {
+    if (state is! CategoryLoaded || id == null) return null;
     return state.categoryById(id);
   }
 
+  CategoryType get _categoryType => _type == TransactionType.income
+      ? CategoryType.income
+      : CategoryType.expense;
+
   Future<void> _pickCategory() async {
-    final categoryType = _type == TransactionType.income
-        ? CategoryType.income
-        : CategoryType.expense;
     final id = await pickCategory(
       context,
       title: CategoryStrings.selectCategory,
-      type: categoryType,
-      selectedCategoryId: _categoryId,
+      type: _categoryType,
+      selectedCategoryId: _parentCategoryId,
+      mainOnly: true,
     );
     if (id == null || !mounted) return;
     setState(() {
-      _categoryId = id;
+      if (_parentCategoryId != id) _subcategoryId = null;
+      _parentCategoryId = id;
       _categoryError = null;
     });
   }
@@ -268,7 +276,8 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     if (_isTypeLocked || type == _type) return;
     setState(() {
       _type = type;
-      _categoryId = null;
+      _parentCategoryId = null;
+      _subcategoryId = null;
       _categoryError = null;
     });
     context.read<CategoryCubit>().load(
@@ -314,7 +323,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       walletError = FinanceStrings.walletRequired;
       errors.add(FinanceStrings.walletRequired);
     }
-    if (_categoryId == null) {
+    if (_parentCategoryId == null) {
       categoryError = CategoryStrings.categoryRequired;
       errors.add(CategoryStrings.categoryRequired);
     }
@@ -345,7 +354,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       title: title,
       amount: amount!,
       currencyCode: wallet!.currencyCode,
-      categoryId: _categoryId!,
+      categoryId: _subcategoryId ?? _parentCategoryId!,
       walletId: wallet.id,
       transactionDate: _date.millisecondsSinceEpoch,
       description: description.isEmpty ? null : description,
@@ -494,52 +503,84 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                         balance: balance,
                       ),
                     ],
-                    if (!_isWalletLocked) ...[
-                      if (walletState is WalletLoaded &&
-                          activeWallets.isEmpty) ...[
-                        AppGap.vS,
-                        AppCard(
-                          color: c.warningBg,
-                          padding: AppInsets.allS,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                FinanceStrings.noActiveWallets,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: c.textPrimary,
-                                ),
+                    if (!_isWalletLocked &&
+                        walletState is WalletLoaded &&
+                        activeWallets.isEmpty) ...[
+                      AppGap.vS,
+                      AppCard(
+                        color: c.warningBg,
+                        padding: AppInsets.allS,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              FinanceStrings.noActiveWallets,
+                              style: context.text.bodySmall?.copyWith(
+                                color: c.textPrimary,
                               ),
-                              AppButton.text(
-                                onPressed: _quickAddWallet,
-                                icon: Icons.add_rounded,
-                                label: FinanceStrings.addNewWallet,
-                                size: AppButtonSize.small,
-                                fullWidth: false,
-                              ),
-                            ],
-                          ),
+                            ),
+                            AppButton.text(
+                              onPressed: _quickAddWallet,
+                              icon: Icons.add_rounded,
+                              label: FinanceStrings.addNewWallet,
+                              size: AppButtonSize.small,
+                              fullWidth: false,
+                            ),
+                          ],
                         ),
-                      ] else if (walletState is WalletLoaded) ...[
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: AppButton.text(
-                            onPressed: _quickAddWallet,
-                            icon: Icons.add_rounded,
-                            label: FinanceStrings.addNewWallet,
-                            size: AppButtonSize.small,
-                            fullWidth: false,
-                          ),
-                        ),
-                      ],
+                      ),
                     ],
-                    AppGap.vS,
+                    AppGap.vM,
                     BlocBuilder<CategoryCubit, CategoryState>(
                       builder: (context, state) {
-                        return TransactionCategorySelectorField(
-                          category: _selectedCategory(state),
-                          error: _categoryError,
-                          onTap: _pickCategory,
+                        final parentId = _parentCategoryId;
+                        final parent = _categoryFromState(state, parentId);
+                        final parentActive = parent?.isActive ?? false;
+                        final subcategories =
+                            state is CategoryLoaded && parentId != null
+                            ? state
+                                  .childrenOf(parentId)
+                                  .where(
+                                    (category) =>
+                                        category.id == _subcategoryId ||
+                                        (category.isActive && parentActive),
+                                  )
+                                  .toList(growable: false)
+                            : const <Category>[];
+                        final hasSubcategories = subcategories.isNotEmpty;
+                        final subcategoryHint = parentId == null
+                            ? CategoryStrings.selectCategoryFirst
+                            : hasSubcategories
+                            ? CategoryStrings.selectSubcategory
+                            : CategoryStrings.noSubcategoriesForCategory;
+                        return Column(
+                          children: [
+                            TransactionCategorySelectorField(
+                              category: parent,
+                              error: _categoryError,
+                              onTap: _pickCategory,
+                            ),
+                            AppGap.vM,
+                            AppDropdownField<String>(
+                              key: const ValueKey(
+                                'transaction-subcategory-selector',
+                              ),
+                              label: CategoryStrings.subcategory,
+                              value: _subcategoryId,
+                              hintText: subcategoryHint,
+                              items: {
+                                for (final category in subcategories)
+                                  category.id: category.name,
+                              },
+                              enabled: hasSubcategories,
+                              onChanged: hasSubcategories
+                                  ? (value) {
+                                      if (value == null) return;
+                                      setState(() => _subcategoryId = value);
+                                    }
+                                  : null,
+                            ),
+                          ],
                         );
                       },
                     ),

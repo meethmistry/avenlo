@@ -4,7 +4,16 @@ import 'package:avenlo/core/constants/app_strings.dart';
 abstract class CategoryStrings {
   static const selectCategory = 'Select category';
 
+  static const subcategory = 'Subcategory';
+
+  static const selectSubcategory = 'Select subcategory';
+
+  static const selectCategoryFirst = 'Select category first';
+
   static const noCategoriesForType = 'No categories available for this type.';
+
+  static const noSubcategoriesForCategory =
+      'No subcategories available for this category.';
 
   static const categoryRequired = 'Please select a category';
 
@@ -116,8 +125,7 @@ abstract class CategoryStrings {
 
   static const deleteCategoryBody = 'This can’t be undone.';
 
-  static String deactivateCategoryTitle(String name) =>
-      'Deactivate “$name”?';
+  static String deactivateCategoryTitle(String name) => 'Deactivate “$name”?';
 
   static const deactivateCategoryBody =
       'It won’t show for new transactions. Old records stay the same.';
@@ -146,8 +154,7 @@ abstract class CategoryStrings {
 
   static const nameTooLong = 'Category name cannot exceed 40 characters.';
 
-  static const descriptionTooLong =
-      'Description cannot exceed 200 characters.';
+  static const descriptionTooLong = 'Description cannot exceed 200 characters.';
 
   static const couldNotSaveCategory = 'Could not save category.';
 
@@ -159,16 +166,15 @@ abstract class CategoryStrings {
   static const duplicateName =
       'A category with this name already exists at this level.';
 
-  static const parentNotFound = 'The selected parent category no longer exists.';
+  static const parentNotFound =
+      'The selected parent category no longer exists.';
 
-  static const selfParent =
-      'A category cannot be its own parent.';
+  static const selfParent = 'A category cannot be its own parent.';
 
   static const parentMustBeMain =
       'A subcategory must belong to a main category.';
 
-  static const maxTwoLevels =
-      'Categories can only have two levels.';
+  static const maxTwoLevels = 'Categories can only have two levels.';
 
   static const categoryWithChildrenCannotMove =
       'A category with subcategories cannot be moved under another category.';

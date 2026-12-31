@@ -36,6 +36,16 @@ abstract class FinanceStrings {
 
   static const dateRange = 'Date range';
 
+  static const customRange = 'Custom range';
+
+  static const allTime = 'All time';
+
+  static const allTransactions = 'All transactions';
+
+  static const previousMonth = 'Previous month';
+
+  static const nextMonth = 'Next month';
+
   static const transfers = 'Transfers';
 
   static const wallet = 'Wallet';

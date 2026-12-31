@@ -17,6 +17,7 @@ import '../cubit/wallet_details_state.dart';
 import '../cubit/wallet_state.dart';
 import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
 import 'package:avenlo/shared/finance/wallet_activity_list.dart';
+import 'package:avenlo/shared/finance/wallet_activity_period.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 
@@ -42,42 +43,61 @@ class WalletTransactionsPage extends StatelessWidget {
   }
 }
 
-class _WalletTransactionsView extends StatelessWidget {
+class _WalletTransactionsView extends StatefulWidget {
   const _WalletTransactionsView({required this.walletId});
 
   final String walletId;
 
-  Future<void> _pickDateRange(
-    BuildContext context,
-    WalletDetailsLoaded state,
-  ) async {
+  @override
+  State<_WalletTransactionsView> createState() =>
+      _WalletTransactionsViewState();
+}
+
+class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
+  ({int fromDate, int toDate})? _selectedPeriod =
+      WalletActivityPeriod.currentMonthBounds();
+
+  Future<void> _pickDateRange(({int fromDate, int toDate})? current) async {
     final now = DateTime.now();
-    final initialRange = state.fromDate != null && state.toDate != null
-        ? DateTimeRange(
-            start: DateTime.fromMillisecondsSinceEpoch(state.fromDate!),
-            end: DateTime.fromMillisecondsSinceEpoch(state.toDate!),
-          )
-        : null;
-    final range = await showAppDateRangePicker(
+    final initialRange = current == null
+        ? null
+        : DateTimeRange(
+            start: DateTime.fromMillisecondsSinceEpoch(current.fromDate),
+            end: DateTime.fromMillisecondsSinceEpoch(current.toDate),
+          );
+    final selection = await showAppDateRangePicker(
       context,
       firstDate: AppDateBounds.earliest,
       lastDate: AppDateBounds.rollingLatest(now: now),
       initialDateRange: initialRange,
+      now: now,
     );
-    if (range == null || !context.mounted) return;
-    final from = AppDateBounds.startOfDayMillis(range.start);
-    final to = AppDateBounds.endOfDayMillis(range.end);
-    await context.read<WalletDetailsCubit>().setDateRange(
-      fromDate: from,
-      toDate: to,
-    );
+    if (selection == null || !mounted) return;
+    setState(() {
+      final range = selection.range;
+      _selectedPeriod = range == null
+          ? null
+          : (
+              fromDate: AppDateBounds.startOfDayMillis(range.start),
+              toDate: AppDateBounds.endOfDayMillis(range.end),
+            );
+    });
   }
 
-  Future<void> _openActivity(
-    BuildContext context,
-    WalletActivity activity,
-    Color accent,
-  ) async {
+  void _shiftMonth(({int fromDate, int toDate})? current, int delta) {
+    final anchor = current == null
+        ? DateTime.now()
+        : WalletActivityPeriod.anchorFor(
+            fromDate: current.fromDate,
+            toDate: current.toDate,
+          );
+    final month = WalletActivityPeriod.monthBounds(
+      WalletActivityPeriod.shiftMonth(anchor, delta),
+    );
+    setState(() => _selectedPeriod = month);
+  }
+
+  Future<void> _openActivity(WalletActivity activity, Color accent) async {
     final detailsCubit = context.read<WalletDetailsCubit>();
     final walletCubit = context.read<WalletCubit>();
     await openActivityDetailsDialog(
@@ -85,7 +105,7 @@ class _WalletTransactionsView extends StatelessWidget {
       activity: activity,
       accent: accent,
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
     await detailsCubit.refresh();
     if (walletCubit.state is WalletLoaded) {
       await walletCubit.refresh();
@@ -135,6 +155,16 @@ class _WalletTransactionsView extends StatelessWidget {
             );
           }
           final loaded = state as WalletDetailsLoaded;
+          final period = _selectedPeriod;
+          final activities = period == null
+              ? loaded.visibleActivities
+              : loaded.visibleActivities
+                    .where(
+                      (activity) =>
+                          activity.date >= period.fromDate &&
+                          activity.date <= period.toDate,
+                    )
+                    .toList();
           return RefreshIndicator(
             onRefresh: () => context.read<WalletDetailsCubit>().refresh(),
             child: ListView(
@@ -144,19 +174,18 @@ class _WalletTransactionsView extends StatelessWidget {
               children: [
                 WalletActivityFiltersBar(
                   filter: loaded.filter,
-                  fromDate: loaded.fromDate,
-                  toDate: loaded.toDate,
+                  fromDate: period?.fromDate,
+                  toDate: period?.toDate,
                   onFilterChanged: (filter) =>
                       context.read<WalletDetailsCubit>().setFilter(filter),
-                  onPickDateRange: () => _pickDateRange(context, loaded),
-                  onClearDateRange: () =>
-                      context.read<WalletDetailsCubit>().clearDateRange(),
+                  onPreviousMonth: () => _shiftMonth(period, -1),
+                  onNextMonth: () => _shiftMonth(period, 1),
+                  onPickDateRange: () => _pickDateRange(period),
                 ),
                 AppGap.vM,
                 WalletActivityList(
-                  activities: loaded.visibleActivities,
+                  activities: activities,
                   onTap: (activity) => _openActivity(
-                    context,
                     activity,
                     walletColorFor(loaded.wallet, isDark: c.isDark),
                   ),

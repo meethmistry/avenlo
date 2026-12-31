@@ -110,4 +110,35 @@ abstract class AppStrings {
   static const time = 'Time';
 
   static const notes = 'Notes';
+
+  static const today = 'Today';
+
+  static const thisWeek = 'This week';
+
+  static const thisMonth = 'This month';
+
+  static const lastMonth = 'Last month';
+
+  static const allTime = 'All time';
+
+  static const everyRecord = 'Every record';
+
+  static const pickDates = 'Pick dates';
+
+  static const custom = 'Custom';
+
+  static const customRange = 'Custom range';
+
+  static const reset = 'Reset';
+
+  static const startDate = 'Start date';
+
+  static const endDate = 'End date';
+
+  static const previousMonth = 'Previous month';
+
+  static const nextMonth = 'Next month';
+
+  static String applyDayCount(int days) =>
+      'Apply - $days ${days == 1 ? 'day' : 'days'}';
 }

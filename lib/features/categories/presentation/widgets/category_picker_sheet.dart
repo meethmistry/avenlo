@@ -54,6 +54,7 @@ Future<String?> pickCategory(
   required String title,
   required CategoryType type,
   String? selectedCategoryId,
+  bool mainOnly = false,
   bool activeOnly = true,
   bool allowAdd = true,
   String? addButtonLabel,
@@ -68,6 +69,7 @@ Future<String?> pickCategory(
       title: title,
       type: type,
       selectedCategoryId: selectedCategoryId,
+      mainOnly: mainOnly,
       activeOnly: activeOnly,
       allowAdd: allowAdd,
       addButtonLabel: addButtonLabel,
@@ -83,6 +85,7 @@ class _CategoryPickerSheet extends StatefulWidget {
     required this.title,
     required this.type,
     required this.selectedCategoryId,
+    required this.mainOnly,
     required this.activeOnly,
     required this.allowAdd,
     required this.addButtonLabel,
@@ -91,6 +94,7 @@ class _CategoryPickerSheet extends StatefulWidget {
   final String title;
   final CategoryType type;
   final String? selectedCategoryId;
+  final bool mainOnly;
   final bool activeOnly;
   final bool allowAdd;
   final String? addButtonLabel;
@@ -225,6 +229,9 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
                       final categories = loaded.categories
                           .where((category) {
                             if (category.type != widget.type) return false;
+                            if (widget.mainOnly && category.parentId != null) {
+                              return false;
+                            }
                             final parent = category.parentId == null
                                 ? null
                                 : byId[category.parentId];

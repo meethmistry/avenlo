@@ -26,6 +26,7 @@ import 'package:avenlo/shared/refresh/financial_refresh.dart';
 import 'package:avenlo/shared/finance/activity_details_launcher.dart';
 import 'package:avenlo/shared/finance/wallet_activity_filters.dart';
 import 'package:avenlo/shared/finance/wallet_activity_list.dart';
+import 'package:avenlo/shared/finance/wallet_activity_period.dart';
 
 import '../../data/models/transaction_model.dart';
 import '../cubit/transaction_cubit.dart';
@@ -51,8 +52,8 @@ class TransactionsPage extends StatefulWidget {
 
 class _TransactionsPageState extends State<TransactionsPage> {
   WalletActivityFilter _filter = WalletActivityFilter.all;
-  int? _fromDate;
-  int? _toDate;
+  ({int fromDate, int toDate})? _selectedPeriod =
+      WalletActivityPeriod.currentMonthBounds();
 
   @override
   void initState() {
@@ -100,32 +101,44 @@ class _TransactionsPageState extends State<TransactionsPage> {
     await context.read<CategoryCubit>().refresh();
   }
 
-  Future<void> _pickDateRange() async {
+  Future<void> _pickDateRange(({int fromDate, int toDate})? current) async {
     final now = DateTime.now();
-    final initialRange = _fromDate != null && _toDate != null
-        ? DateTimeRange(
-            start: DateTime.fromMillisecondsSinceEpoch(_fromDate!),
-            end: DateTime.fromMillisecondsSinceEpoch(_toDate!),
-          )
-        : null;
-    final range = await showAppDateRangePicker(
+    final initialRange = current == null
+        ? null
+        : DateTimeRange(
+            start: DateTime.fromMillisecondsSinceEpoch(current.fromDate),
+            end: DateTime.fromMillisecondsSinceEpoch(current.toDate),
+          );
+    final selection = await showAppDateRangePicker(
       context,
       firstDate: AppDateBounds.earliest,
       lastDate: AppDateBounds.rollingLatest(now: now),
       initialDateRange: initialRange,
+      now: now,
     );
-    if (range == null || !mounted) return;
+    if (selection == null || !mounted) return;
     setState(() {
-      _fromDate = AppDateBounds.startOfDayMillis(range.start);
-      _toDate = AppDateBounds.endOfDayMillis(range.end);
+      final range = selection.range;
+      _selectedPeriod = range == null
+          ? null
+          : (
+              fromDate: AppDateBounds.startOfDayMillis(range.start),
+              toDate: AppDateBounds.endOfDayMillis(range.end),
+            );
     });
   }
 
-  void _clearDateRange() {
-    setState(() {
-      _fromDate = null;
-      _toDate = null;
-    });
+  void _shiftMonth(({int fromDate, int toDate})? current, int delta) {
+    final anchor = current == null
+        ? DateTime.now()
+        : WalletActivityPeriod.anchorFor(
+            fromDate: current.fromDate,
+            toDate: current.toDate,
+          );
+    final month = WalletActivityPeriod.monthBounds(
+      WalletActivityPeriod.shiftMonth(anchor, delta),
+    );
+    setState(() => _selectedPeriod = month);
   }
 
   Future<void> _openActivity(WalletActivity activity) async {
@@ -146,7 +159,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     await _refreshAll();
   }
 
-  List<WalletActivity> _buildActivities({
+  ({List<WalletActivity> activities, ({int fromDate, int toDate})? period})
+  _buildActivities({
     required WalletState walletState,
     required CategoryState categoryState,
     required TransactionState transactionState,
@@ -219,17 +233,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
       }
     }
 
+    final period = _selectedPeriod;
     final filtered = activities.where((activity) {
       if (!activity.matches(_filter)) return false;
-      if (_fromDate != null && activity.date < _fromDate!) return false;
-      if (_toDate != null && activity.date > _toDate!) return false;
+      if (period == null) return true;
+      if (activity.date < period.fromDate || activity.date > period.toDate) {
+        return false;
+      }
       return true;
     }).toList();
     filtered.sort((a, b) {
       final byDate = b.date.compareTo(a.date);
       return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
     });
-    return filtered;
+    return (activities: filtered, period: period);
   }
 
   @override
@@ -287,12 +304,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                               );
                             }
 
-                            final activities = _buildActivities(
+                            final result = _buildActivities(
                               walletState: walletState,
                               categoryState: categoryState,
                               transactionState: transactionState,
                               transferState: transferState,
                             );
+                            final activities = result.activities;
+                            final period = result.period;
 
                             return RefreshIndicator(
                               onRefresh: _refreshAll,
@@ -306,12 +325,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 children: [
                                   WalletActivityFiltersBar(
                                     filter: _filter,
-                                    fromDate: _fromDate,
-                                    toDate: _toDate,
+                                    fromDate: period?.fromDate,
+                                    toDate: period?.toDate,
                                     onFilterChanged: (filter) =>
                                         setState(() => _filter = filter),
-                                    onPickDateRange: _pickDateRange,
-                                    onClearDateRange: _clearDateRange,
+                                    onPreviousMonth: () =>
+                                        _shiftMonth(period, -1),
+                                    onNextMonth: () => _shiftMonth(period, 1),
+                                    onPickDateRange: () =>
+                                        _pickDateRange(period),
                                   ),
                                   AppGap.vS,
                                   if (activities.isEmpty)

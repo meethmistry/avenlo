@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../constants/app_dimensions.dart';
 import '../utils/app_date_bounds.dart';
 
+export 'app_date_range_picker.dart'
+    show AppDateRangeSelection, showAppDateRangePicker;
+
 /// Opens a modal bottom sheet using the app's shared `bottomSheetTheme`.
 Future<T?> showAppBottomSheet<T>(
   BuildContext context, {
@@ -66,31 +69,6 @@ Future<TimeOfDay?> showAppTimePicker(
     cancelText: cancelText,
     confirmText: confirmText,
     initialEntryMode: initialEntryMode,
-    builder: (context, child) => Theme(
-      data: Theme.of(context).copyWith(
-        dialogTheme: Theme.of(context).dialogTheme.copyWith(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDim.rM),
-          ),
-        ),
-      ),
-      child: child!,
-    ),
-  );
-}
-
-/// Centralized Material date-range picker with the app's dialog styling.
-Future<DateTimeRange?> showAppDateRangePicker(
-  BuildContext context, {
-  DateTimeRange? initialDateRange,
-  DateTime? firstDate,
-  DateTime? lastDate,
-}) {
-  return showDateRangePicker(
-    context: context,
-    firstDate: firstDate ?? AppDateBounds.earliest,
-    lastDate: lastDate ?? AppDateBounds.fixedLatest,
-    initialDateRange: initialDateRange,
     builder: (context, child) => Theme(
       data: Theme.of(context).copyWith(
         dialogTheme: Theme.of(context).dialogTheme.copyWith(

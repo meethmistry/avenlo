@@ -65,7 +65,10 @@ class AppDatabase {
         onConfigure: _configure,
         onCreate: DatabaseMigrations.onCreate,
         onUpgrade: DatabaseMigrations.onUpgrade,
-        onOpen: _configure,
+        onOpen: (db) async {
+          await _configure(db);
+          await DatabaseMigrations.onOpen(db);
+        },
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'package:avenlo/core/theme/app_theme.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
 import 'package:avenlo/core/widgets/app_card.dart';
 import 'package:avenlo/core/widgets/app_dialog.dart';
+import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_icon_badge.dart';
 import 'package:avenlo/core/widgets/app_select_field.dart';
 import 'package:avenlo/core/widgets/app_text_field.dart';
@@ -113,7 +114,7 @@ void main() {
   late CurrencyCubit currencyCubit;
   late ThemeCubit themeCubit;
 
-  const now = 1700000000000;
+  final now = DateTime.now().millisecondsSinceEpoch;
 
   setUp(() {
     database = AppDatabase.forTesting(
@@ -563,6 +564,11 @@ void main() {
       'Description cannot exceed 60 characters',
     );
 
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-wallet-selector')),
+    );
+    await tapVisible(tester, find.text('Cash').last);
     await enterField(tester, AppStrings.title, 'Groceries');
     await enterField(tester, AppStrings.amount, '10');
     await enterField(
@@ -3358,7 +3364,14 @@ void main() {
       await pumpApp(tester);
       await openFromLauncher(tester, '/transactions/new?type=expense');
 
-      expect(find.text('Cash'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('transaction-wallet-selector')),
+          matching: find.text(FinanceStrings.selectWallet),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Cash'), findsNothing);
       await tapVisible(
         tester,
         find.byKey(const ValueKey('transaction-wallet-selector')),
@@ -3408,10 +3421,16 @@ void main() {
       expect(storedTx.amount, 1250);
       expect((await wallets.getBalance(created.id))?.balance, 23750);
 
-      // Reopen the form: previous wallet selection is remembered.
+      // Reopen the form: no wallet is auto-selected.
       await openFromLauncher(tester, '/transactions/new?type=expense');
-      expect(find.text('Travel'), findsOneWidget);
-      expect(find.textContaining('237.50'), findsOneWidget);
+      expect(find.text('Travel'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('transaction-wallet-selector')),
+          matching: find.text(FinanceStrings.selectWallet),
+        ),
+        findsOneWidget,
+      );
     },
   );
 
@@ -3508,6 +3527,87 @@ void main() {
     },
   );
 
+  testWidgets(
+    'transaction form requires a category before selecting a subcategory',
+    (tester) async {
+      await createWallet(name: 'Cash', openingBalance: 100000);
+      final food = await createCategory('Food', CategoryType.expense);
+      final groceries = await categories.create(
+        Category(
+          name: 'Groceries',
+          type: CategoryType.expense,
+          parentId: food.id,
+        ),
+      );
+
+      await pumpApp(tester);
+      await openFromLauncher(tester, '/transactions/new?type=expense');
+
+      final categorySelector = find.byKey(
+        const ValueKey('transaction-category-selector'),
+      );
+      final subcategorySelector = find.byKey(
+        const ValueKey('transaction-subcategory-selector'),
+      );
+
+      expect(
+        tester.widget<AppDropdownField<String>>(subcategorySelector).enabled,
+        isFalse,
+      );
+      expect(
+        find.descendant(
+          of: subcategorySelector,
+          matching: find.text(CategoryStrings.selectCategoryFirst),
+        ),
+        findsOneWidget,
+      );
+
+      await tapVisible(tester, categorySelector);
+      final categorySheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(of: categorySheet, matching: find.text('Food')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('category-picker-option-${groceries.id}')),
+        findsNothing,
+      );
+      await tapVisible(
+        tester,
+        find.descendant(of: categorySheet, matching: find.text('Food')),
+      );
+
+      expect(
+        tester.widget<AppDropdownField<String>>(subcategorySelector).enabled,
+        isTrue,
+      );
+      await tapVisible(tester, subcategorySelector);
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Food'), findsOneWidget);
+      await tapVisible(tester, find.text('Groceries'));
+      expect(
+        find.descendant(
+          of: subcategorySelector,
+          matching: find.text('Groceries'),
+        ),
+        findsOneWidget,
+      );
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transaction-wallet-selector')),
+      );
+      await tapVisible(tester, find.text('Cash').last);
+      await enterField(tester, AppStrings.title, 'Weekly groceries');
+      await enterField(tester, AppStrings.amount, '25');
+      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+
+      final stored = (await transactions.getAll()).single;
+      expect(stored.categoryId, groceries.id);
+    },
+  );
+
   testWidgets('transaction picker keeps the sole selected wallet selectable', (
     tester,
   ) async {
@@ -3517,6 +3617,11 @@ void main() {
     await pumpApp(tester);
     await openFromLauncher(tester, '/transactions/new?type=expense');
 
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-wallet-selector')),
+    );
+    await tapVisible(tester, find.text('Cash').last);
     await tapVisible(
       tester,
       find.byKey(const ValueKey('transaction-wallet-selector')),
