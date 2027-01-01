@@ -23,6 +23,7 @@ import 'package:avenlo/shared/finance/wallet_activity_list.dart';
 import 'package:avenlo/shared/finance/wallet_activity_period.dart';
 import 'package:avenlo/core/utils/app_date_bounds.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
+import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
 class WalletTransactionsPage extends StatelessWidget {
   const WalletTransactionsPage({super.key, required this.walletId});
@@ -66,7 +67,8 @@ class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final categoryCubit = context.read<CategoryCubit>();
-      if (categoryCubit.state is! CategoryLoaded) {
+      if (categoryCubit.state is! CategoryLoaded ||
+          !categoryCubit.includeInactive) {
         categoryCubit.load(includeInactive: true);
       }
     });
@@ -217,6 +219,9 @@ class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
                 AppGap.vM,
                 WalletActivityList(
                   activities: activities,
+                  emptyMessage: loaded.selection.hasActiveFilters
+                      ? FinanceStrings.noMatchingTransactions
+                      : FinanceStrings.noWalletTransactions,
                   onTap: (activity) => _openActivity(
                     activity,
                     walletColorFor(loaded.wallet, isDark: c.isDark),

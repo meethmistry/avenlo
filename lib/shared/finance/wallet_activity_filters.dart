@@ -521,6 +521,10 @@ class _ActivityFilterOverlayState extends State<_ActivityFilterOverlay> {
                 child: _ActivityFilterOptionTile(
                   option: option,
                   count: _countFor(option.filter),
+                  selectedCount:
+                      option.filter == WalletActivityFilter.categories
+                      ? _categoryIds.length
+                      : 0,
                   selected: _isSelected(option.filter),
                   onTap: option.filter == WalletActivityFilter.categories
                       ? () => _openCategoryPicker(context)
@@ -577,10 +581,12 @@ class _ActivityFilterOptionTile extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onTap,
+    this.selectedCount = 0,
   });
 
   final _ActivityFilterOption option;
   final int count;
+  final int selectedCount;
   final bool selected;
   final VoidCallback onTap;
 
@@ -664,7 +670,9 @@ class _ActivityFilterOptionTile extends StatelessWidget {
                 ),
                 AppGap.vXXS,
                 Text(
-                  FinanceStrings.transactionCount(count),
+                  selectedCount > 0
+                      ? FinanceStrings.selectedCount(selectedCount)
+                      : FinanceStrings.transactionCount(count),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.xxs.copyWith(
@@ -741,6 +749,10 @@ class _ActivityCategoryOverlayState extends State<_ActivityCategoryOverlay> {
         _selected.add(id);
       }
     });
+  }
+
+  void _removeCategory(String id) {
+    setState(() => _selected.remove(id));
   }
 
   int _compareCategories(Category a, Category b) {
@@ -841,6 +853,10 @@ class _ActivityCategoryOverlayState extends State<_ActivityCategoryOverlay> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildHeader(context),
+                      if (_selected.isNotEmpty) ...[
+                        AppGap.vS,
+                        _buildSelectedStrip(context),
+                      ],
                       AppGap.vM,
                       AppTextField(
                         key: const ValueKey('activity-category-search'),
@@ -898,6 +914,7 @@ class _ActivityCategoryOverlayState extends State<_ActivityCategoryOverlay> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final c = context.colors;
     final titleStyle = context.text.titleLarge?.copyWith(
       fontWeight: AppTextStyle.weightBold,
     );
@@ -911,6 +928,30 @@ class _ActivityCategoryOverlayState extends State<_ActivityCategoryOverlay> {
             style: titleStyle,
           ),
         ),
+        if (_selected.isNotEmpty) ...[
+          Container(
+            key: const ValueKey('activity-category-selected-count'),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppDim.s,
+              vertical: AppDim.xs,
+            ),
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(AppDim.rFull),
+            ),
+            child: Text(
+              FinanceStrings.selectedCount(_selected.length),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.xxs.copyWith(
+                color: c.onPrimaryContainer,
+                fontWeight: AppTextStyle.weightBold,
+                height: AppTextStyle.lineHeightCompact,
+              ),
+            ),
+          ),
+          AppGap.hS,
+        ],
         AppIconBadge(
           key: const ValueKey('activity-category-close'),
           icon: Icons.close_rounded,
@@ -921,6 +962,35 @@ class _ActivityCategoryOverlayState extends State<_ActivityCategoryOverlay> {
           onTap: widget.onClose,
         ),
       ],
+    );
+  }
+
+  Widget _buildSelectedStrip(BuildContext context) {
+    final categoriesById = {
+      for (final category in widget.categories) category.id: category,
+    };
+    final selectedCategories = <Category>[];
+    for (final id in _selected) {
+      final category = categoriesById[id];
+      if (category != null) selectedCategories.add(category);
+    }
+    if (selectedCategories.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: AppDim.chipHeight,
+      child: ListView.separated(
+        key: const ValueKey('activity-category-selected-list'),
+        scrollDirection: Axis.horizontal,
+        itemCount: selectedCategories.length,
+        separatorBuilder: (_, _) => AppGap.hS,
+        itemBuilder: (context, index) {
+          final category = selectedCategories[index];
+          return _SelectedCategoryChip(
+            key: ValueKey('activity-category-selected-${category.id}'),
+            category: category,
+            onRemove: () => _removeCategory(category.id),
+          );
+        },
+      ),
     );
   }
 
@@ -1201,6 +1271,71 @@ class _CategoryRailItem extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedCategoryChip extends StatelessWidget {
+  const _SelectedCategoryChip({
+    super.key,
+    required this.category,
+    required this.onRemove,
+  });
+
+  final Category category;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = categoryColorFor(category, isDark: c.isDark);
+    final radius = BorderRadius.circular(AppDim.rM);
+    return SizedBox(
+      height: AppDim.chipHeight,
+      child: Material(
+        color: c.primaryContainer,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onRemove,
+          borderRadius: radius,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppDim.spacing10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  categoryIconFor(category),
+                  size: AppDim.smallIconSize,
+                  color: color,
+                ),
+                AppGap.hXS,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: AppDim.compactLabelMaxWidth * 1.5,
+                  ),
+                  child: Text(
+                    category.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.onPrimaryContainer,
+                      fontWeight: AppTextStyle.weightSemiBold,
+                      height: AppTextStyle.lineHeightCompact,
+                    ),
+                  ),
+                ),
+                AppGap.hXS,
+                Icon(
+                  Icons.close_rounded,
+                  size: AppDim.smallIconSize,
+                  color: c.onPrimaryContainer.withValues(alpha: 0.8),
+                ),
+              ],
             ),
           ),
         ),

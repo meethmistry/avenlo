@@ -53,6 +53,7 @@ import 'package:avenlo/features/wallets/presentation/pages/wallets_page.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_currencies_dialog.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_list_tile.dart';
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
+import 'package:avenlo/shared/finance/wallet_activity.dart';
 import 'package:avenlo/shared/finance/wallet_option_tile.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/appearance/cubit/theme_cubit.dart';
@@ -7779,6 +7780,247 @@ void main() {
       findsOneWidget,
     );
     expect(headerAccent(), AppPalette.light.info);
+  });
+
+  testWidgets('transactions tab applies type, transfer and category filters', (
+    tester,
+  ) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 1000000);
+    final bank = await createWallet(
+      name: 'Bank',
+      type: WalletType.bank,
+      openingBalance: 1000000,
+    );
+    final salary = await createCategory('Salary', CategoryType.income);
+    final food = await createCategory('Food', CategoryType.expense);
+    final rent = await createCategory('Rent', CategoryType.expense);
+    final groceries = await categories.create(
+      Category(
+        name: 'Groceries',
+        type: CategoryType.expense,
+        parentId: food.id,
+      ),
+    );
+    await addTransaction(
+      wallet: cash,
+      category: salary,
+      type: TransactionType.income,
+      amount: 500000,
+      title: 'Monthly salary',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: groceries,
+      type: TransactionType.expense,
+      amount: 50000,
+      title: 'Weekly groceries',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: rent,
+      type: TransactionType.expense,
+      amount: 100000,
+      title: 'Apartment rent',
+    );
+    await addTransfer(from: cash, to: bank, amount: 20000);
+
+    await pumpApp(tester, initialLocation: AppRoutes.home);
+    await tapVisible(tester, find.byTooltip(AppStrings.transactions));
+
+    expect(find.text('Monthly salary'), findsOneWidget);
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.text('Apartment rent'), findsOneWidget);
+    expect(find.text(AppStrings.route('Cash', 'Bank')), findsOneWidget);
+
+    Future<void> applyFilter(WalletActivityFilter filter) async {
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-button')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(ValueKey('activity-filter-${filter.name}')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-apply')),
+      );
+    }
+
+    Future<void> resetFilter() async {
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-button')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-reset')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-apply')),
+      );
+    }
+
+    await applyFilter(WalletActivityFilter.expense);
+    expect(find.text('Monthly salary'), findsNothing);
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.text('Apartment rent'), findsOneWidget);
+    expect(find.text(AppStrings.route('Cash', 'Bank')), findsNothing);
+
+    await resetFilter();
+    await applyFilter(WalletActivityFilter.transfers);
+    expect(find.text('Monthly salary'), findsNothing);
+    expect(find.text('Weekly groceries'), findsNothing);
+    expect(find.text('Apartment rent'), findsNothing);
+    expect(find.text(AppStrings.route('Cash', 'Bank')), findsOneWidget);
+
+    await resetFilter();
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-filter-button')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-filter-categories')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-category-search')),
+      'Food',
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(
+      tester,
+      find.byKey(ValueKey('activity-category-${food.id}')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-category-apply')),
+    );
+    expect(find.text('Monthly salary'), findsNothing);
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.text('Apartment rent'), findsNothing);
+    expect(find.text(AppStrings.route('Cash', 'Bank')), findsNothing);
+  });
+
+  testWidgets('wallet transactions apply type, transfer and category filters', (
+    tester,
+  ) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 1000000);
+    final bank = await createWallet(
+      name: 'Bank',
+      type: WalletType.bank,
+      openingBalance: 1000000,
+    );
+    final salary = await createCategory('Salary', CategoryType.income);
+    final food = await createCategory('Food', CategoryType.expense);
+    final rent = await createCategory('Rent', CategoryType.expense);
+    final groceries = await categories.create(
+      Category(
+        name: 'Groceries',
+        type: CategoryType.expense,
+        parentId: food.id,
+      ),
+    );
+    await addTransaction(
+      wallet: cash,
+      category: salary,
+      type: TransactionType.income,
+      amount: 500000,
+      title: 'Monthly salary',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: groceries,
+      type: TransactionType.expense,
+      amount: 50000,
+      title: 'Weekly groceries',
+    );
+    await addTransaction(
+      wallet: cash,
+      category: rent,
+      type: TransactionType.expense,
+      amount: 100000,
+      title: 'Apartment rent',
+    );
+    await addTransfer(from: cash, to: bank, amount: 20000);
+
+    await pumpApp(tester, initialLocation: '/wallets/${cash.id}/transactions');
+
+    expect(find.text('Monthly salary'), findsOneWidget);
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.text('Apartment rent'), findsOneWidget);
+    expect(find.text('To Bank'), findsOneWidget);
+
+    Future<void> applyFilter(WalletActivityFilter filter) async {
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-button')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(ValueKey('activity-filter-${filter.name}')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-apply')),
+      );
+    }
+
+    Future<void> resetFilter() async {
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-button')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-reset')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-filter-apply')),
+      );
+    }
+
+    await applyFilter(WalletActivityFilter.income);
+    expect(find.text('Monthly salary'), findsOneWidget);
+    expect(find.text('Weekly groceries'), findsNothing);
+    expect(find.text('Apartment rent'), findsNothing);
+    expect(find.text('To Bank'), findsNothing);
+
+    await resetFilter();
+    await applyFilter(WalletActivityFilter.transfers);
+    expect(find.text('Monthly salary'), findsNothing);
+    expect(find.text('Weekly groceries'), findsNothing);
+    expect(find.text('Apartment rent'), findsNothing);
+    expect(find.text('To Bank'), findsOneWidget);
+
+    await resetFilter();
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-filter-button')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-filter-categories')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-category-search')),
+      'Groceries',
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(
+      tester,
+      find.byKey(ValueKey('activity-category-${groceries.id}')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('activity-category-apply')),
+    );
+    expect(find.text('Monthly salary'), findsNothing);
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.text('Apartment rent'), findsNothing);
+    expect(find.text('To Bank'), findsNothing);
   });
 
   testWidgets('wallet activity details use the wallet color from both lists', (

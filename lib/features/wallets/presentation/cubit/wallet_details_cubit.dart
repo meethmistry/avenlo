@@ -87,7 +87,6 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
     if (id == null) return;
     final sequence = ++_loadSequence;
     if (emitLoading) emit(const WalletDetailsLoading());
-    final selection = _selection;
     final fromDate = _fromDate;
     final toDate = _toDate;
     try {
@@ -138,7 +137,7 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
             (other) => !other.isLiability && other.balance > 0,
           ),
           hasTransferDestination: sameCurrencyWallets.isNotEmpty,
-          selection: selection,
+          selection: _selection,
           fromDate: fromDate,
           toDate: toDate,
         ),

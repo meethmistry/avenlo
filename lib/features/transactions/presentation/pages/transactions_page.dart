@@ -199,6 +199,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
             title: tx.title,
             walletId: tx.walletId,
             walletName: wallet?.name,
+            categoryId: tx.categoryId,
+            categoryParentId: category?.parentId,
             categoryName: category?.name,
             categoryIcon: category?.icon,
             description: tx.description,
@@ -366,7 +368,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                         child: AppStateView(
                                           type: AppStateViewType.empty,
                                           description:
-                                              FinanceStrings.noTransactionsYet,
+                                              _selection.hasActiveFilters
+                                              ? FinanceStrings
+                                                    .noMatchingTransactions
+                                              : FinanceStrings
+                                                    .noTransactionsYet,
                                         ),
                                       ),
                                     )

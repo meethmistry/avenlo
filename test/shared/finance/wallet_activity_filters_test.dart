@@ -458,6 +458,182 @@ void main() {
     },
   );
 
+  testWidgets(
+    'category picker shows selected count and lets user unselect categories',
+    (tester) async {
+      final salary = Category(
+        id: 'income-salary',
+        name: 'Salary',
+        type: CategoryType.income,
+      );
+      final food = Category(
+        id: 'expense-food',
+        name: 'Food & Dining',
+        type: CategoryType.expense,
+        sortOrder: 0,
+      );
+      final groceries = Category(
+        id: 'expense-groceries',
+        name: 'Groceries',
+        type: CategoryType.expense,
+        parentId: food.id,
+        sortOrder: 0,
+      );
+      var selection = WalletActivityFilterSelection(
+        filters: const {
+          WalletActivityFilter.expense,
+          WalletActivityFilter.categories,
+        },
+        categoryIds: {food.id, groceries.id},
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          child: StatefulBuilder(
+            builder: (context, setState) => WalletActivityFiltersBar(
+              selection: selection,
+              categories: [salary, food, groceries],
+              onSelectionChanged: (value) => setState(() => selection = value),
+              onPreviousMonth: () {},
+              onNextMonth: () {},
+              onPickDateRange: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('activity-filter-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('activity-filter-categories')),
+      );
+      await tester.pumpAndSettle();
+
+      final countPill = find.byKey(
+        const ValueKey('activity-category-selected-count'),
+      );
+      expect(
+        find.descendant(of: countPill, matching: find.text('2 selected')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('activity-category-selected-${food.id}')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('activity-category-selected-${groceries.id}')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(ValueKey('activity-category-selected-${food.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: countPill, matching: find.text('1 selected')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('activity-category-selected-${food.id}')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(ValueKey('activity-category-selected-${groceries.id}')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(ValueKey('activity-category-${food.id}')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: countPill, matching: find.text('2 selected')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(ValueKey('activity-category-selected-${groceries.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: countPill, matching: find.text('1 selected')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('activity-category-apply')));
+      await tester.pumpAndSettle();
+      expect(selection.categoryIds, {food.id});
+      expect(selection.filters, {
+        WalletActivityFilter.expense,
+        WalletActivityFilter.categories,
+      });
+    },
+  );
+
+  testWidgets(
+    'category picker selected chips fit a small screen with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final food = Category(
+        id: 'expense-food',
+        name: 'Food & Dining',
+        type: CategoryType.expense,
+      );
+      final groceries = Category(
+        id: 'expense-groceries',
+        name: 'Groceries',
+        type: CategoryType.expense,
+        parentId: food.id,
+      );
+      final restaurants = Category(
+        id: 'expense-restaurants',
+        name: 'Restaurants',
+        type: CategoryType.expense,
+        parentId: food.id,
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          child: WalletActivityFiltersBar(
+            selection: WalletActivityFilterSelection(
+              filters: const {
+                WalletActivityFilter.expense,
+                WalletActivityFilter.categories,
+              },
+              categoryIds: {food.id, groceries.id, restaurants.id},
+            ),
+            categories: [food, groceries, restaurants],
+            onSelectionChanged: (_) {},
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+            onPickDateRange: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('activity-filter-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('activity-filter-categories')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('activity-category-selected-count')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('handles a cross-month custom range', (tester) async {
     final from = AppDateBounds.startOfDayMillis(DateTime(2026, 11, 28));
     final to = AppDateBounds.endOfDayMillis(DateTime(2026, 12, 4));

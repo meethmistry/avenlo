@@ -616,8 +616,9 @@ class WalletRepository {
         SELECT
           t.id, t.type, t.title, t.amount, t.currency_code,
           t.transaction_date, t.description, t.notes, t.created_at,
-          t.wallet_id, w.name AS wallet_name, c.name AS category_name,
-          c.icon AS category_icon
+          t.wallet_id, t.category_id, w.name AS wallet_name,
+          c.name AS category_name, c.icon AS category_icon,
+          c.parent_id AS category_parent_id
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         LEFT JOIN wallets w ON w.id = t.wallet_id
@@ -638,6 +639,8 @@ class WalletRepository {
             title: row['title'] as String,
             walletId: row['wallet_id'] as String? ?? walletId,
             walletName: row['wallet_name'] as String?,
+            categoryId: row['category_id'] as String?,
+            categoryParentId: row['category_parent_id'] as String?,
             categoryName: row['category_name'] as String?,
             categoryIcon: row['category_icon'] as String?,
             description: row['description'] as String?,

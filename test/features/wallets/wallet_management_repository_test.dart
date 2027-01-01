@@ -509,6 +509,55 @@ void main() {
       },
     );
 
+    test(
+      'wallet activities keep stored category ids and parent category ids',
+      () async {
+        final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+        final food = await categories.create(
+          Category(name: 'Food', type: CategoryType.expense),
+        );
+        final groceries = await categories.create(
+          Category(
+            name: 'Groceries',
+            type: CategoryType.expense,
+            parentId: food.id,
+          ),
+        );
+        await addTransaction(
+          wallet: cash,
+          category: food,
+          type: TransactionType.expense,
+          amount: 1000,
+          title: 'Dinner',
+        );
+        await addTransaction(
+          wallet: cash,
+          category: groceries,
+          type: TransactionType.expense,
+          amount: 2000,
+          title: 'Supermarket',
+        );
+
+        final activities = await wallets.getWalletActivities(cash.id);
+        final dinner = activities.singleWhere((item) => item.title == 'Dinner');
+        expect(dinner.categoryId, food.id);
+        expect(dinner.categoryParentId, isNull);
+
+        final supermarket = activities.singleWhere(
+          (item) => item.title == 'Supermarket',
+        );
+        expect(supermarket.categoryId, groceries.id);
+        expect(supermarket.categoryParentId, food.id);
+
+        final all = await wallets.getAllActivities();
+        final globalSupermarket = all.singleWhere(
+          (item) => item.title == 'Supermarket',
+        );
+        expect(globalSupermarket.categoryId, groceries.id);
+        expect(globalSupermarket.categoryParentId, food.id);
+      },
+    );
+
     test('credit card liability is separate from asset totals', () async {
       final card = await createWallet(
         name: 'Credit Card',

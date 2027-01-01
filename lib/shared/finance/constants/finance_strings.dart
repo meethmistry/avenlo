@@ -63,6 +63,8 @@ abstract class FinanceStrings {
   static String transactionCount(int count) =>
       count == 1 ? '1 transaction' : '$count transactions';
 
+  static String selectedCount(int count) => '$count selected';
+
   static const wallet = 'Wallet';
 
   static const addWallet = 'Add wallet';
@@ -154,6 +156,8 @@ abstract class FinanceStrings {
   static const creditCardPurchase = 'Credit card purchase';
 
   static const noTransactionsYet = 'No transactions yet';
+
+  static const noMatchingTransactions = 'No transactions match your filters';
 
   static const noWalletTransactions = 'No transactions for this wallet';
 
