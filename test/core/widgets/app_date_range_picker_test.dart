@@ -218,6 +218,58 @@ void main() {
     expect(tester.getSize(card).height, decemberHeight);
   });
 
+  testWidgets(
+    'custom step seeds dates from the selected preset after an initial range',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          initialDateRange: DateTimeRange(
+            start: DateTime(2026, 12, 30),
+            end: DateTime(2026, 12, 30),
+          ),
+          onResult: (_) {},
+        ),
+      );
+      await _openPicker(tester);
+
+      await tester.tap(find.byKey(const ValueKey('date-option-last-month')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('date-option-custom')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(find.text('1 Nov 2026'), findsOneWidget);
+      expect(find.text('30 Nov 2026'), findsOneWidget);
+      expect(find.text('Apply - 30 days'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'custom step seeds the current month after all time selection',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          initialDateRange: DateTimeRange(
+            start: DateTime(2026, 12, 30),
+            end: DateTime(2026, 12, 30),
+          ),
+          onResult: (_) {},
+        ),
+      );
+      await _openPicker(tester);
+
+      await tester.tap(find.byKey(const ValueKey('date-option-all-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('date-option-custom')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('1 Dec 2026'), findsOneWidget);
+      expect(find.text('31 Dec 2026'), findsOneWidget);
+      expect(find.text('Apply - 31 days'), findsOneWidget);
+    },
+  );
+
   testWidgets('all time returns an all-time selection', (tester) async {
     AppDateRangeSelection? result;
     await tester.pumpWidget(_host(onResult: (value) => result = value));

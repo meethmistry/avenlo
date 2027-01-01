@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:avenlo/core/database/app_database.dart';
 import 'package:avenlo/core/utils/id_generator.dart';
 import 'package:avenlo/features/budgets/data/models/budget_model.dart';
@@ -798,4 +800,68 @@ void main() {
     expect(formState.filter.query, isEmpty);
     expect(formState.categories, hasLength(24));
   });
+
+  test('CategoryCubit ignores stale load results', () async {
+    final stale = Completer<List<Category>>();
+    final fresh = Completer<List<Category>>();
+    final repository = _QueuedCategoryRepository(database, [
+      stale.future,
+      fresh.future,
+    ]);
+    final cubit = CategoryCubit(repository);
+    addTearDown(cubit.close);
+
+    final firstLoad = cubit.load(type: CategoryType.expense);
+    final secondLoad = cubit.load(type: CategoryType.income);
+    final newest = Category(name: 'Newest', type: CategoryType.income);
+
+    fresh.complete([newest]);
+    await secondLoad;
+    expect((cubit.state as CategoryLoaded).categories.single.id, newest.id);
+
+    stale.complete([Category(name: 'Stale', type: CategoryType.expense)]);
+    await firstLoad;
+    expect((cubit.state as CategoryLoaded).categories.single.id, newest.id);
+  });
+
+  test('CategoryCubit ignores stale load errors', () async {
+    final stale = Completer<List<Category>>();
+    final fresh = Completer<List<Category>>();
+    final repository = _QueuedCategoryRepository(database, [
+      stale.future,
+      fresh.future,
+    ]);
+    final cubit = CategoryCubit(repository);
+    addTearDown(cubit.close);
+
+    final firstLoad = cubit.load(type: CategoryType.expense);
+    final secondLoad = cubit.load(type: CategoryType.income);
+    final newest = Category(name: 'Newest', type: CategoryType.income);
+
+    fresh.complete([newest]);
+    await secondLoad;
+    expect((cubit.state as CategoryLoaded).categories.single.id, newest.id);
+
+    stale.completeError(StateError('stale failure'));
+    await firstLoad;
+    expect(cubit.state, isA<CategoryLoaded>());
+    expect((cubit.state as CategoryLoaded).categories.single.id, newest.id);
+  });
+}
+
+class _QueuedCategoryRepository extends CategoryRepository {
+  _QueuedCategoryRepository(super.database, this._responses);
+
+  final List<Future<List<Category>>> _responses;
+  int _next = 0;
+
+  @override
+  Future<List<Category>> getAll({
+    CategoryType? type,
+    String? parentId,
+    bool includeInactive = false,
+  }) => _responses[_next++];
+
+  @override
+  Future<Set<String>> getUsedCategoryIds() async => <String>{};
 }

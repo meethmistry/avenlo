@@ -64,13 +64,16 @@ class TransferCubit extends Cubit<TransferState> {
 
   Future<bool> _mutate(Future<void> Function() action) async {
     if (isClosed) return false;
+    final sequence = _loadSequence;
     try {
       await action();
       if (isClosed) return false;
       await _fetch();
       return !isClosed && state is TransferLoaded;
     } catch (error) {
-      if (!isClosed) emit(TransferError(error.toString()));
+      if (!isClosed && sequence == _loadSequence) {
+        emit(TransferError(error.toString()));
+      }
       return false;
     }
   }

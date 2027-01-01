@@ -43,9 +43,10 @@ class WalletCubit extends Cubit<WalletState> {
 
   Future<void> loadSummary() async {
     if (isClosed) return;
+    final sequence = _loadSequence;
     try {
       final summary = await _repository.getSummary();
-      if (isClosed) return;
+      if (isClosed || sequence != _loadSequence) return;
       final current = state;
       if (current is WalletLoaded) {
         emit(current.copyWith(summary: summary));
@@ -53,7 +54,8 @@ class WalletCubit extends Cubit<WalletState> {
         await load(includeInactive: _includeInactive);
       }
     } catch (error) {
-      if (!isClosed) emit(WalletError(error.toString()));
+      if (isClosed || sequence != _loadSequence) return;
+      emit(WalletError(error.toString()));
     }
   }
 
@@ -161,13 +163,16 @@ class WalletCubit extends Cubit<WalletState> {
 
   Future<bool> _mutate(Future<void> Function() action) async {
     if (isClosed) return false;
+    final sequence = _loadSequence;
     try {
       await action();
       if (isClosed) return false;
       await _load();
       return !isClosed && state is WalletLoaded;
     } catch (error) {
-      if (!isClosed) emit(WalletError(error.toString(), cause: error));
+      if (!isClosed && sequence == _loadSequence) {
+        emit(WalletError(error.toString(), cause: error));
+      }
       return false;
     }
   }

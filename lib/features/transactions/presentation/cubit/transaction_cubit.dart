@@ -106,13 +106,16 @@ class TransactionCubit extends Cubit<TransactionState> {
 
   Future<bool> _mutate(Future<void> Function() action) async {
     if (isClosed) return false;
+    final sequence = _loadSequence;
     try {
       await action();
       if (isClosed) return false;
       await _fetch();
       return !isClosed && state is TransactionLoaded;
     } catch (error) {
-      if (!isClosed) emit(TransactionError(error.toString()));
+      if (!isClosed && sequence == _loadSequence) {
+        emit(TransactionError(error.toString()));
+      }
       return false;
     }
   }

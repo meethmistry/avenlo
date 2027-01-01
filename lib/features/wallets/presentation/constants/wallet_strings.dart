@@ -131,6 +131,14 @@ abstract class WalletStrings {
 
   static const statusFilter = 'Status';
 
+  static const sortFilter = 'Sort by';
+
+  static const sortNameAsc = 'Name (A-Z)';
+
+  static const sortNameDesc = 'Name (Z-A)';
+
+  static const sortRecentlyCreated = 'Recently created';
+
   static const addFirstWallet = 'Add first wallet';
 
   static const cannotDeleteWallet = "Can't delete this wallet";

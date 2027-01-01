@@ -165,6 +165,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     List<WalletActivity> periodActivities,
     ({int fromDate, int toDate})? period,
     Map<WalletActivityFilter, int> counts,
+    bool hasAnyActivities,
   })
   _buildActivities({
     required WalletState walletState,
@@ -265,6 +266,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       periodActivities: periodActivities,
       period: period,
       counts: counts,
+      hasAnyActivities: activities.isNotEmpty,
     );
   }
 
@@ -368,7 +370,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                         child: AppStateView(
                                           type: AppStateViewType.empty,
                                           description:
-                                              _selection.hasActiveFilters
+                                              _selection.hasActiveFilters ||
+                                                  result.hasAnyActivities
                                               ? FinanceStrings
                                                     .noMatchingTransactions
                                               : FinanceStrings

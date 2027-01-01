@@ -440,6 +440,17 @@ void main() {
       expect(dated.hasDateRange, isTrue);
       expect(dated.activities, isEmpty);
 
+      await cubit.setDateRange(fromDate: now - 100000);
+      dated = cubit.state as WalletDetailsLoaded;
+      expect(dated.fromDate, now - 100000);
+      expect(dated.toDate, isNull);
+      expect(dated.hasDateRange, isTrue);
+
+      await cubit.setDateRange(toDate: now + 200000);
+      dated = cubit.state as WalletDetailsLoaded;
+      expect(dated.fromDate, isNull);
+      expect(dated.toDate, now + 200000);
+
       await cubit.clearDateRange();
       dated = cubit.state as WalletDetailsLoaded;
       expect(dated.hasDateRange, isFalse);

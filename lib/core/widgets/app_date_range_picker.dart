@@ -203,8 +203,14 @@ class _AppDateRangePickerState extends State<_AppDateRangePicker> {
 
   void _openCustom() {
     setState(() {
-      if (_start == null || _end == null) {
-        final seed = _rangeForPreset(_preset) ?? _monthRangeFor(widget.today);
+      final presetRange = _rangeForPreset(_preset);
+      if (presetRange != null) {
+        _start = presetRange.start;
+        _end = presetRange.end;
+      } else if (_preset == _DatePreset.allTime ||
+          _start == null ||
+          _end == null) {
+        final seed = _monthRangeFor(widget.today);
         _start = seed.start;
         _end = seed.end;
       }

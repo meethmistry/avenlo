@@ -26,6 +26,7 @@ class CategoryCubit extends Cubit<CategoryState> {
   String? _parentFilter;
   bool _includeInactive = false;
   CategoryFilter _filter;
+  int _loadSequence = 0;
 
   CategoryFilter get filter => _filter;
   bool get includeInactive => _includeInactive;
@@ -58,14 +59,16 @@ class CategoryCubit extends Cubit<CategoryState> {
   }
 
   Future<void> _reload() async {
+    final sequence = ++_loadSequence;
     try {
       final categories = await _repository.getAll(
         type: _typeFilter,
         parentId: _parentFilter,
         includeInactive: _includeInactive,
       );
+      if (isClosed || sequence != _loadSequence) return;
       final usedIds = await _repository.getUsedCategoryIds();
-      if (isClosed) return;
+      if (isClosed || sequence != _loadSequence) return;
       emit(
         CategoryLoaded(
           categories,
@@ -74,7 +77,8 @@ class CategoryCubit extends Cubit<CategoryState> {
         ),
       );
     } catch (error) {
-      if (!isClosed) emit(CategoryError(categoryErrorMessage(error)));
+      if (isClosed || sequence != _loadSequence) return;
+      emit(CategoryError(categoryErrorMessage(error)));
     }
   }
 
@@ -96,13 +100,16 @@ class CategoryCubit extends Cubit<CategoryState> {
 
   Future<bool> _mutate(Future<void> Function() action) async {
     if (isClosed) return false;
+    final sequence = _loadSequence;
     try {
       await action();
       if (isClosed) return false;
       await _reload();
       return !isClosed && state is CategoryLoaded;
     } catch (error) {
-      if (!isClosed) emit(CategoryError(categoryErrorMessage(error)));
+      if (!isClosed && sequence == _loadSequence) {
+        emit(CategoryError(categoryErrorMessage(error)));
+      }
       return false;
     }
   }

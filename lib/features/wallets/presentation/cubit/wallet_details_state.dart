@@ -85,6 +85,8 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     int? fromDate,
     int? toDate,
     bool clearDateRange = false,
+    bool clearFromDate = false,
+    bool clearToDate = false,
   }) => WalletDetailsLoaded(
     wallet: wallet ?? this.wallet,
     balance: balance ?? this.balance,
@@ -101,8 +103,12 @@ final class WalletDetailsLoaded extends WalletDetailsState {
         (filter != null
             ? WalletActivityFilterSelection.fromFilter(filter)
             : this.selection),
-    fromDate: clearDateRange ? null : (fromDate ?? this.fromDate),
-    toDate: clearDateRange ? null : (toDate ?? this.toDate),
+    fromDate: clearDateRange || clearFromDate
+        ? null
+        : (fromDate ?? this.fromDate),
+    toDate: clearDateRange || clearToDate
+        ? null
+        : (toDate ?? this.toDate),
   );
 }
 

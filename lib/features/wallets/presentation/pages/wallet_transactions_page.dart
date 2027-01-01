@@ -219,7 +219,10 @@ class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
                 AppGap.vM,
                 WalletActivityList(
                   activities: activities,
-                  emptyMessage: loaded.selection.hasActiveFilters
+                  emptyMessage:
+                      loaded.activities.isNotEmpty ||
+                          loaded.selection.hasActiveFilters ||
+                          loaded.hasActiveFilters
                       ? FinanceStrings.noMatchingTransactions
                       : FinanceStrings.noWalletTransactions,
                   onTap: (activity) => _openActivity(

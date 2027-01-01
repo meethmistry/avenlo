@@ -696,6 +696,30 @@ void main() {
     await selectAllWalletTypes(tester);
     expect(find.text('Zeta Bank'), findsOneWidget);
     expect(find.text('Alpha Cash'), findsOneWidget);
+
+    List<String> orderedNames() => tester
+        .widgetList<WalletListTile>(find.byType(WalletListTile))
+        .map((tile) => tile.wallet.name)
+        .toList();
+    expect(orderedNames(), [
+      'Alpha Cash',
+      'Archived',
+      'Card',
+      'Zeta Bank',
+    ]);
+
+    await openWalletFilters(tester);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('wallet-sort-filter-name-desc')),
+    );
+    await applyWalletFilters(tester);
+    expect(orderedNames(), [
+      'Zeta Bank',
+      'Card',
+      'Archived',
+      'Alpha Cash',
+    ]);
   });
 
   testWidgets('wallet list filter by inactive status', (tester) async {
@@ -8021,6 +8045,104 @@ void main() {
     expect(find.text('Weekly groceries'), findsOneWidget);
     expect(find.text('Apartment rent'), findsNothing);
     expect(find.text('To Bank'), findsNothing);
+  });
+
+  testWidgets(
+    'transactions tab shows no matching results for out-of-period activity',
+    (tester) async {
+      final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+      final food = await createCategory('Food', CategoryType.expense);
+      final nowDate = DateTime.now();
+      final olderDate = DateTime(
+        nowDate.year,
+        nowDate.month - 1,
+        15,
+        12,
+      ).millisecondsSinceEpoch;
+      await addTransaction(
+        wallet: cash,
+        category: food,
+        type: TransactionType.expense,
+        amount: 500,
+        title: 'Older lunch',
+        date: olderDate,
+      );
+
+      await pumpApp(tester, initialLocation: AppRoutes.home);
+      await tapVisible(tester, find.byTooltip(AppStrings.transactions));
+
+      expect(find.text('Older lunch'), findsNothing);
+      expect(find.text(FinanceStrings.noMatchingTransactions), findsOneWidget);
+      expect(find.text(FinanceStrings.noTransactionsYet), findsNothing);
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-period-previous')),
+      );
+      expect(find.text('Older lunch'), findsOneWidget);
+    },
+  );
+
+  testWidgets('transactions tab shows empty history on a fresh database', (
+    tester,
+  ) async {
+    await pumpApp(tester, initialLocation: AppRoutes.home);
+    await tapVisible(tester, find.byTooltip(AppStrings.transactions));
+
+    expect(find.text(FinanceStrings.noTransactionsYet), findsOneWidget);
+    expect(find.text(FinanceStrings.noMatchingTransactions), findsNothing);
+  });
+
+  testWidgets(
+    'wallet history shows no matching results for out-of-period activity',
+    (tester) async {
+      final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+      final food = await createCategory('Food', CategoryType.expense);
+      final nowDate = DateTime.now();
+      final olderDate = DateTime(
+        nowDate.year,
+        nowDate.month - 1,
+        15,
+        12,
+      ).millisecondsSinceEpoch;
+      await addTransaction(
+        wallet: cash,
+        category: food,
+        type: TransactionType.expense,
+        amount: 500,
+        title: 'Older lunch',
+        date: olderDate,
+      );
+
+      await pumpApp(
+        tester,
+        initialLocation: '/wallets/${cash.id}/transactions',
+      );
+
+      expect(find.text('Older lunch'), findsNothing);
+      expect(find.text(FinanceStrings.noMatchingTransactions), findsOneWidget);
+      expect(find.text(FinanceStrings.noWalletTransactions), findsNothing);
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('activity-period-previous')),
+      );
+      expect(find.text('Older lunch'), findsOneWidget);
+    },
+  );
+
+  testWidgets('wallet history shows empty state when wallet has no activity', (
+    tester,
+  ) async {
+    final cash = await createWallet(name: 'Cash', openingBalance: 100000);
+
+    await pumpApp(
+      tester,
+      initialLocation: '/wallets/${cash.id}/transactions',
+    );
+
+    expect(find.text(FinanceStrings.noWalletTransactions), findsOneWidget);
+    expect(find.text(FinanceStrings.noMatchingTransactions), findsNothing);
   });
 
   testWidgets('wallet activity details use the wallet color from both lists', (

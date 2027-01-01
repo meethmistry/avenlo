@@ -73,6 +73,8 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
           fromDate: fromDate,
           toDate: toDate,
           clearDateRange: fromDate == null && toDate == null,
+          clearFromDate: fromDate == null,
+          clearToDate: toDate == null,
         ),
       );
     }
