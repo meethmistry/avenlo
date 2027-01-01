@@ -53,7 +53,7 @@ void main() {
   }
 
   Future<Category> createCategory(String name, CategoryType type) =>
-      categories.create(Category(name: name, type: type));
+      categories.create(Category(name: '$name Test', type: type));
 
   Future<TransactionRecord> addTransaction({
     required Wallet wallet,
@@ -614,46 +614,45 @@ void main() {
     expect((await wallets.getBalance(big.id))?.balance, maxInt);
     expect((await wallets.getBalance(bigTwo.id))?.balance, maxInt);
 
-    // Card credit terms that would overflow available credit are rejected
-    // before write and rolled back on edit.
-    await expectLater(
-      createWallet(
-        name: 'Bad Limit',
-        type: WalletType.creditCard,
-        creditLimit: maxInt,
-        openingBalance: -1,
-      ),
-      throwsA(isA<FinancialOverflowException>()),
-    );
+    // Card credit terms clamp outstanding and never let overpayment overflow
+    // available credit, even at the maximum limit.
     final limitedCard = await createWallet(
       name: 'Limited Card',
       type: WalletType.creditCard,
       creditLimit: maxInt,
+      openingBalance: -1,
     );
-    await expectLater(
-      wallets.update(limitedCard.copyWith(openingBalance: -1)),
-      throwsA(isA<FinancialOverflowException>()),
+    expect((await wallets.getBalance(limitedCard.id))?.liabilityBalance, 0);
+    expect((await wallets.getBalance(limitedCard.id))?.creditBalance, 1);
+    expect(
+      (await wallets.getBalance(limitedCard.id))?.availableCredit,
+      maxInt,
     );
-    expect((await wallets.getById(limitedCard.id))?.openingBalance, 0);
+    await wallets.update(limitedCard.copyWith(openingBalance: -2));
+    expect((await wallets.getBalance(limitedCard.id))?.creditBalance, 2);
+    expect(
+      (await wallets.getBalance(limitedCard.id))?.availableCredit,
+      maxInt,
+    );
 
-    // Sanity check a valid card expense failure leaves the card untouched.
+    // Credit card expenses above the limit are recorded as actual activity
+    // and surfaced as over-limit rather than rejected.
     final card = await createWallet(
       name: 'Card',
       type: WalletType.creditCard,
       creditLimit: 5000,
     );
-    await expectLater(
-      addTransaction(
-        wallet: card,
-        category: food,
-        type: TransactionType.expense,
-        amount: 6000,
-        date: 1000,
-      ),
-      throwsA(isA<InsufficientWalletBalanceException>()),
+    await addTransaction(
+      wallet: card,
+      category: food,
+      type: TransactionType.expense,
+      amount: 6000,
+      date: 1000,
     );
-    expect((await wallets.getBalance(card.id))?.liabilityBalance, 0);
-    expect((await wallets.getBalance(card.id))?.availableCredit, 5000);
+    final overLimit = await wallets.getBalance(card.id);
+    expect(overLimit?.liabilityBalance, 6000);
+    expect(overLimit?.availableCredit, -1000);
+    expect(overLimit?.isCreditOverLimit, isTrue);
     expect(WalletLedgerEngine.safeInt(BigInt.from(1)), 1);
   });
 }

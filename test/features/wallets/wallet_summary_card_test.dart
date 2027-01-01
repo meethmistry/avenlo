@@ -20,6 +20,7 @@ import 'package:avenlo/features/wallets/presentation/widgets/wallet_list_tile.da
 import 'package:avenlo/features/wallets/presentation/widgets/wallet_summary_card.dart';
 import 'package:avenlo/shared/finance/wallet_visuals.dart';
 import 'package:avenlo/shared/currency/model/currency_model.dart';
+import 'package:avenlo/shared/currency/utils/currency_amount.dart';
 import 'package:avenlo/features/wallets/presentation/constants/wallet_strings.dart';
 import 'package:avenlo/shared/finance/constants/finance_strings.dart';
 
@@ -384,6 +385,36 @@ void main() {
       expect(progressOf(tester).value, 1.0);
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
     });
+
+    testWidgets(
+      'shows overpayment separately while zero outstanding keeps an empty bar',
+      (tester) async {
+        const summary = WalletSummary(
+          liabilityOutstandingByCurrency: {'INR': 0},
+          creditBalanceByCurrency: {'INR': 50000},
+          creditLimitByCurrency: {'INR': 500000},
+        );
+
+        await tester.pumpWidget(buildCard(summary));
+        await tester.pumpAndSettle();
+
+        expect(find.text('0% used'), findsOneWidget);
+        expect(progressOf(tester).value, 0.0);
+        expect(find.text(FinanceStrings.overLimit), findsNothing);
+        expect(find.text('₹5k'), findsOneWidget);
+        final overpayment = find.byKey(
+          const ValueKey('wallet-summary-overpayment'),
+        );
+        expect(overpayment, findsOneWidget);
+        expect(
+          tester.widget<Text>(overpayment).data,
+          FinanceStrings.overpaymentAmount(
+            formatMinorUnitsForCode(50000, 'INR'),
+          ),
+        );
+        expect(progressOf(tester).color, AppPalette.light.successBar);
+      },
+    );
 
     testWidgets('uses utilization thresholds for used progress colors', (
       tester,
@@ -826,7 +857,10 @@ void main() {
         find.descendant(of: tile, matching: find.text('Limit ₹7k')),
         findsOneWidget,
       );
-      expect(find.text('128.57% used'), findsNothing);
+      expect(
+        find.descendant(of: tile, matching: find.text('128.57% used')),
+        findsOneWidget,
+      );
       expect(progressOf(tester).value, 1.0);
       expect(progressOf(tester).color, AppPalette.light.creditDanger);
 

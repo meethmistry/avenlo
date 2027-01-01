@@ -6,8 +6,10 @@ import 'package:avenlo/core/constants/app_dimensions.dart';
 import 'package:avenlo/core/constants/app_insets.dart';
 import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
+import 'package:avenlo/core/finance/finance_math.dart';
 import 'package:avenlo/core/theme/app_text_style.dart';
 import 'package:avenlo/core/widgets/app_button.dart';
+import 'package:avenlo/core/widgets/app_dialog.dart';
 import 'package:avenlo/core/widgets/app_dropdown_field.dart';
 import 'package:avenlo/core/widgets/app_field_error.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
@@ -384,6 +386,27 @@ class _WalletFormPageState extends State<WalletFormPage> {
         _generalError = null;
       });
       return;
+    }
+
+    if (_type.isLiability && openingBalance! > creditLimit) {
+      final available = FinanceMath.safeSubtract(
+        creditLimit,
+        openingBalance,
+        label: 'Available credit',
+      );
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: WalletStrings.openingExceedsLimitTitle,
+        message: WalletStrings.openingExceedsLimitBody(
+          opening: formatMinorUnits(openingBalance, _currency),
+          limit: formatMinorUnits(creditLimit, _currency),
+          available: formatMinorUnits(available, _currency),
+        ),
+        icon: Icons.warning_amber_rounded,
+        iconColor: context.colors.warning,
+        confirmLabel: WalletStrings.openingExceedsLimitConfirm,
+      );
+      if (!confirmed || !mounted) return;
     }
 
     final wallet = Wallet(

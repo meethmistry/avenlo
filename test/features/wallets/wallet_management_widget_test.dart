@@ -643,6 +643,7 @@ void main() {
       name: 'Card',
       type: WalletType.creditCard,
       openingBalance: 2500,
+      creditLimit: 50000,
       currencyCode: 'USD',
     );
     await createWallet(
@@ -2146,6 +2147,34 @@ void main() {
 
       final summary = find.byKey(const ValueKey('financial-summary-card'));
       expect(summary, findsOneWidget);
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.creditCardMoneyIn),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.creditCardMoneyOut),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyIn),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.text(WalletStrings.moneyOut),
+        ),
+        findsNothing,
+      );
       final inBar = find.descendant(
         of: summary,
         matching: find.byKey(const ValueKey('financial-money-in-bar')),
@@ -2876,7 +2905,7 @@ void main() {
               .widget<Text>(
                 find.descendant(
                   of: summary,
-                  matching: find.text(WalletStrings.moneyIn),
+                  matching: find.text(WalletStrings.creditCardMoneyIn),
                 ),
               )
               .style
@@ -2888,7 +2917,7 @@ void main() {
               .widget<Text>(
                 find.descendant(
                   of: summary,
-                  matching: find.text(WalletStrings.moneyOut),
+                  matching: find.text(WalletStrings.creditCardMoneyOut),
                 ),
               )
               .style
@@ -3780,7 +3809,7 @@ void main() {
   );
 
   testWidgets(
-    'transfer form explains when no same-currency wallet can receive',
+    'transfer form allows a zero-outstanding card as an overpayment destination',
     (tester) async {
       await createWallet(name: 'Funded', openingBalance: 50000);
       await createWallet(
@@ -3793,13 +3822,37 @@ void main() {
       await pumpApp(tester);
       await openFromLauncher(tester, AppRoutes.transferNew);
 
-      final banner = find.byKey(const ValueKey('transfer-availability-banner'));
-      expect(banner, findsOneWidget);
       expect(
-        find.descendant(
-          of: banner,
-          matching: find.text(TransferStrings.noTransferDestination),
+        find.byKey(const ValueKey('transfer-availability-banner')),
+        findsNothing,
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transfer-from-selector')),
+      );
+      await tapVisible(tester, find.text('Funded').last);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('transfer-to-selector')),
+      );
+      final cardTile = find.ancestor(
+        of: find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Card'),
         ),
+        matching: find.byType(WalletOptionTile),
+      );
+      expect(tester.widget<WalletOptionTile>(cardTile).enabled, isTrue);
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Card'),
+        ),
+      );
+      await enterField(tester, AppStrings.amount, '100');
+      expect(
+        find.byKey(const ValueKey('transfer-overpayment-warning')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -3937,20 +3990,13 @@ void main() {
       expect(inSheet('Archived Dollar'), findsNothing);
       expect(
         find.byKey(const ValueKey('wallet-picker-unavailable-section')),
-        findsOneWidget,
-      );
-      expect(
-        inSheet(FinanceStrings.noOutstanding.toUpperCase()),
-        findsOneWidget,
+        findsNothing,
       );
       final dollarCardTile = find.ancestor(
         of: inSheet('Dollar Card'),
         matching: find.byType(WalletOptionTile),
       );
-      expect(tester.widget<WalletOptionTile>(dollarCardTile).enabled, isFalse);
-      await tester.tap(inSheet('Dollar Card'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.widget<WalletOptionTile>(dollarCardTile).enabled, isTrue);
 
       await tester.enterText(
         find.byKey(const ValueKey('wallet-picker-search')),
@@ -5741,15 +5787,25 @@ void main() {
         findsOneWidget,
       );
       await enterField(tester, AppStrings.amount, '4000');
-      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
       expect(
-        find.text(TransferStrings.paymentExceedsOutstanding),
+        find.byKey(const ValueKey('transfer-overpayment-warning')),
         findsOneWidget,
       );
+      expect(
+        find.text(TransferStrings.paymentExceedsOverpaymentWarning),
+        findsOneWidget,
+      );
+      expect(
+        find.text(TransferStrings.paymentExceedsOutstanding),
+        findsNothing,
+      );
       expect(await transfers.getAll(), isEmpty);
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, 300000);
 
       await enterField(tester, AppStrings.amount, '1000');
+      expect(
+        find.byKey(const ValueKey('transfer-overpayment-warning')),
+        findsNothing,
+      );
       await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
 
       final stored = (await transfers.getAll()).single;
@@ -5952,12 +6008,18 @@ void main() {
   );
 
   testWidgets(
-    'wallet details credit card disables pay bill without outstanding',
+    'wallet details credit card allows pay bill without outstanding for overpayment',
     (tester) async {
+      await createWallet(
+        name: 'Bank',
+        type: WalletType.bank,
+        openingBalance: 1000000,
+      );
       final card = await createWallet(
         name: 'Empty Card',
         type: WalletType.creditCard,
         creditLimit: 1000000,
+        color: '#EF4444',
       );
       await pumpApp(tester, initialLocation: '/wallets/${card.id}');
 
@@ -5966,16 +6028,10 @@ void main() {
       final expenseButton = tester.widget<AppButton>(expense);
       final payButton = tester.widget<AppButton>(pay);
       expect(expenseButton.onPressed, isNotNull);
-      expect(payButton.onPressed, isNull);
-      expect(
-        payButton.disabledBackgroundColor,
-        AppColors.white.withValues(alpha: 0.2),
-      );
-      expect(
-        payButton.disabledForegroundColor,
-        AppColors.white.withValues(alpha: 0.5),
-      );
+      expect(payButton.onPressed, isNotNull);
       expect(payButton.label, WalletStrings.payBill);
+      expect(payButton.foregroundColor, const Color(0xFFDC2626));
+      expect(payButton.backgroundColor, AppColors.white);
       expect(
         tester
             .widget<Icon>(
@@ -5985,7 +6041,14 @@ void main() {
               ),
             )
             .color,
-        AppColors.white.withValues(alpha: 0.5),
+        const Color(0xFFDC2626),
+      );
+      await tapVisible(tester, pay);
+      expect(find.byType(TransferFormPage), findsOneWidget);
+      await enterField(tester, AppStrings.amount, '100');
+      expect(
+        find.byKey(const ValueKey('transfer-overpayment-warning')),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },
@@ -6104,6 +6167,7 @@ void main() {
       name: 'Card',
       type: WalletType.creditCard,
       openingBalance: 50000,
+      creditLimit: 1000000,
       currencyCode: 'USD',
     );
     await createCategory('Food', CategoryType.expense);
@@ -8360,6 +8424,149 @@ void main() {
       expect(trailingRect.left, greaterThanOrEqualTo(0));
       expect(trailingRect.right, lessThanOrEqualTo(320));
       expect(titleRect.overlaps(trailingRect), isFalse);
+    },
+  );
+
+  testWidgets(
+    'credit card creation confirms an opening balance over the credit limit',
+    (tester) async {
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+      await tapVisible(tester, find.text(WalletStrings.addFirstWallet));
+      await enterField(tester, WalletStrings.walletName, 'Over Limit Card');
+
+      final typeField = find.byWidgetPredicate(
+        (widget) =>
+            widget is AppDropdownField<WalletType> &&
+            widget.label == WalletStrings.walletType,
+      );
+      await tapVisible(tester, typeField);
+      await tapVisible(tester, find.text(FinanceStrings.creditCard).last);
+
+      await enterField(tester, WalletStrings.openingBalance, '6000');
+      await enterField(tester, FinanceStrings.creditLimit, '5000');
+      await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+
+      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.text(WalletStrings.openingExceedsLimitTitle), findsOneWidget);
+      expect(await wallets.getAll(), isEmpty);
+
+      await tapVisible(
+        tester,
+        find.widgetWithText(
+          AppButton,
+          WalletStrings.openingExceedsLimitConfirm,
+        ),
+      );
+
+      final stored = (await wallets.getAll()).single;
+      expect(stored.type, WalletType.creditCard);
+      expect(stored.openingBalance, 600000);
+      expect(stored.creditLimit, 500000);
+    },
+  );
+
+  testWidgets('credit card expense over the limit warns but still saves', (
+    tester,
+  ) async {
+    final card = await createWallet(
+      name: 'Card',
+      type: WalletType.creditCard,
+      creditLimit: 100000,
+      color: '#EF4444',
+    );
+    await createCategory('Shopping', CategoryType.expense);
+    await pumpApp(tester);
+    await openFromLauncher(tester, '/transactions/new?type=expense');
+
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-wallet-selector')),
+    );
+    await tapVisible(tester, find.text('Card').last);
+    await enterField(tester, AppStrings.title, 'Laptop');
+    await enterField(tester, AppStrings.amount, '500');
+    expect(
+      find.byKey(const ValueKey('transaction-overlimit-warning')),
+      findsNothing,
+    );
+    await enterField(tester, AppStrings.amount, '1500');
+    expect(
+      find.byKey(const ValueKey('transaction-overlimit-warning')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(TransactionStrings.overLimitExpenseWarning),
+      findsOneWidget,
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('transaction-category-selector')),
+    );
+    await tapVisible(tester, find.text('Shopping').last);
+    await tapVisible(tester, find.widgetWithText(AppButton, AppStrings.save));
+
+    final stored = (await transactions.getAll()).single;
+    expect(stored.walletId, card.id);
+    expect(stored.amount, 150000);
+    final balance = await wallets.getBalance(card.id);
+    expect(balance?.liabilityBalance, 150000);
+    expect(balance?.availableCredit, -50000);
+    expect(balance?.isCreditOverLimit, isTrue);
+  });
+
+  testWidgets(
+    'credit card overpayment is shown on the wallet list and details',
+    (tester) async {
+      final cash = await createWallet(name: 'Cash', openingBalance: 1000000);
+      final card = await createWallet(
+        name: 'Card',
+        type: WalletType.creditCard,
+        creditLimit: 1000000,
+        color: '#EF4444',
+      );
+      await addTransfer(from: cash, to: card, amount: 100000);
+
+      await pumpApp(tester, initialLocation: AppRoutes.wallets);
+      final tile = walletTile('Card');
+      expect(tile, findsOneWidget);
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.byKey(const ValueKey('wallet-tile-overpayment')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.text(
+            FinanceStrings.overpaymentAmount(formatWalletAmount(card, 100000)),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await pumpApp(tester, initialLocation: '/wallets/${card.id}');
+      expect(
+        find.byKey(const ValueKey('wallet-header-overpayment')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('wallet-overpayment-stat')),
+        findsOneWidget,
+      );
+      expect(find.text('0% used'), findsOneWidget);
+      final progress = tester.widget<LinearProgressIndicator>(
+        find.descendant(
+          of: find.byKey(const ValueKey('wallet-details-card')),
+          matching: find.byType(LinearProgressIndicator),
+        ),
+      );
+      expect(progress.value, 0.0);
+      expect(
+        find.byKey(const ValueKey('wallet-summary-overpayment')),
+        findsNothing,
+      );
     },
   );
 }

@@ -67,7 +67,7 @@ void main() {
         12000,
       );
       expect(
-        FinanceMath.walletLiabilityBalance(
+        FinanceMath.walletLiabilityNet(
           openingBalance: 7000,
           income: 12000,
           expenses: 3000,
@@ -75,6 +75,36 @@ void main() {
           outgoingTransfers: 0,
         ),
         -2000,
+      );
+      expect(
+        FinanceMath.walletLiabilityBalance(
+          openingBalance: 7000,
+          income: 12000,
+          expenses: 3000,
+          incomingTransfers: 0,
+          outgoingTransfers: 0,
+        ),
+        0,
+      );
+      expect(
+        FinanceMath.walletCreditBalance(
+          openingBalance: 7000,
+          income: 12000,
+          expenses: 3000,
+          incomingTransfers: 0,
+          outgoingTransfers: 0,
+        ),
+        2000,
+      );
+      expect(
+        FinanceMath.walletCreditBalance(
+          openingBalance: 0,
+          income: 0,
+          expenses: 3000,
+          incomingTransfers: 0,
+          outgoingTransfers: 0,
+        ),
+        0,
       );
     });
 

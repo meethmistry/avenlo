@@ -290,7 +290,7 @@ class _WalletDetailsView extends StatelessWidget {
           WalletInfoCard(
             wallet: wallet,
             balance: balance,
-            canPayBill: balance.balance > 0,
+            canPayBill: wallet.isCreditCard,
             canTransferIn: loaded.hasTransferSource,
             canTransferOut: loaded.hasTransferDestination,
             transferHint: transferHint,

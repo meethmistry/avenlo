@@ -152,7 +152,8 @@ class WalletBalance {
     this.creditLimit = 0,
     this.assetBalance,
     this.liabilityBalance,
-  });
+    int? creditBalance,
+  }) : _creditBalance = creditBalance;
 
   factory WalletBalance.fromMap(Map<String, Object?> map) => WalletBalance(
     walletId: map['wallet_id'] as String,
@@ -165,6 +166,7 @@ class WalletBalance {
     creditLimit: map['credit_limit'] as int? ?? 0,
     assetBalance: map['asset_balance'] as int?,
     liabilityBalance: map['liability_balance'] as int?,
+    creditBalance: map['credit_balance'] as int?,
   );
 
   final String walletId;
@@ -177,9 +179,19 @@ class WalletBalance {
   final int creditLimit;
   final int? assetBalance;
   final int? liabilityBalance;
+  final int? _creditBalance;
 
   int get balance =>
       isLiability ? (liabilityBalance ?? 0) : (assetBalance ?? 0);
+
+  /// Credit card overpayment / credit balance, reported separately from
+  /// outstanding debt. Falls back to zero when the view did not provide it.
+  int get creditBalance =>
+      isLiability ? (_creditBalance ?? 0) : 0;
+
+  bool get hasCreditBalance => isLiability && creditBalance > 0;
+
+  int get outstandingBalance => isLiability ? balance : 0;
 
   int get availableCredit => isLiability
       ? FinanceMath.creditCardAvailable(

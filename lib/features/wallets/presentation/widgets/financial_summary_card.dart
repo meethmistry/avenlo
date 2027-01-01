@@ -26,6 +26,12 @@ class FinancialSummaryCard extends StatelessWidget {
     final c = context.colors;
     final moneyIn = summary.totalIncome + summary.totalIncomingTransfers;
     final moneyOut = summary.totalExpenses + summary.totalOutgoingTransfers;
+    final moneyInLabel = wallet.isCreditCard
+        ? WalletStrings.creditCardMoneyIn
+        : WalletStrings.moneyIn;
+    final moneyOutLabel = wallet.isCreditCard
+        ? WalletStrings.creditCardMoneyOut
+        : WalletStrings.moneyOut;
     final hasActivity = moneyIn > 0 || moneyOut > 0;
     final incomeColor = c.success;
     final expenseColor = c.error;
@@ -45,7 +51,7 @@ class FinancialSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: SummaryTotal(
-                  label: WalletStrings.moneyIn,
+                  label: moneyInLabel,
                   amount: formatWalletDetailAmount(wallet, moneyIn),
                   color: incomeColor,
                   alignEnd: false,
@@ -54,7 +60,7 @@ class FinancialSummaryCard extends StatelessWidget {
               AppGap.hM,
               Expanded(
                 child: SummaryTotal(
-                  label: WalletStrings.moneyOut,
+                  label: moneyOutLabel,
                   amount: formatWalletDetailAmount(wallet, moneyOut),
                   color: expenseColor,
                   alignEnd: true,

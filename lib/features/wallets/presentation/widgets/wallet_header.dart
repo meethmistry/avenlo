@@ -143,6 +143,15 @@ class WalletHeader extends StatelessWidget {
                   ? WalletStrings.includedInTotalPill
                   : WalletStrings.excludedFromTotalPill,
             ),
+            if (isLiability && balance.creditBalance > 0)
+              WalletHeaderPill(
+                key: const ValueKey('wallet-header-overpayment'),
+                icon: Icons.savings_outlined,
+                iconSize: AppDim.miniIconSize,
+                label: FinanceStrings.overpaymentAmount(
+                  formatWalletDetailAmount(wallet, balance.creditBalance),
+                ),
+              ),
           ],
         ),
       ],

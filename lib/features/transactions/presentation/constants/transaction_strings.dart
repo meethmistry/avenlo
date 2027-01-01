@@ -25,4 +25,8 @@ abstract class TransactionStrings {
 
   static const insufficientWalletBalance =
       'Amount exceeds available wallet balance';
+
+  static const overLimitExpenseWarning =
+      'This expense exceeds the available credit and will put the card over '
+      'its limit. You can still record it.';
 }

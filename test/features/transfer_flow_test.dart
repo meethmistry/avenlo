@@ -444,9 +444,21 @@ void main() {
         attemptTransfer(from: card.id, to: cash.id),
         throwsA(isA<InvalidTransferException>()),
       );
+      final secondCard = await createWallet(
+        wallets,
+        name: 'Second Card',
+        type: WalletType.creditCard,
+        creditLimit: 50000,
+      );
       await expectLater(
-        attemptTransfer(from: cash.id, to: card.id, amount: 25000),
-        throwsA(isA<CreditCardPaymentExceededException>()),
+        attemptTransfer(from: card.id, to: secondCard.id),
+        throwsA(
+          isA<InvalidTransferException>().having(
+            (e) => e.message,
+            'message',
+            contains('Transfers between credit cards are not supported'),
+          ),
+        ),
       );
       await expectLater(
         attemptTransfer(from: cash.id, to: card.id, amount: 0),
@@ -464,12 +476,26 @@ void main() {
         attemptTransfer(from: cash.id, to: usd.id, currency: 'INR'),
         throwsA(isA<InvalidTransferException>()),
       );
+      await expectLater(
+        attemptTransfer(from: card.id, to: card.id),
+        throwsA(isA<InvalidTransferException>()),
+      );
 
       expect(await transfers.getAll(includeDeleted: true), isEmpty);
       expect((await wallets.getBalance(cash.id))?.balance, 50000);
       expect((await wallets.getBalance(inactive.id))?.balance, 10000);
       expect((await wallets.getBalance(card.id))?.liabilityBalance, 20000);
       expect((await wallets.getBalance(usd.id))?.balance, 50000);
+
+      // Paying more than the outstanding balance is allowed and becomes a
+      // credit balance on the card; the source wallet decreases by the full
+      // payment and the card's available credit never exceeds its limit.
+      await attemptTransfer(from: cash.id, to: card.id, amount: 25000);
+      final paidCard = await wallets.getBalance(card.id);
+      expect(paidCard?.liabilityBalance, 0);
+      expect(paidCard?.creditBalance, 5000);
+      expect(paidCard?.availableCredit, 100000);
+      expect((await wallets.getBalance(cash.id))?.balance, 25000);
     },
   );
 }

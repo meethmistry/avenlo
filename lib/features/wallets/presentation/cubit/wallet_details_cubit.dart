@@ -137,9 +137,7 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
           hasTransferSource: sameCurrencyWallets.any(
             (other) => !other.isLiability && other.balance > 0,
           ),
-          hasTransferDestination: sameCurrencyWallets.any(
-            (other) => other.isLiability ? other.balance > 0 : true,
-          ),
+          hasTransferDestination: sameCurrencyWallets.isNotEmpty,
           selection: selection,
           fromDate: fromDate,
           toDate: toDate,

@@ -344,19 +344,16 @@ class TransactionRepository {
         ),
         label: 'Wallet balance',
       );
-      if (!allowOverdraft && transaction.type == TransactionType.expense) {
-        final available = targetInfo.isLiability
-            ? WalletLedgerEngine.safeInt(
-                BigInt.from(targetInfo.creditLimit) -
-                    BigInt.from(beforeBalance),
-                label: 'Available credit',
-              )
-            : beforeBalance;
-        targetAvailableBefore = available;
-        if (transaction.amount > available) {
+      // Credit card spending is never rejected for exceeding the limit; it is
+      // recorded as actual activity and surfaced as an over-limit warning.
+      if (!allowOverdraft &&
+          !targetInfo.isLiability &&
+          transaction.type == TransactionType.expense) {
+        targetAvailableBefore = beforeBalance;
+        if (transaction.amount > beforeBalance) {
           throw InsufficientWalletBalanceException(
             walletId: transaction.walletId,
-            available: available,
+            available: beforeBalance,
             required: transaction.amount,
           );
         }
@@ -381,6 +378,13 @@ class TransactionRepository {
         label: 'Wallet balance',
       );
       if (wallet.isLiability) {
+        WalletLedgerEngine.safeInt(
+          projection.creditBalance(
+            isLiability: wallet.isLiability,
+            openingBalance: wallet.openingBalance,
+          ),
+          label: 'Credit balance',
+        );
         WalletLedgerEngine.safeInt(
           BigInt.from(wallet.creditLimit) - BigInt.from(finalBalance),
           label: 'Available credit',

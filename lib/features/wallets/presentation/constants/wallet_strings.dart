@@ -101,6 +101,10 @@ abstract class WalletStrings {
 
   static const moneyOut = 'Money out';
 
+  static const creditCardMoneyIn = 'Payments';
+
+  static const creditCardMoneyOut = 'Spending';
+
   static const incomeTile = 'Income';
 
   static const expensesTile = 'Expenses';
@@ -183,11 +187,25 @@ abstract class WalletStrings {
       'Default uses the icon for the selected wallet type.';
 
   static const creditCardOpeningBalanceHelp =
-      'For a credit card, this is the opening outstanding balance and may be '
-      'negative or positive.';
+      'For a credit card, a positive amount is the opening outstanding balance; '
+      'a negative amount is an overpayment (credit balance).';
 
   static const availableCreditFormula =
       'Available credit = credit limit − outstanding balance';
+
+  static const openingExceedsLimitTitle =
+      'Opening balance exceeds credit limit';
+
+  static String openingExceedsLimitBody({
+    required String opening,
+    required String limit,
+    required String available,
+  }) =>
+      'The opening outstanding balance ($opening) is higher than the credit '
+      'limit ($limit). Available credit will be $available. Save this card '
+      'anyway?';
+
+  static const openingExceedsLimitConfirm = 'Save anyway';
 
   static String walletCurrencySemantics(String name, String formatted) =>
       '$name, $formatted';

@@ -71,11 +71,41 @@ class WalletFlowProjection {
     outgoingTransfers += BigInt.from(amount) * BigInt.from(sign);
   }
 
-  BigInt balance({required bool isLiability, required int openingBalance}) {
+  /// Signed net before clamping. For liabilities this may be negative,
+  /// representing an overpayment / credit balance.
+  BigInt signedBalance({
+    required bool isLiability,
+    required int openingBalance,
+  }) {
     final opening = BigInt.from(openingBalance);
     return isLiability
         ? opening + expenses - income + outgoingTransfers - incomingTransfers
         : opening + income - expenses + incomingTransfers - outgoingTransfers;
+  }
+
+  /// Displayed wallet balance: asset balance for assets and the outstanding
+  /// amount (never negative, never capped at the limit) for credit cards.
+  BigInt balance({required bool isLiability, required int openingBalance}) {
+    final signed = signedBalance(
+      isLiability: isLiability,
+      openingBalance: openingBalance,
+    );
+    if (!isLiability) return signed;
+    return signed > BigInt.zero ? signed : BigInt.zero;
+  }
+
+  /// Credit card overpayment / credit balance: the negative part of the signed
+  /// net. Always zero for asset wallets.
+  BigInt creditBalance({
+    required bool isLiability,
+    required int openingBalance,
+  }) {
+    if (!isLiability) return BigInt.zero;
+    final signed = signedBalance(
+      isLiability: isLiability,
+      openingBalance: openingBalance,
+    );
+    return signed < BigInt.zero ? -signed : BigInt.zero;
   }
 
   WalletFlowTotals toTotals() => WalletFlowTotals(
@@ -105,6 +135,7 @@ class WalletLedgerEntry {
     required this.amount,
     required this.delta,
     required this.balanceAfter,
+    this.creditBalanceAfter = 0,
   });
 
   final String id;
@@ -113,12 +144,20 @@ class WalletLedgerEntry {
   final int createdAt;
   final int amount;
 
-  /// Change applied to the wallet's balance (asset balance for assets,
-  /// outstanding amount for credit cards).
+  /// Change applied to the wallet's signed balance (asset balance for assets,
+  /// signed liability net for credit cards).
   final int delta;
+
+  /// Running asset balance, or running outstanding amount (clamped at zero)
+  /// for credit cards.
   final int balanceAfter;
 
+  /// Running credit card overpayment after this entry; always zero for assets.
+  final int creditBalanceAfter;
+
   int get balance => balanceAfter;
+
+  int get creditBalance => creditBalanceAfter;
 }
 
 /// Deterministic, date-aware wallet balance calculations.
@@ -139,7 +178,8 @@ class WalletLedgerEngine {
   static int incomeDelta(WalletLedgerEntryType type, int amount) =>
       type == WalletLedgerEntryType.income ? amount : -amount;
 
-  static BigInt balanceFromTotals({
+  /// Signed net before clamping liability overpayments.
+  static BigInt signedBalanceFromTotals({
     required bool isLiability,
     required int openingBalance,
     required WalletFlowTotals totals,
@@ -152,6 +192,37 @@ class WalletLedgerEngine {
     return isLiability
         ? opening + expenses - income + outgoing - incoming
         : opening + income - expenses + incoming - outgoing;
+  }
+
+  /// Displayed balance: asset balance for assets, clamped outstanding for
+  /// credit cards.
+  static BigInt balanceFromTotals({
+    required bool isLiability,
+    required int openingBalance,
+    required WalletFlowTotals totals,
+  }) {
+    final signed = signedBalanceFromTotals(
+      isLiability: isLiability,
+      openingBalance: openingBalance,
+      totals: totals,
+    );
+    if (!isLiability) return signed;
+    return signed > BigInt.zero ? signed : BigInt.zero;
+  }
+
+  /// Credit card overpayment for the given totals; always zero for assets.
+  static BigInt creditBalanceFromTotals({
+    required bool isLiability,
+    required int openingBalance,
+    required WalletFlowTotals totals,
+  }) {
+    if (!isLiability) return BigInt.zero;
+    final signed = signedBalanceFromTotals(
+      isLiability: isLiability,
+      openingBalance: openingBalance,
+      totals: totals,
+    );
+    return signed < BigInt.zero ? -signed : BigInt.zero;
   }
 
   static int safeBalance({
@@ -407,7 +478,18 @@ class WalletLedgerEngine {
     final entries = <WalletLedgerEntry>[];
     for (final event in rawEvents) {
       running += event.delta;
-      final safeRunning = safeInt(running, label: 'Wallet balance');
+      final safeDelta = safeInt(event.delta, label: 'Ledger movement');
+      final BigInt displayed;
+      final BigInt credit;
+      if (isLiability) {
+        displayed = running > BigInt.zero ? running : BigInt.zero;
+        credit = running < BigInt.zero ? -running : BigInt.zero;
+      } else {
+        displayed = running;
+        credit = BigInt.zero;
+      }
+      final safeDisplayed = safeInt(displayed, label: 'Wallet balance');
+      final safeCredit = safeInt(credit, label: 'Credit balance');
       if (fromDate != null && event.date < fromDate) continue;
       entries.add(
         WalletLedgerEntry(
@@ -416,8 +498,9 @@ class WalletLedgerEngine {
           date: event.date,
           createdAt: event.createdAt,
           amount: event.amount,
-          delta: safeInt(event.delta, label: 'Ledger movement'),
-          balanceAfter: safeRunning,
+          delta: safeDelta,
+          balanceAfter: safeDisplayed,
+          creditBalanceAfter: safeCredit,
         ),
       );
     }

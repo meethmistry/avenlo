@@ -143,6 +143,10 @@ abstract class FinanceStrings {
 
   static const overLimit = 'Over limit';
 
+  static const overpayment = 'Overpayment';
+
+  static const creditBalance = 'Credit balance';
+
   static String creditUsed(String percent) => '$percent used';
 
   static const creditCardPayment = 'Credit card payment';
@@ -155,6 +159,9 @@ abstract class FinanceStrings {
 
   static String outstandingAmount(String amount) =>
       '${FinanceStrings.outstanding} $amount';
+
+  static String overpaymentAmount(String amount) =>
+      '${FinanceStrings.overpayment} $amount';
 
   static String limitAmount(String amount) => '${FinanceStrings.limit} $amount';
 

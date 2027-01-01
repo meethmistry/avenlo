@@ -206,6 +206,10 @@ void main() {
         createCard(name: 'Bad Card', creditLimit: -1),
         throwsA(isA<WalletValidationException>()),
       );
+      await expectLater(
+        createCard(name: 'Zero Limit Card', creditLimit: 0),
+        throwsA(isA<WalletValidationException>()),
+      );
 
       final savings = await createWallet(
         name: 'Savings',
@@ -340,7 +344,7 @@ void main() {
   );
 
   test(
-    'rejects overpayment, insufficient source, invalid amount, currency mismatch and duplicate atomically',
+    'allows overpayment while rejecting insufficient source, invalid amount, currency mismatch and duplicate atomically',
     () async {
       final bank = await createWallet(openingBalance: 100000);
       final poorBank = await createWallet(
@@ -356,10 +360,6 @@ void main() {
       final category = await createExpenseCategory();
       await addPurchase(card: card, category: category, amount: 25000);
 
-      await expectLater(
-        addPayment(from: bank, card: card, amount: 30000),
-        throwsA(isA<CreditCardPaymentExceededException>()),
-      );
       await expectLater(
         addPayment(from: poorBank, card: card, amount: 10000),
         throwsA(isA<InsufficientBalanceException>()),
@@ -396,6 +396,17 @@ void main() {
       expect((await transfers.getAll()).length, 1);
       expect((await wallets.getBalance(bank.id))?.balance, 99000);
       expect((await wallets.getBalance(card.id))?.liabilityBalance, 24000);
+
+      await addPayment(from: bank, card: card, amount: 30000);
+      final cardBalance = await wallets.getBalance(card.id);
+      expect(cardBalance?.liabilityBalance, 0);
+      expect(cardBalance?.creditBalance, 6000);
+      expect(cardBalance?.availableCredit, 100000);
+      expect((await wallets.getBalance(bank.id))?.balance, 69000);
+      final totals = await transactions.getTotals(currencyCode: 'INR');
+      expect(totals.income, 0);
+      expect(totals.expense, 25000);
+      expect(await transfers.getAll(), hasLength(2));
     },
   );
 
@@ -433,36 +444,41 @@ void main() {
       expect((await wallets.getBalance(card.id))?.availableCredit, 75000);
       expect((await wallets.getBalance(bank.id))?.balance, 85000);
 
-      // Existing payment 15000 can be raised to at most the pre-payment
-      // outstanding of 40000; anything above must be rejected.
-      await expectLater(
-        transfers.update(
-          TransferRecord.fromMap({...payment.toMap(), 'amount': 50000}),
-        ),
-        throwsA(isA<CreditCardPaymentExceededException>()),
+      // Raising the payment above the outstanding balance creates an
+      // overpayment that is stored separately and does not extend available
+      // credit beyond the limit.
+      await transfers.update(
+        TransferRecord.fromMap({...payment.toMap(), 'amount': 50000}),
       );
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, 25000);
-      expect((await wallets.getBalance(bank.id))?.balance, 85000);
+      expect((await wallets.getBalance(card.id))?.liabilityBalance, 0);
+      expect((await wallets.getBalance(card.id))?.creditBalance, 10000);
+      expect((await wallets.getBalance(card.id))?.availableCredit, 100000);
+      expect((await wallets.getBalance(bank.id))?.balance, 50000);
 
       await transfers.softDelete(payment.id);
       expect((await wallets.getBalance(card.id))?.liabilityBalance, 40000);
+      expect((await wallets.getBalance(card.id))?.creditBalance, 0);
       expect((await wallets.getBalance(card.id))?.availableCredit, 60000);
       expect((await wallets.getBalance(bank.id))?.balance, 100000);
 
       await transfers.restore(payment.id);
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, 25000);
-      expect((await wallets.getBalance(bank.id))?.balance, 85000);
+      expect((await wallets.getBalance(card.id))?.liabilityBalance, 0);
+      expect((await wallets.getBalance(card.id))?.creditBalance, 10000);
+      expect((await wallets.getBalance(card.id))?.availableCredit, 100000);
+      expect((await wallets.getBalance(bank.id))?.balance, 50000);
 
       await transactions.softDelete(purchase.id);
-      // The app derives liability balances from actual rows, so removing the
-      // purchase leaves a credit (negative outstanding) balance.
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, -15000);
-      expect((await wallets.getBalance(card.id))?.availableCredit, 115000);
+      // Removing the purchase while the larger payment remains leaves a
+      // larger credit balance, still without extending available credit.
+      expect((await wallets.getBalance(card.id))?.liabilityBalance, 0);
+      expect((await wallets.getBalance(card.id))?.creditBalance, 50000);
+      expect((await wallets.getBalance(card.id))?.availableCredit, 100000);
       expect((await transactions.getTotals(currencyCode: 'INR')).expense, 0);
 
       await transactions.restore(purchase.id);
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, 25000);
-      expect((await wallets.getBalance(card.id))?.availableCredit, 75000);
+      expect((await wallets.getBalance(card.id))?.liabilityBalance, 0);
+      expect((await wallets.getBalance(card.id))?.creditBalance, 10000);
+      expect((await wallets.getBalance(card.id))?.availableCredit, 100000);
       expect(
         (await transactions.getTotals(currencyCode: 'INR')).expense,
         40000,
@@ -471,7 +487,7 @@ void main() {
   );
 
   test(
-    'restoring a payment that would exceed outstanding is rejected',
+    'restoring a payment that exceeds outstanding records an overpayment',
     () async {
       final bank = await createWallet(openingBalance: 100000);
       final card = await createCard(creditLimit: 100000);
@@ -490,14 +506,20 @@ void main() {
       );
       expect((await wallets.getBalance(card.id))?.liabilityBalance, 5000);
 
-      await expectLater(
-        transfers.restore(payment.id),
-        throwsA(isA<CreditCardPaymentExceededException>()),
-      );
+      await transfers.restore(payment.id);
+      expect(await transfers.getAll(), hasLength(1));
+      var cardBalance = await wallets.getBalance(card.id);
+      expect(cardBalance?.liabilityBalance, 0);
+      expect(cardBalance?.creditBalance, 3000);
+      expect(cardBalance?.availableCredit, 100000);
+      expect((await wallets.getBalance(bank.id))?.balance, 92000);
 
-      expect(await transfers.getAll(), isEmpty);
-      expect((await wallets.getBalance(card.id))?.liabilityBalance, 5000);
-      expect((await wallets.getBalance(bank.id))?.balance, 100000);
+      // Restoring an already active payment is idempotent.
+      await transfers.restore(payment.id);
+      cardBalance = await wallets.getBalance(card.id);
+      expect(cardBalance?.liabilityBalance, 0);
+      expect(cardBalance?.creditBalance, 3000);
+      expect((await wallets.getBalance(bank.id))?.balance, 92000);
     },
   );
 

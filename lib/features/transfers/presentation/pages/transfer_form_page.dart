@@ -210,12 +210,7 @@ class _TransferFormPageState extends State<TransferFormPage> {
       return available > 0;
     }
 
-    bool canReceive(Wallet wallet) {
-      if (!wallet.type.isLiability) return true;
-      var outstanding = loaded.balanceFor(wallet.id)?.balance ?? 0;
-      if (existing?.toWalletId == wallet.id) outstanding += existing!.amount;
-      return outstanding > 0;
-    }
+    bool canReceive(Wallet wallet) => true;
 
     var hasSource = false;
     for (final from in activeWallets.where(canSend)) {
@@ -532,13 +527,6 @@ class _TransferFormPageState extends State<TransferFormPage> {
     final from = _walletById(state, _fromWalletId);
     final to = _walletById(state, _toWalletId);
     final lockedFrom = _isFromLocked ? from : null;
-    final existing = _existing;
-    final existingAmount = existing != null && !existing.isDeleted
-        ? existing.amount
-        : 0;
-    final existingToWalletId = existing != null && !existing.isDeleted
-        ? existing.toWalletId
-        : null;
     final id = await pickWallet(
       context,
       title: FinanceStrings.toWallet,
@@ -554,13 +542,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
       requireAlternative: true,
       // A credit card source cannot send to any destination in V1.
       walletFilter: (wallet) => from?.type.isLiability != true,
-      walletUnavailable: (wallet, balance) {
-        if (!wallet.type.isLiability) return false;
-        var outstanding = balance?.balance ?? 0;
-        if (wallet.id == existingToWalletId) outstanding += existingAmount;
-        return outstanding <= 0;
-      },
-      unavailableSectionLabel: FinanceStrings.noOutstanding,
+      walletUnavailable: (wallet, balance) => false,
+      unavailableSectionLabel: FinanceStrings.unavailable,
     );
     if (id == null || !mounted) return;
     _applyToSelection(id);
@@ -770,6 +753,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
     String? noteError;
     if (from == null || from.isDeleted) {
       fromError = FinanceStrings.walletRequired;
+    } else if (from.type.isLiability && to?.type.isLiability == true) {
+      fromError = TransferStrings.creditCardToCreditCardUnsupported;
     } else if (from.type.isLiability) {
       fromError = TransferStrings.creditCardSourceNotSupported;
     } else if (!from.isActive) {
@@ -835,20 +820,6 @@ class _TransferFormPageState extends State<TransferFormPage> {
         }
         if (amount > available) {
           amountError = TransferStrings.insufficientSourceBalance;
-        }
-      }
-      if (amountError == null && to.type.isLiability) {
-        final toBalance = loaded?.balanceFor(to.id);
-        if (toBalance != null) {
-          var outstanding = toBalance.balance;
-          if (_existing != null &&
-              !_existing!.isDeleted &&
-              _existing!.toWalletId == to.id) {
-            outstanding += _existing!.amount;
-          }
-          if (amount > outstanding) {
-            amountError = TransferStrings.paymentExceedsOutstanding;
-          }
         }
       }
     }
@@ -922,6 +893,8 @@ class _TransferFormPageState extends State<TransferFormPage> {
         ? TransferStrings.insufficientSourceBalance
         : rawMessage.contains(TransferStrings.paymentExceedsFragment)
         ? TransferStrings.paymentExceedsOutstanding
+        : rawMessage.contains(TransferStrings.cardToCardFragment)
+        ? TransferStrings.creditCardToCreditCardUnsupported
         : rawMessage.contains(TransferStrings.creditCardSourceNotSupported)
         ? TransferStrings.creditCardSourceNotSupported
         : rawMessage.contains(TransferStrings.bothWalletsActiveFragment)
@@ -934,6 +907,21 @@ class _TransferFormPageState extends State<TransferFormPage> {
     if (transferCubit.state is TransferError) {
       await transferCubit.refresh();
     }
+  }
+
+  bool _paymentWouldOverpay({
+    required Wallet to,
+    required WalletBalance balance,
+    required int amount,
+  }) {
+    var outstanding = BigInt.from(balance.balance);
+    final existing = _existing;
+    if (existing != null &&
+        !existing.isDeleted &&
+        existing.toWalletId == to.id) {
+      outstanding += BigInt.from(existing.amount);
+    }
+    return BigInt.from(amount) > outstanding;
   }
 
   @override
@@ -964,6 +952,24 @@ class _TransferFormPageState extends State<TransferFormPage> {
                 final unavailableMessage = loaded == null
                     ? null
                     : _transferUnavailableMessage(loaded);
+                final toBalance = to == null
+                    ? null
+                    : loaded?.balanceFor(to.id);
+                final enteredAmount = parseAmountToMinorUnits(
+                  _amountController.text,
+                  decimalDigits: currency.decimalDigits,
+                );
+                final showsOverpaymentWarning =
+                    to != null &&
+                    to.type.isLiability &&
+                    toBalance != null &&
+                    enteredAmount != null &&
+                    enteredAmount > 0 &&
+                    _paymentWouldOverpay(
+                      to: to,
+                      balance: toBalance,
+                      amount: enteredAmount,
+                    );
 
                 return ListView(
                   clipBehavior: Clip.none,
@@ -1054,11 +1060,37 @@ class _TransferFormPageState extends State<TransferFormPage> {
                         decimal: true,
                       ),
                       onChanged: (_) {
-                        if (_amountError != null) {
-                          setState(() => _amountError = null);
-                        }
+                        setState(() => _amountError = null);
                       },
                     ),
+                    if (showsOverpaymentWarning) ...[
+                      AppGap.vS,
+                      AppCard(
+                        key: const ValueKey('transfer-overpayment-warning'),
+                        color: c.warningBg,
+                        padding: AppInsets.allS,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: AppDim.smallIconSize,
+                              color: c.warning,
+                            ),
+                            AppGap.hS,
+                            Expanded(
+                              child: Text(
+                                TransferStrings
+                                    .paymentExceedsOverpaymentWarning,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     AppGap.vM,
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

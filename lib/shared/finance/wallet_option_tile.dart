@@ -140,6 +140,24 @@ class WalletOptionTile extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (wallet.type.isLiability &&
+                        (balance?.creditBalance ?? 0) > 0)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          FinanceStrings.overpaymentAmount(
+                            formatWalletAmount(
+                              wallet,
+                              balance!.creditBalance,
+                            ),
+                          ),
+                          style: AppTextStyle.xxs.copyWith(
+                            color: c.success,
+                            fontWeight: AppTextStyle.weightSemiBold,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

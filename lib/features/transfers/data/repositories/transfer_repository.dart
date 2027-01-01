@@ -129,9 +129,10 @@ class TransferRepository {
   /// Creates the transfer atomically and validates both account sides.
   ///
   /// For a credit card bill payment (asset account -> credit card) the source
-  /// asset must have sufficient balance and the payment cannot exceed the
-  /// card's outstanding balance. Balances stay derived from transaction and
-  /// transfer rows, so creating this row updates both accounts atomically.
+  /// asset must have sufficient balance. Payments larger than the outstanding
+  /// balance are allowed and become a credit balance (overpayment). Balances
+  /// stay derived from transaction and transfer rows, so creating this row
+  /// updates both accounts atomically.
   Future<TransferRecord> create(
     TransferRecord transfer, {
     bool allowOverdraft = false,
@@ -152,7 +153,7 @@ class TransferRepository {
   }) async {
     return _database.transaction((txn) async {
       final previous = await _loadTransfer(txn, transfer.id);
-      if (previous == null) {
+      if (previous == null || previous.isDeleted) {
         throw InvalidTransferException('Transfer ${transfer.id} not found.');
       }
       await _validateTransfer(
@@ -168,7 +169,7 @@ class TransferRepository {
       final affected = await txn.update(
         'transfers',
         updated.toMap(),
-        where: 'id = ?',
+        where: 'id = ? AND deleted_at IS NULL',
         whereArgs: [transfer.id],
       );
       if (affected == 0) {
@@ -198,8 +199,8 @@ class TransferRepository {
     });
   }
 
-  /// Restoring a deleted transfer is validated so it cannot overpay a credit
-  /// card or overdraw an asset account.
+  /// Restoring a deleted transfer is validated so it cannot overdraw an asset
+  /// account. Credit card overpayments are allowed and tracked separately.
   Future<void> restore(String id) async {
     await _database.transaction((txn) async {
       final previous = await _loadTransfer(txn, id);
@@ -297,6 +298,11 @@ class TransferRepository {
 
     final from = await _loadWallet(txn, transfer.fromWalletId);
     final to = await _loadWallet(txn, transfer.toWalletId);
+    if (from.isLiability && to.isLiability) {
+      throw const InvalidTransferException(
+        'Transfers between credit cards are not supported.',
+      );
+    }
     if (from.isLiability) {
       throw const InvalidTransferException(
         'Credit cards cannot be used as a transfer source.',
@@ -381,24 +387,8 @@ class TransferRepository {
       );
     }
 
-    if (to.isLiability) {
-      final targetInfo = resolvedWallets[to.id]!;
-      final outstandingBefore = WalletLedgerEngine.safeInt(
-        projections[to.id]!.balance(
-          isLiability: true,
-          openingBalance: targetInfo.openingBalance,
-        ),
-        label: 'Outstanding balance',
-      );
-      if (transfer.amount > outstandingBefore) {
-        throw CreditCardPaymentExceededException(
-          walletId: to.id,
-          outstanding: outstandingBefore,
-          requested: transfer.amount,
-        );
-      }
-    }
-
+    // Payments above the current outstanding balance are accepted and stored
+    // as a separate credit balance (overpayment) on the card.
     sourceProjection.addOutgoingTransfer(transfer.amount);
     projections[to.id]!.addIncomingTransfer(transfer.amount);
 
@@ -414,6 +404,13 @@ class TransferRepository {
         label: 'Wallet balance',
       );
       if (wallet.isLiability) {
+        WalletLedgerEngine.safeInt(
+          projection.creditBalance(
+            isLiability: true,
+            openingBalance: wallet.openingBalance,
+          ),
+          label: 'Credit balance',
+        );
         WalletLedgerEngine.safeInt(
           BigInt.from(wallet.creditLimit) - BigInt.from(finalBalance),
           label: 'Available credit',

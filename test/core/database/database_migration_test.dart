@@ -65,8 +65,9 @@ void main() {
       whereArgs: [walletId],
     );
     expect(rows.single['credit_limit'], 50000);
-    expect(rows.single['liability_balance'], -10000);
-    expect(rows.single['available_credit'], 60000);
+    expect(rows.single['liability_balance'], 0);
+    expect(rows.single['credit_balance'], 10000);
+    expect(rows.single['available_credit'], 50000);
 
     await expectLater(
       db.update(

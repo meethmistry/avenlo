@@ -196,11 +196,23 @@ class WalletRepository {
       totals: totals,
     );
     if (isLiability) {
-      // Credit cards may carry a credit (negative outstanding) or an over-limit
-      // balance; only ensure the derived values fit in a SQLite integer.
-      WalletLedgerEngine.safeInt(resulting, label: 'Wallet balance');
+      // Credit cards may carry a credit balance (overpayment) or an over-limit
+      // outstanding balance; only ensure the derived values fit in a SQLite
+      // integer. Limit changes never alter the outstanding balance.
+      final outstanding = WalletLedgerEngine.safeInt(
+        resulting,
+        label: 'Wallet balance',
+      );
       WalletLedgerEngine.safeInt(
-        BigInt.from(prepared.creditLimit) - resulting,
+        WalletLedgerEngine.creditBalanceFromTotals(
+          isLiability: isLiability,
+          openingBalance: prepared.openingBalance,
+          totals: totals,
+        ),
+        label: 'Credit balance',
+      );
+      WalletLedgerEngine.safeInt(
+        BigInt.from(prepared.creditLimit) - BigInt.from(outstanding),
         label: 'Available credit',
       );
       return;
@@ -267,11 +279,12 @@ class WalletRepository {
     await _database.transaction((txn) async {
       final existing = await _loadWallet(txn, id);
       if (existing == null) throw WalletNotFoundException(id);
+      if (!existing.isDeleted) return;
       final now = AppClock.nowMs();
       final affected = await txn.update(
         'wallets',
         {'deleted_at': null, 'is_active': 1, 'updated_at': now},
-        where: 'id = ?',
+        where: 'id = ? AND deleted_at IS NOT NULL',
         whereArgs: [id],
       );
       if (affected == 0) throw WalletNotFoundException(id);
@@ -430,9 +443,18 @@ class WalletRepository {
       openingBalance: wallet.openingBalance,
       totals: totals,
     );
+    var creditBalance = 0;
     if (isLiability) {
-      // Validate derived available credit eagerly so reads never expose a
-      // wrapped/out-of-range integer to the UI.
+      // Validate derived values eagerly so reads never expose a wrapped or
+      // out-of-range integer to the UI.
+      creditBalance = WalletLedgerEngine.safeInt(
+        WalletLedgerEngine.creditBalanceFromTotals(
+          isLiability: isLiability,
+          openingBalance: wallet.openingBalance,
+          totals: totals,
+        ),
+        label: 'Credit balance',
+      );
       WalletLedgerEngine.safeInt(
         BigInt.from(wallet.creditLimit) - BigInt.from(balance),
         label: 'Available credit',
@@ -449,6 +471,7 @@ class WalletRepository {
       creditLimit: wallet.creditLimit,
       assetBalance: isLiability ? null : balance,
       liabilityBalance: isLiability ? balance : null,
+      creditBalance: isLiability ? creditBalance : 0,
     );
   }
 
@@ -501,6 +524,16 @@ class WalletRepository {
       openingBalance: wallet.openingBalance,
       totals: cutoffTotals,
     );
+    final creditBalance = isLiability
+        ? WalletLedgerEngine.safeInt(
+            WalletLedgerEngine.creditBalanceFromTotals(
+              isLiability: isLiability,
+              openingBalance: wallet.openingBalance,
+              totals: cutoffTotals,
+            ),
+            label: 'Credit balance',
+          )
+        : 0;
     final availableCredit = isLiability
         ? WalletLedgerEngine.safeInt(
             BigInt.from(wallet.creditLimit) - BigInt.from(currentBalance),
@@ -519,6 +552,7 @@ class WalletRepository {
       isLiability: isLiability,
       creditLimit: isLiability ? wallet.creditLimit : 0,
       availableCredit: availableCredit,
+      creditBalance: creditBalance,
     );
   }
 
@@ -726,7 +760,13 @@ class WalletRepository {
       BigInt.from(wallet.openingBalance),
       label: 'Opening balance',
     );
-    if (wallet.creditLimit < 0) {
+    if (wallet.type.isLiability) {
+      if (wallet.creditLimit <= 0) {
+        throw const WalletValidationException(
+          'Credit limit must be greater than zero for credit cards.',
+        );
+      }
+    } else if (wallet.creditLimit < 0) {
       throw const WalletValidationException('Credit limit cannot be negative.');
     }
     WalletLedgerEngine.safeInt(

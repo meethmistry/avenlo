@@ -201,11 +201,10 @@ class WalletListTile extends StatelessWidget {
         : overLimit
         ? c.creditDanger
         : creditUtilizationColor(context, utilizationPercent);
-    final statusLabel = overLimit
-        ? FinanceStrings.overLimit
-        : FinanceStrings.creditUsed(
-            formatCreditUtilizationPercent(utilizationPercent),
-          );
+    final usedLabel = FinanceStrings.creditUsed(
+      formatCreditUtilizationPercent(utilizationPercent),
+    );
+    final creditBalance = balance?.creditBalance ?? 0;
     final outstandingColor = inactive ? c.textPrimary : c.warning;
     final labelStyle = AppTextStyle.xxs.copyWith(
       color: labelColor,
@@ -231,13 +230,34 @@ class WalletListTile extends StatelessWidget {
               ),
             ),
             AppGap.hS,
-            Text(
-              statusLabel,
-              maxLines: 1,
-              style: AppTextStyle.xxs.copyWith(
-                color: statusColor,
-                fontWeight: AppTextStyle.weightBold,
-                height: AppTextStyle.lineHeightCompact,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    usedLabel,
+                    maxLines: 1,
+                    style: AppTextStyle.xxs.copyWith(
+                      color: statusColor,
+                      fontWeight: AppTextStyle.weightBold,
+                      height: AppTextStyle.lineHeightCompact,
+                    ),
+                  ),
+                  if (overLimit) ...[
+                    AppGap.hXS,
+                    Text(
+                      FinanceStrings.overLimit,
+                      maxLines: 1,
+                      style: AppTextStyle.xxs.copyWith(
+                        color: statusColor,
+                        fontWeight: AppTextStyle.weightBold,
+                        height: AppTextStyle.lineHeightCompact,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
@@ -305,6 +325,22 @@ class WalletListTile extends StatelessWidget {
             ),
           ],
         ),
+        if (creditBalance > 0) ...[
+          AppGap.vXS,
+          Text(
+            FinanceStrings.overpaymentAmount(
+              formatWalletAmount(wallet, creditBalance),
+            ),
+            key: const ValueKey('wallet-tile-overpayment'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.xxs.copyWith(
+              color: inactive ? c.textSecondary : c.success,
+              fontWeight: AppTextStyle.weightBold,
+              height: AppTextStyle.lineHeightCompact,
+            ),
+          ),
+        ],
       ],
     );
   }

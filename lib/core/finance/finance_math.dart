@@ -60,9 +60,13 @@ class FinanceMath {
     label: 'Wallet balance',
   );
 
-  /// Credit card liability balance (outstanding amount) using the same
-  /// accounting rules as `v_wallet_balances`.
-  static int walletLiabilityBalance({
+  /// Raw signed credit card liability net:
+  /// opening + expenses - income + outgoing transfers - incoming transfers.
+  ///
+  /// Positive values are outstanding debt; negative values are an overpayment
+  /// (credit balance). This intermediate value is never exposed as an
+  /// outstanding balance, which is clamped at zero.
+  static int walletLiabilityNet({
     required int openingBalance,
     required int income,
     required int expenses,
@@ -76,6 +80,44 @@ class FinanceMath {
         BigInt.from(incomingTransfers),
     label: 'Wallet balance',
   );
+
+  /// Credit card outstanding balance: the positive part of the signed net.
+  /// Never negative and never capped at the credit limit.
+  static int walletLiabilityBalance({
+    required int openingBalance,
+    required int income,
+    required int expenses,
+    required int incomingTransfers,
+    required int outgoingTransfers,
+  }) {
+    final net = walletLiabilityNet(
+      openingBalance: openingBalance,
+      income: income,
+      expenses: expenses,
+      incomingTransfers: incomingTransfers,
+      outgoingTransfers: outgoingTransfers,
+    );
+    return net > 0 ? net : 0;
+  }
+
+  /// Credit card overpayment / credit balance: the negative part of the signed
+  /// net. Stored and reported separately from outstanding debt.
+  static int walletCreditBalance({
+    required int openingBalance,
+    required int income,
+    required int expenses,
+    required int incomingTransfers,
+    required int outgoingTransfers,
+  }) {
+    final net = walletLiabilityNet(
+      openingBalance: openingBalance,
+      income: income,
+      expenses: expenses,
+      incomingTransfers: incomingTransfers,
+      outgoingTransfers: outgoingTransfers,
+    );
+    return net < 0 ? -net : 0;
+  }
 
   static int walletBalance({
     required bool isLiability,

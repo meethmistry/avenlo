@@ -40,9 +40,9 @@ class CreditDetails extends StatelessWidget {
     final barValue = isOverLimit
         ? 1.0
         : (percent / creditUtilizationLimit).clamp(0.0, 1.0).toDouble();
-    final statusLabel = isOverLimit
-        ? FinanceStrings.overLimit
-        : FinanceStrings.creditUsed(formatCreditUtilizationPercent(percent));
+    final usedLabel = FinanceStrings.creditUsed(
+      formatCreditUtilizationPercent(percent),
+    );
     final available = formatWalletDetailAmount(wallet, balance.availableCredit);
     final opening = formatWalletDetailAmount(wallet, wallet.openingBalance);
     final limit = formatWalletDetailAmount(wallet, balance.creditLimit);
@@ -83,15 +83,33 @@ class CreditDetails extends StatelessWidget {
             ),
             AppGap.hS,
             Flexible(
-              child: Text(
-                statusLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: AppTextStyle.xs.copyWith(
-                  color: statusColor,
-                  fontWeight: AppTextStyle.weightBold,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      usedLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: AppTextStyle.xs.copyWith(
+                        color: statusColor,
+                        fontWeight: AppTextStyle.weightBold,
+                      ),
+                    ),
+                  ),
+                  if (isOverLimit) ...[
+                    AppGap.hXS,
+                    Text(
+                      FinanceStrings.overLimit,
+                      maxLines: 1,
+                      style: AppTextStyle.xs.copyWith(
+                        color: statusColor,
+                        fontWeight: AppTextStyle.weightBold,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
@@ -134,6 +152,17 @@ class CreditDetails extends StatelessWidget {
             ),
           ],
         ),
+        if (balance.creditBalance > 0) ...[
+          AppGap.vS,
+          WalletInlineStat(
+            key: const ValueKey('wallet-overpayment-stat'),
+            label: FinanceStrings.overpayment,
+            value: formatWalletDetailAmount(wallet, balance.creditBalance),
+            labelStyle: labelStyle,
+            valueStyle: valueStyle.copyWith(color: c.success),
+            alignEnd: false,
+          ),
+        ],
       ],
     );
   }

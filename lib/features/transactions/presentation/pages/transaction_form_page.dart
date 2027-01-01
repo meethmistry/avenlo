@@ -327,13 +327,12 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       errors.add(FinanceStrings.walletRequired);
     } else if (amountError == null &&
         amount != null &&
-        _type == TransactionType.expense) {
+        _type == TransactionType.expense &&
+        !wallet.type.isLiability) {
       final loaded = walletState is WalletLoaded ? walletState : null;
       final balance = loaded?.balanceFor(wallet.id);
       if (balance != null) {
-        var available = wallet.type.isLiability
-            ? balance.availableCredit
-            : balance.balance;
+        var available = balance.balance;
         final existing = _existing;
         if (existing != null &&
             !existing.isDeleted &&
@@ -431,6 +430,25 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     }
   }
 
+  bool _expenseWouldExceedLimit({
+    required Wallet wallet,
+    required WalletBalance balance,
+    required int amount,
+  }) {
+    var signedNet = BigInt.from(balance.balance) -
+        BigInt.from(balance.creditBalance);
+    final existing = _existing;
+    if (existing != null &&
+        !existing.isDeleted &&
+        existing.walletId == wallet.id) {
+      signedNet = existing.type == TransactionType.expense
+          ? signedNet - BigInt.from(existing.amount)
+          : signedNet + BigInt.from(existing.amount);
+    }
+    final resultingNet = signedNet + BigInt.from(amount);
+    return resultingNet > BigInt.from(balance.creditLimit);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -458,6 +476,24 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                 final activeWallets = walletState is WalletLoaded
                     ? walletState.activeWallets
                     : const <Wallet>[];
+                final enteredAmount = currency == null
+                    ? null
+                    : parseAmountToMinorUnits(
+                        _amountController.text,
+                        decimalDigits: currency.decimalDigits,
+                      );
+                final showsOverLimitWarning =
+                    wallet != null &&
+                    balance != null &&
+                    wallet.type.isLiability &&
+                    _type == TransactionType.expense &&
+                    enteredAmount != null &&
+                    enteredAmount > 0 &&
+                    _expenseWouldExceedLimit(
+                      wallet: wallet,
+                      balance: balance,
+                      amount: enteredAmount,
+                    );
 
                 return ListView(
                   clipBehavior: Clip.none,
@@ -568,11 +604,36 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                         decimal: true,
                       ),
                       onChanged: (_) {
-                        if (_amountError != null) {
-                          setState(() => _amountError = null);
-                        }
+                        setState(() => _amountError = null);
                       },
                     ),
+                    if (showsOverLimitWarning) ...[
+                      AppGap.vS,
+                      AppCard(
+                        key: const ValueKey('transaction-overlimit-warning'),
+                        color: c.warningBg,
+                        padding: AppInsets.allS,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: AppDim.smallIconSize,
+                              color: c.warning,
+                            ),
+                            AppGap.hS,
+                            Expanded(
+                              child: Text(
+                                TransactionStrings.overLimitExpenseWarning,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     AppGap.vM,
                     BlocBuilder<CategoryCubit, CategoryState>(
                       builder: (context, state) {

@@ -77,6 +77,17 @@ class TransferCreditCardSummary extends StatelessWidget {
             label: FinanceStrings.creditLimit,
             value: formatWalletAmount(wallet, balance?.creditLimit ?? 0),
           ),
+          if ((balance?.creditBalance ?? 0) > 0)
+            AppLabelValueRow(
+              compact: true,
+              padding: AppInsets.vXXS,
+              spacing: 0,
+              labelStyle: context.text.bodySmall,
+              valueStyle: AppTextStyle.bodyStrong,
+              label: FinanceStrings.overpayment,
+              value: formatWalletAmount(wallet, balance!.creditBalance),
+              valueColor: c.success,
+            ),
         ],
       ),
     );

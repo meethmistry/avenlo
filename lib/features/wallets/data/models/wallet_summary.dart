@@ -12,6 +12,7 @@ class WalletSummary {
     this.totalCount = 0,
     this.assetTotalsByCurrency = const <String, int>{},
     this.liabilityOutstandingByCurrency = const <String, int>{},
+    this.creditBalanceByCurrency = const <String, int>{},
     this.creditLimitByCurrency = const <String, int>{},
   });
 
@@ -20,6 +21,7 @@ class WalletSummary {
     var totalCount = 0;
     final assets = <String, BigInt>{};
     final liabilities = <String, BigInt>{};
+    final creditBalances = <String, BigInt>{};
     final creditLimits = <String, BigInt>{};
 
     for (final balance in balances) {
@@ -32,6 +34,9 @@ class WalletSummary {
         liabilities[balance.currencyCode] =
             (liabilities[balance.currencyCode] ?? BigInt.zero) +
             BigInt.from(balance.balance);
+        creditBalances[balance.currencyCode] =
+            (creditBalances[balance.currencyCode] ?? BigInt.zero) +
+            BigInt.from(balance.creditBalance);
         creditLimits[balance.currencyCode] =
             (creditLimits[balance.currencyCode] ?? BigInt.zero) +
             BigInt.from(balance.creditLimit);
@@ -52,6 +57,10 @@ class WalletSummary {
       for (final entry in liabilities.entries)
         entry.key: convert(entry.value, 'Liability total'),
     };
+    final credits = <String, int>{
+      for (final entry in creditBalances.entries)
+        entry.key: convert(entry.value, 'Credit balance total'),
+    };
     final limits = <String, int>{
       for (final entry in creditLimits.entries)
         entry.key: convert(entry.value, 'Credit limit total'),
@@ -69,6 +78,7 @@ class WalletSummary {
       liabilityOutstandingByCurrency: Map<String, int>.unmodifiable(
         outstanding,
       ),
+      creditBalanceByCurrency: Map<String, int>.unmodifiable(credits),
       creditLimitByCurrency: Map<String, int>.unmodifiable(limits),
     );
   }
@@ -82,6 +92,10 @@ class WalletSummary {
   /// Credit card outstanding liabilities per currency.
   final Map<String, int> liabilityOutstandingByCurrency;
 
+  /// Credit card overpayments / credit balances per currency. Kept separate
+  /// from outstanding debt and never counted as income or assets.
+  final Map<String, int> creditBalanceByCurrency;
+
   /// Total credit card limits per currency.
   final Map<String, int> creditLimitByCurrency;
 
@@ -92,6 +106,9 @@ class WalletSummary {
 
   int liabilityOutstandingFor(String currencyCode) =>
       liabilityOutstandingByCurrency[currencyCode] ?? 0;
+
+  int creditBalanceFor(String currencyCode) =>
+      creditBalanceByCurrency[currencyCode] ?? 0;
 
   int creditLimitFor(String currencyCode) =>
       creditLimitByCurrency[currencyCode] ?? 0;
@@ -108,6 +125,12 @@ class WalletSummary {
         (sum, value) =>
             FinanceMath.safeAdd(sum, value, label: 'Liability total'),
       );
+
+  int get totalCreditBalance => creditBalanceByCurrency.values.fold(
+    0,
+    (sum, value) =>
+        FinanceMath.safeAdd(sum, value, label: 'Credit balance total'),
+  );
 
   int get totalCreditLimit => creditLimitByCurrency.values.fold(
     0,
@@ -145,18 +168,23 @@ class WalletSummary {
 
   bool get hasLiabilities => liabilityOutstandingByCurrency.isNotEmpty;
 
-  /// Currencies in which the user holds or owes a non-zero amount, sorted.
+  bool get hasCreditBalances => creditBalanceByCurrency.isNotEmpty;
+
+  /// Currencies in which the user holds, owes, or has overpaid a non-zero
+  /// amount, sorted.
   List<String> get currenciesWithAmounts {
     final codes = <String>{
       ...assetTotalsByCurrency.keys,
       ...liabilityOutstandingByCurrency.keys,
+      ...creditBalanceByCurrency.keys,
     };
     final result =
         codes
             .where(
               (code) =>
                   assetTotalFor(code) != 0 ||
-                  liabilityOutstandingFor(code) != 0,
+                  liabilityOutstandingFor(code) != 0 ||
+                  creditBalanceFor(code) != 0,
             )
             .toList()
           ..sort();
@@ -172,6 +200,9 @@ class WalletSummary {
 
   Iterable<String> get liabilityCurrencies =>
       liabilityOutstandingByCurrency.keys;
+
+  Iterable<String> get creditBalanceCurrencies =>
+      creditBalanceByCurrency.keys;
 }
 
 /// Per-wallet income/expense/transfer breakdown for the details screen.
@@ -188,6 +219,7 @@ class WalletFinancialSummary {
     required this.isLiability,
     this.creditLimit = 0,
     this.availableCredit = 0,
+    this.creditBalance = 0,
   });
 
   final String walletId;
@@ -202,6 +234,10 @@ class WalletFinancialSummary {
   final bool isLiability;
   final int creditLimit;
   final int availableCredit;
+
+  /// Credit card overpayment / credit balance for this wallet; zero for
+  /// assets or cards with no overpayment.
+  final int creditBalance;
 
   int get netTransactions =>
       FinanceMath.safeSubtract(totalIncome, totalExpenses, label: 'Net income');

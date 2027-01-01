@@ -154,6 +154,7 @@ class WalletSummaryCard extends StatelessWidget {
         _CreditSummaryBlock(
           currencyCode: liabilityCurrencies[i],
           outstanding: summary.liabilityOutstandingFor(liabilityCurrencies[i]),
+          creditBalance: summary.creditBalanceFor(liabilityCurrencies[i]),
           creditLimit: summary.creditLimitFor(liabilityCurrencies[i]),
           availableCredit: summary.availableCreditFor(liabilityCurrencies[i]),
         ),
@@ -235,12 +236,14 @@ class _CreditSummaryBlock extends StatelessWidget {
   const _CreditSummaryBlock({
     required this.currencyCode,
     required this.outstanding,
+    required this.creditBalance,
     required this.creditLimit,
     required this.availableCredit,
   });
 
   final String currencyCode;
   final int outstanding;
+  final int creditBalance;
   final int creditLimit;
   final int availableCredit;
 
@@ -371,6 +374,21 @@ class _CreditSummaryBlock extends StatelessWidget {
             ),
           ],
         ),
+        if (creditBalance > 0) ...[
+          AppGap.vXS,
+          Text(
+            FinanceStrings.overpaymentAmount(
+              formatMinorUnitsForCode(creditBalance, currencyCode),
+            ),
+            key: const ValueKey('wallet-summary-overpayment'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.xxs.copyWith(
+              color: c.success,
+              fontWeight: AppTextStyle.weightSemiBold,
+            ),
+          ),
+        ],
       ],
     );
   }

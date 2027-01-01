@@ -1056,21 +1056,39 @@ final List<String> schemaStatementsV1 = <String>[
     END AS asset_balance,
     CASE
       WHEN w.type = 'credit_card' THEN
-        w.opening_balance
-        + COALESCE(tx.total_expense, 0)
-        - COALESCE(tx.total_income, 0)
-        + COALESCE(tr.total_outgoing, 0)
-        - COALESCE(tr.total_incoming, 0)
-      ELSE NULL
-    END AS liability_balance,
-    CASE
-      WHEN w.type = 'credit_card' THEN
-        w.credit_limit - (
+        MAX(
           w.opening_balance
           + COALESCE(tx.total_expense, 0)
           - COALESCE(tx.total_income, 0)
           + COALESCE(tr.total_outgoing, 0)
-          - COALESCE(tr.total_incoming, 0)
+          - COALESCE(tr.total_incoming, 0),
+          0
+        )
+      ELSE NULL
+    END AS liability_balance,
+    CASE
+      WHEN w.type = 'credit_card' THEN
+        MAX(
+          -(
+            w.opening_balance
+            + COALESCE(tx.total_expense, 0)
+            - COALESCE(tx.total_income, 0)
+            + COALESCE(tr.total_outgoing, 0)
+            - COALESCE(tr.total_incoming, 0)
+          ),
+          0
+        )
+      ELSE NULL
+    END AS credit_balance,
+    CASE
+      WHEN w.type = 'credit_card' THEN
+        w.credit_limit - MAX(
+          w.opening_balance
+          + COALESCE(tx.total_expense, 0)
+          - COALESCE(tx.total_income, 0)
+          + COALESCE(tr.total_outgoing, 0)
+          - COALESCE(tr.total_incoming, 0),
+          0
         )
       ELSE NULL
     END AS available_credit

@@ -43,6 +43,7 @@ void main() {
     String name = 'Cash',
     WalletType type = WalletType.cash,
     int openingBalance = 0,
+    int? creditLimit,
     String currencyCode = 'INR',
     bool includeInTotal = true,
     bool isActive = true,
@@ -56,6 +57,7 @@ void main() {
         name: name,
         type: type,
         openingBalance: openingBalance,
+        creditLimit: creditLimit ?? (type.isLiability ? 1000000 : 0),
         currencyCode: currencyCode,
         includeInTotal: includeInTotal,
         isActive: isActive,
@@ -307,7 +309,9 @@ void main() {
           throwsA(isA<WalletValidationException>()),
         );
         await expectLater(
-          wallets.update(wallet.copyWith(type: WalletType.creditCard)),
+          wallets.update(
+            wallet.copyWith(type: WalletType.creditCard, creditLimit: 1000000),
+          ),
           throwsA(isA<WalletValidationException>()),
         );
 
@@ -340,6 +344,7 @@ void main() {
         final changed = await wallets.update(
           wallet.copyWith(
             type: WalletType.creditCard,
+            creditLimit: 1000000,
             currencyCode: 'USD',
             openingBalance: -500,
           ),

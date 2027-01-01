@@ -182,6 +182,7 @@ void main() {
       'name': 'Credit Card',
       'type': 'credit_card',
       'opening_balance': -10000,
+      'credit_limit': 50000,
       'currency_code': 'INR',
       'created_at': now,
       'updated_at': now,
@@ -193,7 +194,9 @@ void main() {
     );
     expect(row.first['is_liability'], 1);
     expect(row.first['asset_balance'], isNull);
-    expect(row.first['liability_balance'], -10000);
+    expect(row.first['liability_balance'], 0);
+    expect(row.first['credit_balance'], 10000);
+    expect(row.first['available_credit'], 50000);
   });
 
   test('category hierarchy rejects type mismatch and cycles', () async {

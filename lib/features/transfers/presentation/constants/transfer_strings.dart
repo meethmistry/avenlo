@@ -53,6 +53,15 @@ abstract class TransferStrings {
   static const creditCardSourceNotSupported =
       'Credit cards cannot be used as a transfer source';
 
+  static const creditCardToCreditCardUnsupported =
+      'Transfers between credit cards are not supported';
+
+  static const cardToCardFragment = 'Transfers between credit cards';
+
+  static const paymentExceedsOverpaymentWarning =
+      'This payment exceeds the outstanding balance. The extra amount will be '
+      'recorded as an overpayment (credit balance) on the card.';
+
   static const transferWalletInactive =
       'Both wallets must be active to transfer';
 
