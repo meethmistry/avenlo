@@ -51,7 +51,8 @@ class TransactionsPage extends StatefulWidget {
 }
 
 class _TransactionsPageState extends State<TransactionsPage> {
-  WalletActivityFilter _filter = WalletActivityFilter.all;
+  WalletActivityFilterSelection _selection =
+      const WalletActivityFilterSelection.all();
   ({int fromDate, int toDate})? _selectedPeriod =
       WalletActivityPeriod.currentMonthBounds();
 
@@ -159,7 +160,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
     await _refreshAll();
   }
 
-  ({List<WalletActivity> activities, ({int fromDate, int toDate})? period})
+  ({
+    List<WalletActivity> activities,
+    List<WalletActivity> periodActivities,
+    ({int fromDate, int toDate})? period,
+    Map<WalletActivityFilter, int> counts,
+  })
   _buildActivities({
     required WalletState walletState,
     required CategoryState categoryState,
@@ -234,19 +240,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
 
     final period = _selectedPeriod;
-    final filtered = activities.where((activity) {
-      if (!activity.matches(_filter)) return false;
+    final periodActivities = activities.where((activity) {
       if (period == null) return true;
       if (activity.date < period.fromDate || activity.date > period.toDate) {
         return false;
       }
       return true;
     }).toList();
+    final counts = <WalletActivityFilter, int>{
+      for (final option in WalletActivityFilter.values)
+        option: periodActivities
+            .where((activity) => activity.matches(option))
+            .length,
+    };
+    final filtered = periodActivities.where(_selection.matches).toList();
     filtered.sort((a, b) {
       final byDate = b.date.compareTo(a.date);
       return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
     });
-    return (activities: filtered, period: period);
+    return (
+      activities: filtered,
+      periodActivities: periodActivities,
+      period: period,
+      counts: counts,
+    );
   }
 
   @override
@@ -312,6 +329,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             );
                             final activities = result.activities;
                             final period = result.period;
+                            final categories = categoryState is CategoryLoaded
+                                ? categoryState.categories
+                                : const <Category>[];
 
                             return RefreshIndicator(
                               onRefresh: _refreshAll,
@@ -324,11 +344,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 ),
                                 children: [
                                   WalletActivityFiltersBar(
-                                    filter: _filter,
+                                    selection: _selection,
                                     fromDate: period?.fromDate,
                                     toDate: period?.toDate,
-                                    onFilterChanged: (filter) =>
-                                        setState(() => _filter = filter),
+                                    filterCounts: result.counts,
+                                    activities: result.periodActivities,
+                                    categories: categories,
+                                    onSelectionChanged: (selection) =>
+                                        setState(() => _selection = selection),
                                     onPreviousMonth: () =>
                                         _shiftMonth(period, -1),
                                     onNextMonth: () => _shiftMonth(period, 1),

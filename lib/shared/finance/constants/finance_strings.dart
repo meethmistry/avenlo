@@ -32,6 +32,10 @@ abstract class FinanceStrings {
 
   static const all = 'All';
 
+  static const filter = 'Filter';
+
+  static const filterTransactions = 'Filter transactions';
+
   static const clear = 'Clear';
 
   static const dateRange = 'Date range';
@@ -47,6 +51,17 @@ abstract class FinanceStrings {
   static const nextMonth = 'Next month';
 
   static const transfers = 'Transfers';
+
+  static const categories = 'Categories';
+
+  static const incomeCategories = 'Income categories';
+
+  static const expenseCategories = 'Expense categories';
+
+  static const allCategories = 'All categories';
+
+  static String transactionCount(int count) =>
+      count == 1 ? '1 transaction' : '$count transactions';
 
   static const wallet = 'Wallet';
 

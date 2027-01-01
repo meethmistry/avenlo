@@ -16,6 +16,11 @@ abstract class AppColors {
   static const onPrimary = Color(0xFFFFFFFF);
   static const gradientStart = Color(0xFF6254E8);
   static const gradientEnd = Color(0xFF4338B8);
+
+  /// Theme primaries: light theme uses the deeper gradient end, dark theme
+  /// keeps the brand indigo so it stays vibrant on dark surfaces.
+  static const lightPrimary = gradientEnd;
+  static const darkPrimary = primary;
   static const onGradientMuted = Color(0xFFF0EEFF);
 
   // ---------- Light ----------
@@ -28,7 +33,7 @@ abstract class AppColors {
   static const lightTextPrimary = Color(0xFF12121A);
   static const lightTextSecondary = Color(0xFF5B5B6B);
   static const lightTextDisabled = Color(0xFFA3A3B2);
-  static const lightPrimaryText = Color(0xFF6254E8);
+  static const lightPrimaryText = lightPrimary;
   static const lightPrimaryContainer = Color(0xFFECEAFD);
   static const lightOnPrimaryContainer = Color(0xFF2E2390);
   static const lightShadowKey = Color(0x0F1B1748);
@@ -160,15 +165,15 @@ abstract class AppColors {
   static const darkIconOnError = darkOnError;
 
   // ---------- Buttons (light / dark semantic roles) ----------
-  static const lightButtonFilledBackground = primary;
+  static const lightButtonFilledBackground = lightPrimary;
   static const lightButtonFilledText = onPrimary;
   static const lightButtonFilledIcon = lightIconOnPrimary;
-  static const lightButtonPrimaryBorder = primary;
+  static const lightButtonPrimaryBorder = lightPrimary;
 
-  static const darkButtonFilledBackground = primary;
+  static const darkButtonFilledBackground = darkPrimary;
   static const darkButtonFilledText = onPrimary;
   static const darkButtonFilledIcon = darkIconOnPrimary;
-  static const darkButtonPrimaryBorder = primary;
+  static const darkButtonPrimaryBorder = darkPrimary;
 
   static const lightButtonOutlinedBackground = lightPrimaryContainer;
   static const lightButtonOutlinedText = lightOnPrimaryContainer;

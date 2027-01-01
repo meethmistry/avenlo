@@ -24,7 +24,7 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     this.hasSameCurrencyActiveWallet = false,
     this.hasTransferSource = false,
     this.hasTransferDestination = false,
-    this.filter = WalletActivityFilter.all,
+    this.selection = const WalletActivityFilterSelection.all(),
     this.fromDate,
     this.toDate,
   });
@@ -37,17 +37,39 @@ final class WalletDetailsLoaded extends WalletDetailsState {
   final bool hasSameCurrencyActiveWallet;
   final bool hasTransferSource;
   final bool hasTransferDestination;
-  final WalletActivityFilter filter;
+  final WalletActivityFilterSelection selection;
   final int? fromDate;
   final int? toDate;
+
+  /// Primary activity filter for simple single-type selections. Multi-select
+  /// selections are represented by [selection]; this getter preserves the
+  /// legacy API for callers that only need a single filter value.
+  WalletActivityFilter get filter {
+    if (selection.isAll) return WalletActivityFilter.all;
+    final activeTypes = selection.filters
+        .where(
+          (filter) =>
+              filter != WalletActivityFilter.all &&
+              filter != WalletActivityFilter.categories,
+        )
+        .toSet();
+    if (activeTypes.length == 1 &&
+        selection.categoryIds.isEmpty &&
+        !selection.filters.contains(WalletActivityFilter.categories)) {
+      return activeTypes.single;
+    }
+    if (activeTypes.isEmpty && selection.hasCategoryFilter) {
+      return WalletActivityFilter.categories;
+    }
+    return WalletActivityFilter.all;
+  }
 
   bool get hasDateRange => fromDate != null || toDate != null;
 
   List<WalletActivity> get visibleActivities =>
-      activities.where((activity) => activity.matches(filter)).toList();
+      activities.where(selection.matches).toList();
 
-  bool get hasActiveFilters =>
-      filter != WalletActivityFilter.all || hasDateRange;
+  bool get hasActiveFilters => selection.hasActiveFilters || hasDateRange;
 
   WalletDetailsLoaded copyWith({
     Wallet? wallet,
@@ -58,6 +80,7 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     bool? hasSameCurrencyActiveWallet,
     bool? hasTransferSource,
     bool? hasTransferDestination,
+    WalletActivityFilterSelection? selection,
     WalletActivityFilter? filter,
     int? fromDate,
     int? toDate,
@@ -73,7 +96,11 @@ final class WalletDetailsLoaded extends WalletDetailsState {
     hasTransferSource: hasTransferSource ?? this.hasTransferSource,
     hasTransferDestination:
         hasTransferDestination ?? this.hasTransferDestination,
-    filter: filter ?? this.filter,
+    selection:
+        selection ??
+        (filter != null
+            ? WalletActivityFilterSelection.fromFilter(filter)
+            : this.selection),
     fromDate: clearDateRange ? null : (fromDate ?? this.fromDate),
     toDate: clearDateRange ? null : (toDate ?? this.toDate),
   );

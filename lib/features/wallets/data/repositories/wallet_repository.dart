@@ -554,7 +554,8 @@ class WalletRepository {
     final includeTransactions =
         filter == WalletActivityFilter.all ||
         filter == WalletActivityFilter.income ||
-        filter == WalletActivityFilter.expense;
+        filter == WalletActivityFilter.expense ||
+        filter == WalletActivityFilter.categories;
 
     if (includeTransactions) {
       final conditions = <String>['t.deleted_at IS NULL'];

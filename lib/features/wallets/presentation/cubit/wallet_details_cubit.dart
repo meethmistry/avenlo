@@ -9,20 +9,25 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
 
   final WalletRepository _repository;
   String? _walletId;
-  WalletActivityFilter _filter = WalletActivityFilter.all;
+  WalletActivityFilterSelection _selection =
+      const WalletActivityFilterSelection.all();
   int? _fromDate;
   int? _toDate;
   int _loadSequence = 0;
 
   Future<void> load(
     String walletId, {
-    WalletActivityFilter filter = WalletActivityFilter.all,
+    WalletActivityFilterSelection selection =
+        const WalletActivityFilterSelection.all(),
+    WalletActivityFilter? filter,
     int? fromDate,
     int? toDate,
   }) async {
     if (isClosed) return;
     _walletId = walletId;
-    _filter = filter;
+    _selection = filter != null
+        ? WalletActivityFilterSelection.fromFilter(filter)
+        : selection;
     _fromDate = fromDate;
     _toDate = toDate;
     if (!isClosed) emit(const WalletDetailsLoading());
@@ -36,19 +41,26 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
     if (state is WalletDetailsLoaded) {
       await _fetch();
     } else {
-      await load(id, filter: _filter, fromDate: _fromDate, toDate: _toDate);
+      await load(
+        id,
+        selection: _selection,
+        fromDate: _fromDate,
+        toDate: _toDate,
+      );
     }
   }
 
-  Future<void> setFilter(WalletActivityFilter filter) async {
+  Future<void> setSelection(WalletActivityFilterSelection selection) async {
     if (isClosed) return;
-    _filter = filter;
+    _selection = selection;
     final current = state;
     if (current is WalletDetailsLoaded) {
-      emit(current.copyWith(filter: filter));
+      emit(current.copyWith(selection: selection));
     }
-    await _fetch(emitLoading: false);
   }
+
+  Future<void> setFilter(WalletActivityFilter filter) =>
+      setSelection(WalletActivityFilterSelection.fromFilter(filter));
 
   Future<void> setDateRange({int? fromDate, int? toDate}) async {
     if (isClosed) return;
@@ -75,7 +87,7 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
     if (id == null) return;
     final sequence = ++_loadSequence;
     if (emitLoading) emit(const WalletDetailsLoading());
-    final filter = _filter;
+    final selection = _selection;
     final fromDate = _fromDate;
     final toDate = _toDate;
     try {
@@ -97,9 +109,11 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
         toDate: toDate,
       );
       if (isClosed || sequence != _loadSequence) return;
+      // Load every activity type so filter-option counts are always available.
+      // The loaded state applies the selected filter in memory.
       final activities = await _repository.getWalletActivities(
         id,
-        filter: filter,
+        filter: WalletActivityFilter.all,
         fromDate: fromDate,
         toDate: toDate,
       );
@@ -126,7 +140,7 @@ class WalletDetailsCubit extends Cubit<WalletDetailsState> {
           hasTransferDestination: sameCurrencyWallets.any(
             (other) => other.isLiability ? other.balance > 0 : true,
           ),
-          filter: filter,
+          selection: selection,
           fromDate: fromDate,
           toDate: toDate,
         ),

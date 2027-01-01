@@ -46,6 +46,7 @@ class AppButton extends StatelessWidget {
     this.iconSize,
     this.tintIcon = true,
     this.tooltip,
+    this.useGradient = false,
     this.foregroundColor,
     this.backgroundColor,
     this.disabledForegroundColor,
@@ -75,6 +76,7 @@ class AppButton extends StatelessWidget {
     double? height,
     double? iconSize,
     bool tintIcon = true,
+    bool useGradient = false,
     Color? foregroundColor,
     Color? backgroundColor,
     Color? disabledForegroundColor,
@@ -96,6 +98,7 @@ class AppButton extends StatelessWidget {
          height: height,
          iconSize: iconSize,
          tintIcon: tintIcon,
+         useGradient: useGradient,
          foregroundColor: foregroundColor,
          backgroundColor: backgroundColor,
          disabledForegroundColor: disabledForegroundColor,
@@ -205,6 +208,7 @@ class AppButton extends StatelessWidget {
     double? iconSize,
     bool tintIcon = true,
     String? tooltip,
+    bool useGradient = false,
     Color? foregroundColor,
     Color? backgroundColor,
     Color? disabledForegroundColor,
@@ -225,6 +229,7 @@ class AppButton extends StatelessWidget {
          iconSize: iconSize,
          tintIcon: tintIcon,
          tooltip: tooltip,
+         useGradient: useGradient,
          foregroundColor: foregroundColor,
          backgroundColor: backgroundColor,
          disabledForegroundColor: disabledForegroundColor,
@@ -275,6 +280,10 @@ class AppButton extends StatelessWidget {
 
   /// Tooltip + accessibility label for icon-only buttons.
   final String? tooltip;
+
+  /// Paints the filled button with the shared brand card gradient instead of a
+  /// flat fill. Disabled buttons keep the disabled palette.
+  final bool useGradient;
 
   /// Optional foreground override (e.g. highlighted active state).
   final Color? foregroundColor;
@@ -453,6 +462,8 @@ class AppButton extends StatelessWidget {
 
     // While loading: keep enabled look, ignore taps.
     final VoidCallback? tap = isLoading ? (enabled ? () {} : null) : onPressed;
+    final gradientEnabled =
+        useGradient && type == AppButtonType.filled && enabled;
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius ?? AppDim.rM),
@@ -487,7 +498,9 @@ class AppButton extends StatelessWidget {
       AppButtonType.filled => ElevatedButton(
         onPressed: tap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _filledBackground(c),
+          backgroundColor: gradientEnabled
+              ? c.transparent
+              : _filledBackground(c),
           foregroundColor: fg,
           disabledBackgroundColor:
               disabledBackgroundColor ?? c.buttonDisabledBackground,
@@ -539,9 +552,23 @@ class AppButton extends StatelessWidget {
       ),
     };
 
-    Widget result = (fullWidth && !_isIconOnly)
-        ? SizedBox(width: double.infinity, child: button)
+    final Widget decorated = gradientEnabled
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c.gradientStart, c.gradientEnd],
+              ),
+              borderRadius: BorderRadius.circular(radius ?? AppDim.rM),
+            ),
+            child: button,
+          )
         : button;
+
+    Widget result = (fullWidth && !_isIconOnly)
+        ? SizedBox(width: double.infinity, child: decorated)
+        : decorated;
 
     if (_isIconOnly && tooltip != null) {
       result = AppTooltip(message: tooltip!, child: result);

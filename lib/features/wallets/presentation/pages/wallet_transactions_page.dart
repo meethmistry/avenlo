@@ -6,6 +6,9 @@ import 'package:avenlo/core/constants/app_strings.dart';
 import 'package:avenlo/core/extensions/context_ext.dart';
 import 'package:avenlo/core/widgets/app_pickers.dart';
 import 'package:avenlo/core/widgets/app_state_view.dart';
+import 'package:avenlo/features/categories/data/models/category_model.dart';
+import 'package:avenlo/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:avenlo/features/categories/presentation/cubit/category_state.dart';
 
 import 'package:avenlo/shared/finance/activity_details_launcher.dart';
 import 'package:avenlo/shared/finance/wallet_activity.dart';
@@ -56,6 +59,18 @@ class _WalletTransactionsView extends StatefulWidget {
 class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
   ({int fromDate, int toDate})? _selectedPeriod =
       WalletActivityPeriod.currentMonthBounds();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final categoryCubit = context.read<CategoryCubit>();
+      if (categoryCubit.state is! CategoryLoaded) {
+        categoryCubit.load(includeInactive: true);
+      }
+    });
+  }
 
   Future<void> _pickDateRange(({int fromDate, int toDate})? current) async {
     final now = DateTime.now();
@@ -155,16 +170,29 @@ class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
             );
           }
           final loaded = state as WalletDetailsLoaded;
+          final categoryState = context.watch<CategoryCubit>().state;
+          final categories = categoryState is CategoryLoaded
+              ? categoryState.categories
+              : const <Category>[];
           final period = _selectedPeriod;
-          final activities = period == null
-              ? loaded.visibleActivities
-              : loaded.visibleActivities
+          final periodActivities = period == null
+              ? loaded.activities
+              : loaded.activities
                     .where(
                       (activity) =>
                           activity.date >= period.fromDate &&
                           activity.date <= period.toDate,
                     )
                     .toList();
+          final activities = periodActivities
+              .where(loaded.selection.matches)
+              .toList();
+          final counts = <WalletActivityFilter, int>{
+            for (final option in WalletActivityFilter.values)
+              option: periodActivities
+                  .where((activity) => activity.matches(option))
+                  .length,
+          };
           return RefreshIndicator(
             onRefresh: () => context.read<WalletDetailsCubit>().refresh(),
             child: ListView(
@@ -173,11 +201,15 @@ class _WalletTransactionsViewState extends State<_WalletTransactionsView> {
               padding: AppInsets.page(context),
               children: [
                 WalletActivityFiltersBar(
-                  filter: loaded.filter,
+                  selection: loaded.selection,
                   fromDate: period?.fromDate,
                   toDate: period?.toDate,
-                  onFilterChanged: (filter) =>
-                      context.read<WalletDetailsCubit>().setFilter(filter),
+                  filterCounts: counts,
+                  activities: periodActivities,
+                  categories: categories,
+                  onSelectionChanged: (selection) => context
+                      .read<WalletDetailsCubit>()
+                      .setSelection(selection),
                   onPreviousMonth: () => _shiftMonth(period, -1),
                   onNextMonth: () => _shiftMonth(period, 1),
                   onPickDateRange: () => _pickDateRange(period),
